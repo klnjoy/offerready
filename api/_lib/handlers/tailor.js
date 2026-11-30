@@ -73,6 +73,9 @@ const JOB_STR_MAX = 120;
 const JOB_SKILLS = 25;
 const JOB_GAPS = 15;
 const SKILL_MAX = 60;
+const JOB_SUMMARY_MAX = 600;
+const JOB_DUTIES = 6;
+const JOB_DUTY_MAX = 180;
 
 const OUT_REWRITE_MAX = 420;
 const OUT_WHY_MAX = 240;
@@ -174,6 +177,11 @@ function sanitizeJob(j) {
   const gaps = strList(j.gaps, JOB_GAPS, SKILL_MAX);
   if (skills.length) out.skills = skills;
   if (gaps.length) out.gaps = gaps;
+  // What the role actually does: lets drafts match this job, not just its title.
+  const summary = oneLine(j.summary, JOB_SUMMARY_MAX);
+  const duties = strList(j.responsibilities, JOB_DUTIES, JOB_DUTY_MAX);
+  if (summary) out.summary = summary;
+  if (duties.length) out.responsibilities = duties;
   return Object.keys(out).length ? out : null;
 }
 
@@ -444,6 +452,8 @@ const DRAFT_SYSTEM_PROMPT = [
   '- Any specific the resume does not show (a tool, a system, a team size, a',
   '  number, a result) must be a short placeholder in square brackets, e.g.',
   '  [tool], [system], [N], [X%], [result]. Never invent it.',
+  '- Aim each draft at what THIS job does: use the job context\'s summary and',
+  '  responsibilities to choose the angle and wording, never to claim experience.',
   '- Each draft genuinely shows the REQUIREMENT. One bullet each, at most 2',
   '  lines (about 35 words): strong verb, what, how, result. No first person.',
   '- Make the drafts different (e.g. building it, running it in production,',
