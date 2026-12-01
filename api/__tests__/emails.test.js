@@ -236,3 +236,34 @@ test('dailyOn only with EMAIL_DAILY=on', () => {
   assert.strictEqual(emails.dailyOn(), true);
   delete process.env.EMAIL_DAILY;
 });
+
+test('every email ends with the team sign-off', () => {
+  const m = emails.build('welcome', person(0), UPDATE);
+  assert.match(m.html, /The OfferReady team/);
+  assert.match(m.text, /— The OfferReady team/);
+  assert.match(m.text, /hello@getofferready\.app/);
+});
+
+test('support auto-reply: branded, no unsubscribe, no personal data', () => {
+  const m = emails.supportReply();
+  assert.strictEqual(m.subject, 'We got your email');
+  assert.match(m.html, /2 business days/);
+  assert.match(m.html, /icon-192\.png/);
+  assert.match(m.html, /The OfferReady team/);
+  assert.doesNotMatch(m.html, /Unsubscribe/);
+  assert.match(m.text, /automatic reply/);
+  const sig = emails.gmailSignature();
+  assert.match(sig, /The OfferReady team/);
+  assert.match(sig, /mailto:hello@getofferready\.app/);
+});
+
+test('op=support-reply is public and returns the reply and signature', async () => {
+  let status = 0; let body = null; const headers = {};
+  const res = { setHeader: (k, v) => { headers[k] = v; }, status(c) { status = c; return this; }, json(b) { body = b; return this; }, end(b) { if (b) body = JSON.parse(b); return this; }, statusCode: 200 };
+  await handler({ method: 'GET', query: { op: 'support-reply' }, headers: {} }, res);
+  status = status || res.statusCode;
+  assert.strictEqual(status, 200);
+  assert.match(body.html, /We’ve received your email/);
+  assert.ok(body.signature && body.from);
+  assert.match(String(headers['Cache-Control']), /public/);
+});

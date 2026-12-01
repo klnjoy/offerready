@@ -885,6 +885,13 @@ module.exports = async function handler(req, res) {
   // Welcome, follow-up and monthly update emails (migration 0027).
   if (op === 'lifecycle-emails') { await emailRun(req, res); return; }
   if (op === 'unsubscribe') { await unsubscribe(req, res); return; }
+  if (op === 'support-reply' && req.method === 'GET') {
+    // The automatic reply to people who email us, for the owner's Gmail script,
+    // plus the Gmail signature. Fixed wording, no personal data, so it's public.
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    send(res, 200, Object.assign({ from: emails.supportEmail(), signature: emails.gmailSignature() }, emails.supportReply()));
+    return;
+  }
   if (op === 'lead-signup') { await leadSignup(req, res); return; }
   if (op === 'lead-confirm' || op === 'lead-unsub') { await leadLink(req, res, op); return; }
   if (op === 'welcome-email' && req.method === 'POST') {
@@ -914,6 +921,13 @@ module.exports = async function handler(req, res) {
     if (!aiCost.isAdmin(u.email)) { send(res, 403, { error: 'Only admins can send test emails.' }); return; }
     if (!process.env.RESEND_API_KEY) { send(res, 503, { error: 'Add RESEND_API_KEY in Vercel first.', setup: true }); return; }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.kind === 'support') {
+      const m = emails.supportReply();
+      const o = await emails.sendNotice(u.email, Object.assign({}, m, { subject: '[Test] ' + m.subject }));
+      if (!o.ok) { send(res, 502, { error: 'Resend didn’t accept it (' + (o.status || 'no answer') + '). Check the key and that your domain is verified.' }); return; }
+      send(res, 200, { ok: true, to: u.email, kind: 'support' });
+      return;
+    }
     const kind = previewKind(body.kind);
     if (!kind) { send(res, 400, { error: 'Unknown email.' }); return; }
     const person = await sampleEmailPerson(u);
@@ -1073,6 +1087,7 @@ module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     if (!aiCost.isAdmin(user.email)) { send(res, 403, { error: 'Only admins can see emails.' }); return; }
     if (op === 'email-preview') {
+      if (req.query.kind === 'support') { send(res, 200, Object.assign({ kind: 'support', signature: emails.gmailSignature() }, emails.supportReply())); return; }
       const kind = previewKind(req.query.kind);
       if (!kind) { send(res, 400, { error: 'Unknown email.' }); return; }
       send(res, 200, Object.assign({ kind }, emails.build(kind, await sampleEmailPerson(user), monthlyUpdate)));
