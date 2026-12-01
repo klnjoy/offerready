@@ -95,3 +95,40 @@ test('op=metrics includes the funnel when migration 0025 is applied, null when n
     assert.strictEqual(res.out.funnel, null);
   });
 });
+
+test('op=metrics uses admin_plans_geo3 (real people, quick visits apart) when 0037 is applied, else falls back', async () => {
+  const plan = require('../me/plan');
+  const g3 = { plans: [], geo: [{ country: 'US', region: 'OR', people: 2, visitors: 2, quick: 225 }] };
+  const g2 = { plans: [], geo: [{ country: 'US', region: 'OR', people: 227, visitors: 227 }] };
+  let has3 = true;
+  const called = [];
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/auth/v1/user')) return json(200, { id: 'u1', email: 'boss@example.com' });
+    if (u.includes('/rpc/admin_metrics')) return json(200, { people: 1, events: [] });
+    const m = u.match(/\/rpc\/(admin_plans_geo\w*)/);
+    if (m) { called.push(m[1]); if (m[1] === 'admin_plans_geo3') return has3 ? json(200, g3) : json(404, { code: 'PGRST202' }); return json(200, g2); }
+    return json(200, []);
+  };
+  await withEnv({ SUPABASE_URL: 'https://p.supabase.co', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc', ADMIN_EMAILS: 'boss@example.com' }, async () => {
+    let res = mockRes();
+    await plan({ method: 'GET', headers: { authorization: 'Bearer tok' }, query: { op: 'metrics', days: '30' } }, res);
+    assert.deepStrictEqual(res.out.geo, g3.geo);
+    assert.strictEqual(res.out.geo_real, true);
+    has3 = false;
+    res = mockRes();
+    await plan({ method: 'GET', headers: { authorization: 'Bearer tok' }, query: { op: 'metrics', days: '30' } }, res);
+    assert.deepStrictEqual(res.out.geo, g2.geo, 'before 0037: the old counts');
+    assert.strictEqual(res.out.geo_real, false);
+    assert.ok(called.includes('admin_plans_geo2'));
+  });
+});
+
+test('migration 0037 stores nothing new: same table, a person needs a second page or any other event', () => {
+  const sql = require('fs').readFileSync(require('path').join(__dirname, '../../supabase/migrations/0037_admin_real_people.sql'), 'utf8');
+  assert.match(sql, /create or replace function public\.admin_plans_geo3/);
+  assert.doesNotMatch(sql, /create table|alter table|insert into/i);
+  assert.match(sql, /count\(\*\) filter \(where event = 'page_view'\) >= 2/);
+  assert.match(sql, /grant execute on function public\.admin_plans_geo3\(timestamptz, text\[\]\) to service_role/);
+  assert.match(sql, /revoke all on function public\.admin_plans_geo3\(timestamptz, text\[\]\) from public, anon, authenticated/);
+});

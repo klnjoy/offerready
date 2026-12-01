@@ -62,7 +62,7 @@ test('op=metrics and op=people send p_exclude to the 0023 functions', async () =
     await plan({ method: 'GET', headers: { authorization: 'Bearer tok' }, query: { op: 'people', days: '30' } }, res);
     assert.strictEqual(res.statusCode, 200);
   });
-  for (const fn of ['admin_metrics2', 'admin_plans_geo2', 'admin_people2']) {
+  for (const fn of ['admin_metrics2', 'admin_plans_geo3', 'admin_people2']) {
     const c = calls.find((x) => x.fn === fn);
     assert.ok(c, fn + ' called');
     assert.deepStrictEqual(c.body.p_exclude, ['boss@example.com', 'two@x.com', 'tester@x.com']);
