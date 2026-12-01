@@ -87,3 +87,10 @@ test('a side branch that repeats a main-path box is dropped; a real side path is
   const d = validateDiagram({ type: 'flow', caption: 'Reference architecture: model routing', nodes, branches: [{ from: 0, edge: 'routes to', label: 'Model Selection' }, { from: 1, edge: 'allocates resources to', label: 'dynamic resource  allocation' }, { from: 1, edge: 'if it fails', label: 'Fallback queue' }] }, { text, kind: 'technical' });
   assert.deepEqual(d.branches, [{ from: 1, edge: 'if it fails', label: 'Fallback queue' }]);
 });
+
+test('flow: a side box that repeats its edge word keeps only what follows it', () => {
+  const text = 'Kendra retrieves chunks from the index, an embedding model provides embeddings, then the prompt template feeds the LLM.';
+  const d = validateDiagram({ type: 'flow', caption: 'RAG', nodes: [{ label: 'Index' }, { label: 'Kendra retrieval' }, { label: 'Prompt template' }, { label: 'LLM' }], branches: [{ from: 1, edge: 'provides', label: 'provides embeddings' }] }, { text, kind: 'technical' });
+  assert.equal(d.branches[0].label, 'embeddings');
+  assert.equal(d.branches[0].edge, 'provides');
+});

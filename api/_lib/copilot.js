@@ -196,7 +196,17 @@ function codeOf(c) {
   const lang = String(c.language || '').toLowerCase().replace(/[^a-z0-9+#]/g, '').slice(0, 20) || 'text';
   return { language: lang, snippet: lines.join('\n').replace(/\s+$/, '') };
 }
-const strip = (s) => clip(s, 100000).replace(/<\/?(resume|stories|draft|job)>/gi, '');
+const strip = (s) => clip(s, 100000).replace(/<\/?(resume|stories|draft|job|reference)>/gi, '');
+
+/** The correct answer of a practice case the candidate just worked through
+ * (Failure Lab): the Coach follows it instead of the draft or a generic system answer. */
+const REFERENCE_RULE = [
+  'REFERENCE ANSWER (in <reference>): the correct answer to THIS practice case, which the candidate just worked through.',
+  'It is expert knowledge, not the candidate\'s experience. "headline", "improved_answer", "short_answer", "key_points" and "expert" must agree with it:',
+  'the same cause, the same fix and the same proof, with its specific steps (not a generic pipeline). Where the <draft> names a different cause or fix,',
+  'do NOT repeat it as true: use the reference\'s cause and fix, and say in "gaps" what the draft got wrong and why. The "diagram" is a "sequence" of',
+  'the incident in order (what broke, how it was found, the fix, how it was proved), not a reference architecture.',
+].join(' ');
 
 // SUBJECT FIRST (owner, Nov 10): the technology or concept a question is
 // about, so the answer leads with it instead of a resume recap.
@@ -282,13 +292,15 @@ function buildUserMessage(input) {
   const stories = Array.isArray(i.stories) ? i.stories.slice(0, 8) : [];
   const refine = REFINES[i.refine] ? i.refine : '';
   const thread = i.thread && typeof i.thread === 'object' && i.thread.question ? i.thread : null;
+  const ref = strip(clip(i.reference, 2000)).trim();
   return [
     'TASK: ' + (refine ? REFINES[refine] : MODES[mode]),
     thread ? 'EARLIER IN THIS THREAD the candidate asked: ' + clip(thread.question, 400) + '\nand practised this answer: ' + strip(clip(thread.answer, 1200)) + '\nTreat the new QUESTION as a follow-up to it.' : '',
     'QUESTION: ' + clip(i.question, 800),
     subjectOf(i.question) ? 'SUBJECT OF THE QUESTION: ' + subjectOf(i.question) + ' (apply SUBJECT FIRST: lead with its real components and an architecture flow diagram; use the resume only where it names this subject).' : '',
     subjectChecklist(subjectOf(i.question)).length ? 'A STRONG ' + subjectOf(i.question) + ' ANSWER COVERS (one short "expert.points" bullet per item; "improved_answer" may run to 320 words to touch each; the flow diagram shows the pipeline): ' + subjectChecklist(subjectOf(i.question)).join('; ') + '.' : '',
-    systemStoryOf(i.question) ? 'SYSTEM QUESTION (' + systemStoryOf(i.question) + '): apply SYSTEM QUESTIONS: question_type "technical", a REQUIRED ' + (systemStoryOf(i.question) === 'tradeoff' ? '"tradeoff"' : '"flow"') + ' diagram of the reference ' + (systemStoryOf(i.question) === 'tradeoff' ? 'trade-offs' : 'architecture') + ', the concept intro, and the end-to-end solution in expert.points. The diagram is how such a system is built, not a claim about the candidate.' : '',
+    ref ? REFERENCE_RULE : '',
+    !ref && systemStoryOf(i.question) ? 'SYSTEM QUESTION (' + systemStoryOf(i.question) + '): apply SYSTEM QUESTIONS: question_type "technical", a REQUIRED ' + (systemStoryOf(i.question) === 'tradeoff' ? '"tradeoff"' : '"flow"') + ' diagram of the reference ' + (systemStoryOf(i.question) === 'tradeoff' ? 'trade-offs' : 'architecture') + ', the concept intro, and the end-to-end solution in expert.points. The diagram is how such a system is built, not a claim about the candidate.' : '',
     i.jobTitle ? 'TARGET ROLE: ' + clip(i.jobTitle, 200) : '',
     Array.isArray(i.requirements) && i.requirements.length ? 'ROLE REQUIREMENTS: ' + i.requirements.slice(0, 15).map((r) => clip(r, 80)).join('; ') : '',
     Array.isArray(i.gaps) && i.gaps.length ? 'KNOWN GAPS: ' + i.gaps.slice(0, 10).map((r) => clip(r, 80)).join('; ') : '',
@@ -301,6 +313,7 @@ function buildUserMessage(input) {
     stories.length ? stories.map((s, n) => 'Story ' + (n + 1) + ': ' + strip(clip(s, 1200))).join('\n') : '(none saved)',
     '</stories>',
     '',
+    ref ? '<reference>\n' + ref + '\n</reference>\n' : '',
     '<draft>',
     strip(clip(refine ? i.previous : i.draft, 2500)) || '(no draft)',
     '</draft>',

@@ -35,7 +35,8 @@ const PROMPT_RULES = [
   '    "branches": [{ "from": <node index>, "edge": string, "label": string }] }',
   '    // 3-6 boxes in request/data order, labels under 4 words, one "key" box;',
   '    // branches: 0-2 dashed side paths such as a failure path; a branch box is',
-  '    // NEVER a copy of a main-path box (leave branches empty when there is none)',
+  '    // NEVER a copy of a main-path box, and names a thing (a component, a store, a queue),',
+  '    // not an action: edge "on failure", label "Dead-letter queue" (leave branches empty when there is none)',
   '  { "type": "sequence", "caption": string, "steps": [string] }   // 3-7 short steps',
   '  { "type": "tradeoff", "caption": string, "rows": [{ "choice": string, "gain": string, "cost": string }] }   // 2-3 rows',
   '  { "type": "compare", "caption": string, "left": string, "right": string,',
@@ -102,6 +103,8 @@ function validateDiagram(raw, ctx) {
     const mainLabels = new Set(nodes.map((n) => norm(n.label)));
     const branches = (Array.isArray(raw.branches) ? raw.branches : []).filter((b) => b && typeof b === 'object')
       .map((b) => ({ from: Math.round(Number(b.from)), edge: one(b.edge, 32), label: one(b.label, 32) }))
+      // "provides" -> "provides embeddings" says the verb twice: the box keeps only what follows it.
+      .map((b) => (b.edge && b.label.toLowerCase().startsWith(b.edge.toLowerCase() + ' ') ? { ...b, label: b.label.slice(b.edge.length + 1).trim() } : b))
       // A side path needs a real name: a stray word like "to" is dropped, not drawn as an empty box.
       .filter((b) => Number.isInteger(b.from) && b.from >= 0 && b.from < nodes.length && words(b.label).length > 0 && !mainLabels.has(norm(b.label))).slice(0, 2);
     d = { type, caption, nodes, branches };

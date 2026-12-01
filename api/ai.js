@@ -448,6 +448,7 @@ async function handleCopilot(body, res, user) {
     resume: String(body.resume || '').slice(0, 8000),
     stories: Array.isArray(body.stories) ? body.stories.filter((x) => typeof x === 'string').map((x) => x.slice(0, 1200)).slice(0, 8) : [],
     draft: String(body.draft || '').slice(0, 2500),
+    reference: String(body.reference || '').slice(0, 2000),
     refine: COPILOT.REFINES[body.refine] ? body.refine : '',
     previous: String(body.previous || '').slice(0, 2500),
     thread: body.thread && typeof body.thread === 'object'
@@ -460,7 +461,7 @@ async function handleCopilot(body, res, user) {
   // One rewrite when the answer broke a rule we can check in code: a system question without its
   // intro or diagram, or filler words ("seamless", "robust", "operational efficiency"...).
   if (v.ok && !input.refine) {
-    const missing = COPILOT.systemStoryOf(input.question) ? [!v.result.concept && '"concept" intro', !v.result.diagram && '"diagram" (a flow of the reference architecture, or a tradeoff)'].filter(Boolean) : [];
+    const missing = COPILOT.systemStoryOf(input.question) && !input.reference ? [!v.result.concept && '"concept" intro', !v.result.diagram && '"diagram" (a flow of the reference architecture, or a tradeoff)'].filter(Boolean) : [];
     const filler = COPILOT.fillerIn(v.result);
     if (missing.length || filler.length) {
       const note = '\n\nYour last answer must be fixed: ' + [
