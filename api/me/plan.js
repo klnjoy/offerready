@@ -610,8 +610,18 @@ async function adminRpcExcludingTeam(fn, since) {
   }
 }
 
-/** Plan counts and visitor locations (admin_plans_geo(), migrations 0022/0023). */
-async function adminPlansGeo(since) { return adminRpcExcludingTeam('admin_plans_geo', since); }
+/**
+ * Plan counts and visitor locations. admin_plans_geo3 (migration 0037) counts
+ * only real people per place and reports quick visits (one page, nothing else)
+ * apart; until it's applied, the older functions (0022/0023/0024) answer.
+ */
+async function adminPlansGeo(since) {
+  try { return Object.assign({ real_people: true }, await adminRpc('admin_plans_geo3', since, { p_exclude: teamEmails() })); }
+  catch (err) {
+    console.warn('[me/plan] admin_plans_geo3 unavailable:', err && err.message);
+    return adminRpcExcludingTeam('admin_plans_geo', since);
+  }
+}
 
 /** All admin dashboard numbers for a period (admin_metrics(), migrations 0019/0023). */
 async function adminMetrics(since) { return adminRpcExcludingTeam('admin_metrics', since); }
@@ -1152,7 +1162,7 @@ module.exports = async function handler(req, res) {
       adminRpc('admin_funnel2', since, { p_exclude: teamEmails() }).catch(() => null),
     ]);
     if (!m) { send(res, 503, { error: 'Metrics aren’t set up yet. Apply migration 0019_admin_metrics.sql in Supabase.', setup: true, costs }); return; }
-    send(res, 200, { days, since, metrics: m, costs, plans: extra ? extra.plans || [] : null, geo: extra ? extra.geo || [] : null, funnel: funnel && typeof funnel === 'object' ? funnel : null });
+    send(res, 200, { days, since, metrics: m, costs, plans: extra ? extra.plans || [] : null, geo: extra ? extra.geo || [] : null, geo_real: !!(extra && extra.real_people), funnel: funnel && typeof funnel === 'object' ? funnel : null });
     return;
   }
 
