@@ -141,6 +141,22 @@ function esc(s) {
 }
 function clip(s, n) { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; }
 function link(path) { return appUrl() + path; }
+/** The address people write to (and replies go to). */
+function supportEmail() { return String(process.env.SUPPORT_EMAIL || 'hello@getofferready.app').trim(); }
+function helpUrl() { return appUrl() + '/library/Help/index.html'; }
+
+/** The sign-off at the end of every email: same words in HTML and text. */
+function signOffHtml() {
+  const a = 'color:' + C.link + ';text-decoration:none';
+  return '<div style="margin:8px 0 0;padding:16px 0 0;border-top:1px solid ' + C.border + '">'
+    + '<p style="margin:0;font-size:15px;line-height:1.5;color:' + C.text + '">— The OfferReady team</p>'
+    + '<p style="margin:2px 0 0;font-size:13px;line-height:1.5;color:' + C.text3 + '">Get ready for the job you want</p>'
+    + '<p style="margin:6px 0 0;font-size:13px;line-height:1.5"><a href="' + esc(appUrl()) + '" style="' + a + '">' + esc(appUrl().replace(/^https?:\/\//, '')) + '</a>'
+    + ' <span style="color:' + C.text3 + '">·</span> <a href="mailto:' + esc(supportEmail()) + '" style="' + a + '">' + esc(supportEmail()) + '</a></p></div>';
+}
+function signOffText() {
+  return '— The OfferReady team\nGet ready for the job you want\n' + appUrl().replace(/^https?:\/\//, '') + ' · ' + supportEmail();
+}
 function jobName(p) {
   const t = clip(p.job_title, 60);
   const c = clip(p.job_company, 40);
@@ -290,8 +306,9 @@ function renderHtml(c, p) {
       out.push('<p style="margin:8px 0 16px;padding:14px 16px;background:' + C.soft + ';border-radius:12px;font-size:15px;line-height:1.5;color:' + C.text + '">' + esc(b.note) + '</p>');
     }
   }
+  out.push(signOffHtml());
   const addr = postalAddress();
-  const foot = esc(p.why || 'You’re getting this because you created an OfferReady account with ' + p.email + '.') + ' '
+  const foot = p.foot ? esc(p.foot) : esc(p.why || 'You’re getting this because you created an OfferReady account with ' + p.email + '.') + ' '
     + '<a href="' + esc(p.unsub_url || unsubUrl(p.user_id)) + '" style="color:' + C.text3 + ';text-decoration:underline">Unsubscribe</a> from these emails.'
     + (addr ? '<br>' + esc(addr) : '');
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>' + esc(c.subject) + '</title></head>'
@@ -317,7 +334,9 @@ function renderText(c, p) {
     else if (b.item) out.push(b.item.title + '\n' + b.item.text + (b.item.path ? '\n' + (b.item.cta || 'Open') + ': ' + link(b.item.path) : ''));
     else if (b.note) out.push(b.note);
   }
+  out.push(signOffText());
   const addr = postalAddress();
+  if (p.foot) { out.push('--\n' + p.foot); return out.join('\n\n'); }
   out.push('--\n' + (p.why || 'You’re getting this because you created an OfferReady account with ' + p.email + '.') + '\nUnsubscribe: ' + (p.unsub_url || unsubUrl(p.user_id)) + (addr ? '\n' + addr : ''));
   return out.join('\n\n');
 }
@@ -330,6 +349,41 @@ function build(kind, person, update) {
 }
 
 /** { subject, html, text } from ready-made content ({ subject, preheader, blocks }); person may carry unsub_url and why. */
+/** The automatic reply to anyone who emails us (sent from Gmail by the
+ * owner's Apps Script, which fetches it from op=support-reply). It holds no
+ * personal data: no name, no ticket number, nothing stored. */
+function supportReply() {
+  const c = {
+    subject: 'We got your email',
+    preheader: 'A person will reply within 2 business days.',
+    blocks: [
+      { p: 'Hi,' },
+      { p: 'Thanks for contacting OfferReady. We’ve received your email, and a person (not a bot) will reply within 2 business days (Monday–Friday, excluding US holidays).' },
+      { p: 'Please reply in this same email thread, without changing the subject, so we can keep everything together.' },
+      { note: 'In the meantime, many questions are already answered in our Help Center.' },
+      { button: { label: 'Visit the Help Center', url: helpUrl() } },
+      { more: { label: 'Or practise interview questions now', path: '/practice' } },
+      { p: 'For account, billing or privacy requests, please write from the email address you signed up with.' },
+    ],
+  };
+  const p = { foot: 'This is an automatic reply because you emailed ' + supportEmail() + '. You’ll get it at most once every few days.' };
+  return { subject: c.subject, html: renderHtml(c, p), text: renderText(c, p) };
+}
+
+/** A signature to paste into Gmail (Settings → Signature) for replies we write
+ * by hand: the same logo, colours and sign-off as the app's emails. */
+function gmailSignature() {
+  const a = 'color:' + C.link + ';text-decoration:none';
+  return '<table role="presentation" cellpadding="0" cellspacing="0" style="font-family:Arial,Helvetica,sans-serif;border-collapse:collapse"><tr>'
+    + '<td style="vertical-align:top;padding:2px 12px 0 0"><img src="' + esc(appUrl()) + '/icons/icon-192.png" width="40" height="40" alt="OfferReady" style="display:block;border:0;border-radius:9px"></td>'
+    + '<td style="vertical-align:top;border-left:2px solid ' + C.signal + ';padding:0 0 0 12px">'
+    + '<div style="font-size:15px;font-weight:700;color:' + C.ink + ';line-height:1.4">The OfferReady team</div>'
+    + '<div style="font-size:13px;color:' + C.text3 + ';line-height:1.4">Get ready for the job you want</div>'
+    + '<div style="font-size:13px;line-height:1.6"><a href="' + esc(appUrl()) + '" style="' + a + '">' + esc(appUrl().replace(/^https?:\/\//, '')) + '</a>'
+    + ' <span style="color:' + C.text3 + '">·</span> <a href="mailto:' + esc(supportEmail()) + '" style="' + a + '">' + esc(supportEmail()) + '</a></div>'
+    + '</td></tr></table>';
+}
+
 function buildFrom(c, person) {
   return { subject: c.subject, html: renderHtml(c, person), text: renderText(c, person) };
 }
@@ -417,4 +471,5 @@ module.exports = {
   KINDS, pickEmail, pickDaily, dailyOn, utcDay, DAILY_UNANSWERED, build, sendEmail, daysSince, monthKey, missingSettings, dailyCap, plansOn,
   unsubToken, checkUnsubToken, unsubUrl, unsubPage, postalAddress,
   buildFrom, esc, clip, C, apiUrl, appUrl, unsubSecret,
+  supportReply, gmailSignature, supportEmail,
 };
