@@ -885,6 +885,14 @@ module.exports = async function handler(req, res) {
   // Welcome, follow-up and monthly update emails (migration 0027).
   if (op === 'lifecycle-emails') { await emailRun(req, res); return; }
   if (op === 'unsubscribe') { await unsubscribe(req, res); return; }
+  if (op === 'tech-feed' && req.method === 'GET') {
+    // Latest headlines from official tech news feeds (techFeed.js). Public,
+    // nothing about the visitor is used; cached at the edge for 30 minutes.
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
+    try { send(res, 200, await require('../_lib/techFeed').techFeed()); }
+    catch (err) { console.error('[tech-feed]', err && err.message); send(res, 200, { updated: null, items: [], sources: [] }); }
+    return;
+  }
   if (op === 'support-reply' && req.method === 'GET') {
     // The automatic reply to people who email us, for the owner's Gmail script,
     // plus the Gmail signature. Fixed wording, no personal data, so it's public.
