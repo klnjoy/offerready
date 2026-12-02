@@ -45,10 +45,10 @@ const {
   QUESTIONS_SYSTEM_PROMPT, buildQuestionsUserMessage, validateQuestions,
   MODEL_ANSWERS_SYSTEM_PROMPT, buildModelAnswersUserMessage, validateModelAnswers,
 } = require('./_lib/readinessAi');
-const { touchJobStats } = require('./_lib/jobs');
+const { getJob, touchJobStats } = require('./_lib/jobs');
 const {
   ownsJob, saveGapAnalysis, saveQuestions, getGapAnalysis, getQuestions, getOtherJobPrompts,
-  getPracticeSessions, computeReadiness, saveProgressSnapshot,
+  getPracticeSessions, computeReadiness, computePrepProgress, saveProgressSnapshot,
 } = require('./_lib/readiness');
 const { importJobUrl } = require('./_lib/jobImport');
 const COPILOT = require('./_lib/copilot');
@@ -232,22 +232,32 @@ async function handleGapAnalysis(body, res, user) {
     // the saved gap + the job's existing practice (server records, never client
     // scores). Idempotent per saved gap row so a retry can't double-append.
     if (saved && row) {
+      // Practice sessions feed BOTH the readiness snapshot and the prep
+      // share below, so one read covers both. The 500-row window covers the
+      // distinct-question count for any realistic history (same window as
+      // api/jobs/[id].js — the old 50-row read undercounted a user with
+      // more than 50 sessions).
+      let practice = [];
       try {
-        const practice = await getPracticeSessions(user.id, jobId, 50);
+        practice = await getPracticeSessions(user.id, jobId, 500);
         const snap = computeReadiness(row, practice);
         snap.source = 'gap_analysis_completed';
         snap.dedupeKey = 'gap:' + row.id;
         await saveProgressSnapshot(user.id, jobId, snap);
       } catch (_e) { /* snapshot is best-effort; gap save already succeeded */ }
       // Keep the My Jobs list card truthful: reflect the persisted gap count
-      // (missing skills + keywords) and mark prep as started. Best-effort sync
-      // of already-persisted facts — not a new metric or formula.
+      // (missing skills + keywords) and the REAL 12-step prep share — never
+      // the old hardcoded 25, which reset the card on every gap re-run
+      // whatever the user had done. Best-effort sync of already-persisted
+      // facts — not a new metric or formula.
       try {
         const gr = result.result || {};
         const gapsCount = ((gr.missingSkills || []).length)
           + ((gr.missingKeywords || []).length)
           + ((gr.missingExperience || []).length);
-        await touchJobStats(user.id, jobId, { gapsCount: gapsCount, prepProgress: 25 });
+        const job = await getJob(user.id, jobId);
+        const prep = computePrepProgress(job, row, practice);
+        await touchJobStats(user.id, jobId, { gapsCount: gapsCount, prepProgress: prep.percent });
       } catch (_e) { /* card-sync is best-effort */ }
     }
   }
@@ -266,9 +276,10 @@ async function handleGenerateQuestions(body, res, user) {
   const jobId = body.job_id || body.jobId;
   const analysis = (body.analysis && typeof body.analysis === 'object') ? body.analysis : {};
   let gapResult = (body.gap && typeof body.gap === 'object') ? body.gap : null;
+  let gapRow = null;
   if (jobId && (await ownsJob(user.id, jobId))) {
     try {
-      const gapRow = await getGapAnalysis(user.id, jobId);
+      gapRow = await getGapAnalysis(user.id, jobId);
       if (gapRow && gapRow.result) gapResult = gapRow.result;
     } catch (_e) { /* best-effort enrichment */ }
   }
@@ -331,11 +342,21 @@ async function handleGenerateQuestions(body, res, user) {
   let saved = 0;
   if (owned) {
     saved = await saveQuestions(user.id, jobId, questions);
-    // Generating a question set means prep is underway: reflect that on the
-    // My Jobs card (best-effort sync; the authoritative data stays in questions/
-    // practice_sessions/progress_metrics).
+    // My Jobs card: the REAL 12-step prep share, recomputed from the
+    // persisted gap + server practice — never the old hardcoded 50, which
+    // reset the card on every regeneration whatever the user had done.
+    // (Generating questions alone adds no step: the questions step counts
+    // practiced questions, not generated ones.) Best-effort sync; the
+    // authoritative data stays in questions/practice_sessions/progress_metrics.
     if (saved) {
-      try { await touchJobStats(user.id, jobId, { prepProgress: 50 }); } catch (_e) { /* best-effort */ }
+      try {
+        const [job, practice] = await Promise.all([
+          getJob(user.id, jobId),
+          getPracticeSessions(user.id, jobId, 500),
+        ]);
+        const prep = computePrepProgress(job, gapRow, practice);
+        await touchJobStats(user.id, jobId, { prepProgress: prep.percent });
+      } catch (_e) { /* best-effort */ }
     }
   }
   result = { ...result, questions };

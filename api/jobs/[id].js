@@ -16,7 +16,7 @@ const { getUser } = require('../_lib/supabaseAuth');
 const { getJob, deleteJob, touchJobStats, repairedTitleFor, updateJobFields } = require('../_lib/jobs');
 const {
   getGapAnalysis, getQuestions, getProgress,
-  getPracticeSessions, savePracticeSession, computeReadiness, saveProgressSnapshot,
+  getPracticeSessions, savePracticeSession, computeReadiness, computePrepProgress, saveProgressSnapshot,
   completePracticeAtomic, practiceSchemaReady,
 } = require('../_lib/readiness');
 
@@ -161,8 +161,19 @@ module.exports = async function handler(req, res) {
     // does — no "saved but readiness missing" partial state.
     const atomic = await completePracticeAtomic(user.id, id, v.value);
     if (atomic && atomic.session && atomic.snapshot) {
-      // Reflect "practice completed" on the My Jobs card (best-effort sync).
-      try { await touchJobStats(user.id, id, { prepProgress: 75 }); } catch (_e) { /* best-effort */ }
+      // Reflect practice on the My Jobs card as a REAL share of the 12 job
+      // steps (best-effort sync). The RPC just wrote this session, so a
+      // fresh server read includes it. See computePrepProgress: only steps
+      // with a server-visible signal can count (ceiling 5/12 until the
+      // device-local steps get server records).
+      try {
+        const [gapA, practiceA] = await Promise.all([
+          getGapAnalysis(user.id, id),
+          getPracticeSessions(user.id, id, 500),
+        ]);
+        const prep = computePrepProgress(job, gapA, practiceA);
+        await touchJobStats(user.id, id, { prepProgress: prep.percent });
+      } catch (_e) { /* best-effort */ }
       console.log('[complete_practice] ok (atomic)', JSON.stringify({
         jobId: id, sessionId: v.value.sessionId,
         overall: atomic.readiness && atomic.readiness.overall,
@@ -204,13 +215,19 @@ module.exports = async function handler(req, res) {
 
     // 2) Recompute readiness from SERVER records (gap + all job practice),
     //    then snapshot it. Idempotent per session so retries don't double-count.
+    //    The 500-row window covers the distinct-question count for any
+    //    realistic practice history (the RPC path has no cap at all).
     let snapshot = null;
     let readiness = null;
+    let gap = null;
+    let practice = [];
     try {
-      const [gap, practice] = await Promise.all([
+      const loaded = await Promise.all([
         getGapAnalysis(user.id, id),
-        getPracticeSessions(user.id, id, 50),
+        getPracticeSessions(user.id, id, 500),
       ]);
+      gap = loaded[0];
+      practice = loaded[1];
       readiness = computeReadiness(gap, practice);
       snapshot = await saveProgressSnapshot(user.id, id, Object.assign({}, readiness, {
         source: 'practice_session_completed',
@@ -240,7 +257,12 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    try { await touchJobStats(user.id, id, { prepProgress: 75 }); } catch (_e) { /* best-effort */ }
+    // My Jobs card: the same real 12-step share as the atomic path, from
+    // the gap + practice already loaded above (best-effort sync).
+    try {
+      const prep = computePrepProgress(job, gap, practice);
+      await touchJobStats(user.id, id, { prepProgress: prep.percent });
+    } catch (_e) { /* best-effort */ }
     console.log('[complete_practice] ok (fallback two-step)', JSON.stringify({
       jobId: id, sessionId: v.value.sessionId, overall: readiness && readiness.overall,
     }));

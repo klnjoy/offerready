@@ -364,23 +364,55 @@ async function getPracticeSessions(userId, jobId, limit) {
 }
 
 /**
+ * Latest scored attempt per distinct practiced question, from server rows.
+ * A question is a completed, scored session whose content_slug starts with
+ * "question:" (the slug the Questions / Practice Hub clients send, e.g.
+ * "question:<key>"). Returns a Map slug -> { score, at, dated } holding the
+ * LATEST attempt's score per question (by completed_at; rows without a
+ * usable timestamp keep input order, so a newest-first list still resolves
+ * to the first row seen). Repeats collapse to one entry; Defend drills
+ * (scenario slugs), voice mocks ("voice-mock-*") and slug-less legacy rows
+ * never enter the map.
+ */
+function latestScoresByQuestion(practiceSessions) {
+  const bySlug = new Map();
+  const list = Array.isArray(practiceSessions) ? practiceSessions : [];
+  for (const s of list) {
+    if (!s || s.completed === false || s.score == null) continue;
+    const slug = typeof s.content_slug === 'string' ? s.content_slug : '';
+    if (!slug.startsWith('question:')) continue;
+    const at = Date.parse(s.completed_at || '');
+    const dated = isFinite(at);
+    const prev = bySlug.get(slug);
+    if (!prev) {
+      bySlug.set(slug, { score: clamp(s.score, 0, 100), at: dated ? at : 0, dated });
+    } else if (dated && (!prev.dated || at >= prev.at)) {
+      bySlug.set(slug, { score: clamp(s.score, 0, 100), at, dated: true });
+    }
+  }
+  return bySlug;
+}
+
+/**
  * Compute the current readiness for a job from SERVER-LOADED records only
  * (never from client-submitted scores). Mirrors the client weightedOverall():
  *   overall = 0.5*match + 0.3*practiceAvg + 0.2*completion
- * practiceAvg = mean score of completed practice sessions (0-100).
- * completion  = min(sessions, 10) * 10  (reps-based completion proxy, 0-100).
+ * practiceAvg = mean of the LATEST score per DISTINCT practiced question
+ *   (0-100). Re-answering a question moves its score; it never adds a
+ *   second question.
+ * completion  = min(distinctQuestions, 10) * 10  (0-100).
+ * Only sessions whose content_slug starts with "question:" count. A Defend
+ * drill completion or a voice mock does NOT inflate "Questions practiced".
  * Sub-scores derive from the gap row, nudged by practiceAvg when present.
  * Returns a snapshot-shaped object { overall, technical, behavioral,
  * architecture, domain, questionsPracticed, avgAnswerScore, detail }.
  */
 function computeReadiness(gap, practiceSessions) {
-  const sessions = Array.isArray(practiceSessions) ? practiceSessions : [];
-  const completedScores = sessions
-    .filter((s) => s && s.completed !== false && s.score != null)
-    .map((s) => clamp(s.score, 0, 100));
-  const practiceCount = completedScores.length;
+  const latest = latestScoresByQuestion(practiceSessions);
+  const scores = Array.from(latest.values(), (v) => v.score);
+  const practiceCount = scores.length;
   const practiceAvg = practiceCount
-    ? Math.round(completedScores.reduce((a, b) => a + b, 0) / practiceCount)
+    ? Math.round(scores.reduce((a, b) => a + b, 0) / practiceCount)
     : 0;
   const completion = Math.min(practiceCount, 10) * 10;
   const match = gap ? int(gap.match_score) : 0;
@@ -404,6 +436,98 @@ function computeReadiness(gap, practiceSessions) {
     questionsPracticed: practiceCount,
     avgAnswerScore: practiceAvg,
     detail: { match_score: match, practice_count: practiceCount },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// prep_progress — a real share of the job page's 12 steps (app:
+// src/components/JobSteps.tsx jobSteps()), computed from signals the SERVER
+// can see. NOT a stage flag: the old hardcoded 75 on practice completion
+// (and 25 on gap save / 50 on question generation in api/ai.js) is gone
+// from this file's callers; this replaces it where the server writes it.
+// ---------------------------------------------------------------------------
+
+/** The job page's step count; the denominator of the prep share. */
+const PREP_TOTAL_STEPS = 12;
+
+/** True when the saved job row carries a real analysis (role summary or
+ * skills/technologies), i.e. step 1 "Job analysis" is done even before any
+ * gap row exists. Pure. */
+function jobHasAnalysis(job) {
+  if (!job || typeof job !== 'object') return false;
+  if (typeof job.skills_count === 'number' && job.skills_count > 0) return true;
+  const a = job.analysis;
+  if (!a || typeof a !== 'object') return false;
+  if (typeof a.roleSummary === 'string' && a.roleSummary.trim()) return true;
+  if (Array.isArray(a.coreSkills) && a.coreSkills.length) return true;
+  if (Array.isArray(a.technologies) && a.technologies.length) return true;
+  return false;
+}
+
+/**
+ * Share of the 12 job steps done, from server-visible signals only.
+ * `job` is the saved-job row (getJob), `gap` the latest gap_analysis row
+ * (or null), `practiceSessions` the job's completed sessions (any order).
+ *
+ *   1 analysis   done when a gap row exists OR the job row carries an analysis
+ *   2 fit        done when a gap_analysis row exists
+ *   3 tailor     NO server signal (tailored copies live on the device)
+ *   4 questions  done at >= 3 DISTINCT practiced questions (question:* slugs)
+ *   5 drills     done when a drill completed: mode 'scenario', not a mock
+ *   6 coding     NO server signal (coding practice is device-local)
+ *   7 stories    NO server signal (stories live on the device)
+ *   8 mock       done when a voice mock completed (category 'voice_mock',
+ *                slug 'voice-mock-*', or mode 'mock')
+ *   9 date       NO server signal (interview dates live on the device)
+ *  10 final      NO server signal (needs the interview date)
+ *  11 notes      NO server signal (debriefs live on the device)
+ *  12 offer      NO server signal (offers live on the device)
+ *
+ * Steps without a server signal count as NOT done, so the share is honest
+ * about what the server knows — and its ceiling is 5/12 (42%) until those
+ * steps get server-side records. Do NOT "fix" the ceiling by shrinking the
+ * denominator: that would report 100% prep while 7 steps are undone.
+ * Returns { done, total: 12, percent, steps: { <stepKey>: boolean } }.
+ */
+function computePrepProgress(job, gap, practiceSessions) {
+  const sessions = Array.isArray(practiceSessions) ? practiceSessions : [];
+  const questions = latestScoresByQuestion(sessions);
+  let hasDrill = false;
+  let hasMock = false;
+  for (const s of sessions) {
+    if (!s || s.completed === false || s.score == null) continue;
+    const slug = typeof s.content_slug === 'string' ? s.content_slug : '';
+    const category = typeof s.category === 'string' ? s.category : '';
+    const mode = typeof s.mode === 'string' ? s.mode : '';
+    if (slug.startsWith('question:')) continue; // counted in `questions`
+    // Mocks first: voice mocks arrive with the default mode 'scenario', so
+    // mode alone cannot tell a mock from a drill — the category/slug can.
+    if (category === 'voice_mock' || slug.startsWith('voice-mock-') || mode === 'mock') {
+      hasMock = true;
+      continue;
+    }
+    if (mode === 'scenario') hasDrill = true;
+  }
+  const steps = {
+    analysis: !!gap || jobHasAnalysis(job),
+    fit: !!gap,
+    tailor: false,
+    questions: questions.size >= 3,
+    drills: hasDrill,
+    coding: false,
+    stories: false,
+    mock: hasMock,
+    date: false,
+    final: false,
+    notes: false,
+    offer: false,
+  };
+  const done = Object.values(steps).filter(Boolean).length;
+  return {
+    done,
+    total: PREP_TOTAL_STEPS,
+    percent: Math.round((done / PREP_TOTAL_STEPS) * 100),
+    steps,
   };
 }
 
@@ -543,5 +667,6 @@ module.exports = {
   saveQuestions, getQuestions, getOtherJobPrompts,
   saveProgressSnapshot, getProgress,
   savePracticeSession, getPracticeSessions, computeReadiness,
+  computePrepProgress, PREP_TOTAL_STEPS,
   completePracticeAtomic,
 };
