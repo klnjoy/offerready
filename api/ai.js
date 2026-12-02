@@ -9,6 +9,7 @@
  *                         preview: a few per network per day, migration 0026)
  *   gap_analysis       -> resume-vs-JD match score + gaps (auth required)
  *   generate_questions -> categorized interview questions from a JD (auth required)
+ *   generate_model_answers -> sample model answer per saved question (auth required)
  *   topic_questions    -> 5 fresh AI questions + answers on one bank topic (auth required)
  *   import_job_url     -> fetch a job posting from a link (sign-in optional, no LLM;
  *                         20/min per IP; see api/_lib/jobImport.js for the SSRF guards)
@@ -17,7 +18,8 @@
  *   - OPENAI_API_KEY is server-side only. One LLM call per request. No storage.
  *   - Inputs length-capped; raw JD/resume never logged.
  *   - Model output structurally validated; malformed -> fail closed.
- *   - gap_analysis / generate_questions require a verified Supabase JWT. They do
+ *   - gap_analysis / generate_questions / generate_model_answers require a
+ *     verified Supabase JWT. They do
  *     NOT require Pro (gap analysis + question generation are core funnel value,
  *     shown before the paywall per the product's "value before signup" stance);
  *     persistence + Pro-only depth live behind their own gates elsewhere.
@@ -41,6 +43,7 @@ const { mapSkillsToResources, lookupResource } = require('./_lib/skillMap');
 const {
   GAP_SYSTEM_PROMPT, buildGapUserMessage, validateGap,
   QUESTIONS_SYSTEM_PROMPT, buildQuestionsUserMessage, validateQuestions,
+  MODEL_ANSWERS_SYSTEM_PROMPT, buildModelAnswersUserMessage, validateModelAnswers,
 } = require('./_lib/readinessAi');
 const { touchJobStats } = require('./_lib/jobs');
 const {
@@ -303,7 +306,9 @@ async function handleGenerateQuestions(body, res, user) {
   let lastErr = null;
   for (let attempt = 0; attempt < 2 && !result; attempt++) {
     if (attempt && Date.now() - started > 15000) break;
-    const out = await callOpenAI(QUESTIONS_SYSTEM_PROMPT, userMsg, 4400, attempt ? 0.4 : 0.6, 'job_questions', user && user.id);
+    // 10 questions x ~150-word model answers adds roughly 1500-2500 output
+    // tokens on top of the questions themselves, so the budget is 7000.
+    const out = await callOpenAI(QUESTIONS_SYSTEM_PROMPT, userMsg, 7000, attempt ? 0.4 : 0.6, 'job_questions', user && user.id);
     if (!out.ok) { lastErr = out; if (out.status === 504 || out.status === 429) break; continue; }
     const r = validateQuestions(safeParseModelJson(out.content));
     if (r.ok) result = r;
@@ -335,6 +340,61 @@ async function handleGenerateQuestions(body, res, user) {
   }
   result = { ...result, questions };
   send(res, 200, { ok: true, action: 'generate_questions', questions: result.questions, counts: result.counts, job_id: jobId || null, saved: saved });
+}
+
+/**
+ * generate_model_answers — backfill a sample model answer for each saved
+ * question of an owned job that lacks one. The questions themselves are
+ * never rewritten: the saved set is loaded, answers are matched to it by
+ * exact prompt (validateModelAnswers), and the FULL existing objects are
+ * re-saved with saveQuestions (DELETE + POST of the whole set). Practice
+ * rows live in practice_sessions, keyed by contentSlug, and are untouched.
+ */
+async function handleGenerateModelAnswers(body, res, user) {
+  const jobId = body.job_id || body.jobId;
+  if (!jobId) { send(res, 400, { error: 'A saved job is required to generate model answers.' }); return; }
+  if (!(await ownsJob(user.id, jobId))) { send(res, 404, { error: 'Job not found.' }); return; }
+  const jobDescription = String(body.jobDescription || '');
+  if (jobDescription.trim().length < 30) { send(res, 400, { error: 'A job description is required to generate model answers.' }); return; }
+
+  let existing = [];
+  try { existing = await getQuestions(user.id, jobId); } catch (_e) { existing = []; }
+  if (!existing.length) { send(res, 400, { error: 'This job has no saved questions yet.' }); return; }
+  // Only questions without a saved answer go to the model; the rest keep
+  // exactly what they have.
+  const missing = existing.filter((q) => !(q.model_answer && String(q.model_answer).trim()));
+  if (!missing.length) {
+    send(res, 200, { ok: true, action: 'generate_model_answers', questions: existing, saved: existing.length });
+    return;
+  }
+
+  const out = await callOpenAI(
+    MODEL_ANSWERS_SYSTEM_PROMPT,
+    buildModelAnswersUserMessage({
+      jobTitle: body.jobTitle || body.targetRole,
+      jobDescription,
+      company: body.company,
+      questions: missing,
+    }),
+    // One short answer per question: ~150 words each, 10 questions max.
+    5000, 0.3, 'job_model_answers', user && user.id
+  );
+  if (!out.ok) { send(res, out.status, { error: out.error }); return; }
+  const v = validateModelAnswers(safeParseModelJson(out.content), missing);
+  if (!v.ok) { send(res, 502, { error: 'Could not write model answers this time. Please try again.' }); return; }
+
+  const byPrompt = new Map(v.answers.map((a) => [a.prompt, a.model_answer]));
+  const updated = existing.map((q) => ({
+    category: q.category,
+    difficulty: q.difficulty,
+    prompt: q.prompt,
+    model_answer: byPrompt.get(q.prompt) || q.model_answer,
+    signals: q.signals,
+    area: q.area,
+  }));
+  const saved = await saveQuestions(user.id, jobId, updated);
+  if (!saved) { send(res, 502, { error: 'The answers could not be saved. Please try again.' }); return; }
+  send(res, 200, { ok: true, action: 'generate_model_answers', questions: updated, saved });
 }
 
 /** import_job_url — no LLM call, so it works without OPENAI_API_KEY. */
@@ -400,11 +460,12 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  if (action === 'gap_analysis' || action === 'generate_questions') {
+  if (action === 'gap_analysis' || action === 'generate_questions' || action === 'generate_model_answers') {
     const user = await getUser(req);
     if (!user) { send(res, 401, { error: 'Sign in to use this feature.' }); return; }
     if (!rateLimit.enforce(req, res, { scope: 'ai', userId: user.id })) return;
     if (action === 'gap_analysis') { await handleGapAnalysis(body, res, user); return; }
+    if (action === 'generate_model_answers') { await handleGenerateModelAnswers(body, res, user); return; }
     await handleGenerateQuestions(body, res, user);
     return;
   }

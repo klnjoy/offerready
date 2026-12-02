@@ -248,7 +248,8 @@ const QUESTIONS_SYSTEM_PROMPT = [
   '      "difficulty": "easy"|"medium"|"hard",',
   '      "area": string,',
   '      "prompt": string,',
-  '      "points": [string] }',
+  '      "points": [string],',
+  '      "model_answer": string }',
   '  ]',
   '}',
   '',
@@ -291,6 +292,16 @@ const QUESTIONS_SYSTEM_PROMPT = [
   '  parts by their real names (its objects, services, settings), never lines',
   '  that would fit any tool ("use logging", "add retries"). Never invent a',
   '  feature: if unsure it exists, describe the step without naming one.',
+  '- "model_answer": a concrete sample answer for THIS job, grounded in the',
+  '  JD\'s stack and scenario and consistent with the question\'s own points;',
+  '  3-5 sentences, roughly 120 words. Technical and system-design answers',
+  '  name the real services, steps, trade-offs and checks; behavioral and',
+  '  leadership answers are a sample STAR story set in THIS job\'s world,',
+  '  clearly a sample the candidate adapts.',
+  '- HARD RULE (never break it): never invent the candidate\'s employers,',
+  '  projects, metrics, or personal history — no "At my previous company I…"',
+  '  claims about the candidate. The answer is a sample the candidate adapts,',
+  '  not a fabricated history.',
   '',
   NOTE,
 ].join('\n');
@@ -381,11 +392,18 @@ function validateQuestions(parsed) {
       .map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').replace(/^[-*•\d.)\s]+/, '').trim().slice(0, 200) : ''))
       .filter(Boolean).slice(0, 5);
     const area = typeof q.area === 'string' ? q.area.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    // Optional: a set still validates when an answer is missing (the app
+    // shows its outline instead). When present, keep it, sliced to 2000
+    // chars to match what saveQuestions persists.
+    const modelAnswer = typeof q.model_answer === 'string'
+      ? q.model_answer.replace(/\s+/g, ' ').trim().slice(0, 2000)
+      : '';
     const item = { category, difficulty, prompt: prompt.slice(0, 600) };
     if (area) item.area = area;
     // Saved and shown as the question's "signals": what a strong answer covers
     // (the app already shows these as "Make sure you cover" and grades against them).
     if (points.length) item.signals = points;
+    if (modelAnswer) item.model_answer = modelAnswer;
     clean.push(item);
     counts[category] = (counts[category] || 0) + 1;
   }
@@ -406,6 +424,113 @@ function validateQuestions(parsed) {
   return { ok: true, questions: kept, counts: used };
 }
 
+// ===========================================================================
+// MODEL-ANSWER BACKFILL — one sample answer per already-saved question.
+// ===========================================================================
+
+// Matching rule for backfilled answers: the saved question's own prompt,
+// normalized the way the "more" path keys prompts (lowercase, punctuation
+// and whitespace collapsed). An answer whose key matches no saved question
+// is dropped — a near match would be a different question's answer.
+function questionKey(t) {
+  return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const MODEL_ANSWERS_SYSTEM_PROMPT = [
+  'You are an interview panel writing sample answers for questions this',
+  'candidate will actually be asked for a SPECIFIC job. Each answer is for',
+  'the question printed above it, grounded in the job description. Do not',
+  'invent proprietary company details.',
+  '',
+  'Return STRICT JSON only (no markdown):',
+  '{',
+  '  "answers": [',
+  '    { "prompt": string, "model_answer": string }',
+  '  ]',
+  '}',
+  '',
+  'Return one entry per question given, in the same order, copying each',
+  '"prompt" back EXACTLY as printed (word for word) so it can be matched to',
+  'the saved question. Never answer a question that was not given.',
+  '',
+  'HOW TO WRITE EACH "model_answer":',
+  '- A concrete sample answer for THIS job, grounded in the JD\'s stack and',
+  '  scenario; 3-5 sentences, roughly 120 words. Technical and system-design',
+  '  answers name the real services, steps, trade-offs and checks; behavioral',
+  '  and leadership answers are a sample STAR story set in THIS job\'s world,',
+  '  clearly a sample the candidate adapts.',
+  '- Never invent a feature: if unsure it exists, describe the step without',
+  '  naming one. Use the question\'s own points (given with it) as the spine',
+  '  of the answer where they are provided.',
+  '- HARD RULE (never break it): never invent the candidate\'s employers,',
+  '  projects, metrics, or personal history — no "At my previous company I…"',
+  '  claims about the candidate. The answer is a sample the candidate adapts,',
+  '  not a fabricated history.',
+  '',
+  NOTE,
+].join('\n');
+
+/**
+ * Build the backfill user message: the JD plus the exact saved questions
+ * (with each question's own "strong answer covers" points, where it has
+ * them). Only questions without a saved answer are passed in.
+ */
+function buildModelAnswersUserMessage(input) {
+  const { jobTitle, jobDescription, company, questions } = input || {};
+  const list = (Array.isArray(questions) ? questions : []).slice(0, 60).map((q, i) => {
+    const prompt = String((q && q.prompt) || '').trim().slice(0, 600);
+    if (!prompt) return '';
+    const pts = Array.isArray(q && q.signals)
+      ? q.signals.filter((x) => typeof x === 'string' && x.trim()).slice(0, 5)
+      : [];
+    return (i + 1) + '. ' + prompt + (pts.length
+      ? '\n   Strong answer covers: ' + pts.map((x) => x.trim().slice(0, 200)).join('; ')
+      : '');
+  }).filter(Boolean);
+  return [
+    'JOB TITLE: ' + String(jobTitle || 'unspecified').slice(0, 200),
+    company ? 'COMPANY: ' + String(company).slice(0, 120) : '',
+    '',
+    'JOB DESCRIPTION:',
+    fence('job_description', String(jobDescription || '').slice(0, 6000)),
+    '',
+    'QUESTIONS (write one model answer per question, copying each prompt back exactly):',
+    list.join('\n'),
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * Keep only answers that match a saved question (by questionKey) and carry
+ * a non-empty answer; each returned entry carries the SAVED prompt verbatim
+ * so the caller can merge by exact prompt. Fail-closed when nothing
+ * survives: a partial set is fine, an empty one is not.
+ */
+function validateModelAnswers(parsed, questions) {
+  if (!parsed || typeof parsed !== 'object') return { ok: false, reason: 'not-object' };
+  const raw = Array.isArray(parsed.answers) ? parsed.answers : null;
+  if (!raw) return { ok: false, reason: 'no-answers' };
+  const saved = new Map();
+  for (const q of Array.isArray(questions) ? questions : []) {
+    const k = questionKey(q && q.prompt);
+    if (k && !saved.has(k)) saved.set(k, String(q.prompt || '').trim());
+  }
+  const seen = new Set();
+  const answers = [];
+  for (const a of raw) {
+    if (!a || typeof a !== 'object') continue;
+    const k = questionKey(a.prompt);
+    if (!k || !saved.has(k) || seen.has(k)) continue;
+    const modelAnswer = typeof a.model_answer === 'string'
+      ? a.model_answer.replace(/\s+/g, ' ').trim().slice(0, 2000)
+      : '';
+    if (!modelAnswer) continue;
+    seen.add(k);
+    answers.push({ prompt: saved.get(k), model_answer: modelAnswer });
+  }
+  if (!answers.length) return { ok: false, reason: 'no-answers' };
+  return { ok: true, answers };
+}
+
 module.exports = {
   GAP_SYSTEM_PROMPT,
   buildGapUserMessage,
@@ -414,6 +539,10 @@ module.exports = {
   QUESTIONS_SYSTEM_PROMPT,
   buildQuestionsUserMessage,
   validateQuestions,
+  MODEL_ANSWERS_SYSTEM_PROMPT,
+  buildModelAnswersUserMessage,
+  validateModelAnswers,
+  questionKey,
   QUESTION_TARGETS,
   VALID_CATEGORIES,
   ctxList,
