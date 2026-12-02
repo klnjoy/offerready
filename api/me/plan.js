@@ -138,12 +138,32 @@ async function savePush(req, res, user) {
 
 function safeJson(s) { try { return JSON.parse(s); } catch (_e) { return {}; } }
 
-/** Vercel cron (GET /api/cron/daily-question, Bearer CRON_SECRET): one push per device. */
+/** Asks Vercel for one fresh production build of the website
+ * (getofferready.app), whose build fetches the open roles, H-1B data, site
+ * stats and exchange rates. SITE_DEPLOY_HOOK is the app project's Deploy Hook
+ * URL (Vercel → offerready-app → Settings → Git → Deploy Hooks). Runs from the
+ * daily Vercel cron below, so the daily refresh needs no GitHub Actions.
+ * Returns 'requested', 'off' (no hook set) or 'failed'. */
+async function siteRebuild(fetchImpl) {
+  const hook = String(process.env.SITE_DEPLOY_HOOK || '').trim();
+  if (!/^https:\/\/api\.vercel\.com\//.test(hook)) return 'off';
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await (fetchImpl || fetch)(hook, { method: 'POST', signal: ctrl.signal });
+    return r.ok ? 'requested' : 'failed';
+  } catch (_e) { return 'failed'; } finally { clearTimeout(t); }
+}
+
+/** Vercel cron (GET /api/cron/daily-question, Bearer CRON_SECRET): one push
+ * per device, and first the daily website rebuild (siteRebuild). */
 async function dailyPush(req, res) {
   const secret = process.env.CRON_SECRET;
   const auth = (req.headers && req.headers.authorization) || '';
   if (!secret || auth !== 'Bearer ' + secret) { send(res, 401, { error: 'Unauthorized.' }); return; }
-  if (!push.configured()) { send(res, 503, { error: 'VAPID keys are not set.' }); return; }
+  const rebuild = await siteRebuild();
+  if (rebuild === 'failed') console.error('[cron] site rebuild request failed');
+  if (!push.configured()) { send(res, 503, { error: 'VAPID keys are not set.', rebuild }); return; }
   const listUrl = restUrl('/push_subscriptions?select=endpoint,fail_count&limit=5000');
   if (!listUrl) { send(res, 503, { error: 'Storage isn’t configured.' }); return; }
   let subs = [];
@@ -162,7 +182,7 @@ async function dailyPush(req, res) {
       } catch (_e) { /* bookkeeping is best-effort */ }
     }));
   }
-  send(res, 200, { ok: true, devices: subs.length, sent, removed, failed });
+  send(res, 200, { ok: true, devices: subs.length, sent, removed, failed, rebuild });
 }
 
 
