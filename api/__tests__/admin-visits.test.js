@@ -133,3 +133,30 @@ test('op=hide-visitor: admins mark or unmark an 8-char id; bad ids and non-admin
     assert.strictEqual(calls.length, 2);
   });
 });
+
+test('a browser the admin signed in on is left out of visits, sources and taps, signed in or not', async () => {
+  const plan = require('../me/plan');
+  const mine = 'mine0001zzzz';
+  const other = 'real0001zzzz';
+  const row = (anon_id, event, props) => ({ anon_id, user_id: null, session_id: 's', created_at: '2026-10-28T10:00:00Z', event, route: '/', props });
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/auth/v1/user')) return json(200, { id: 'u1', email: 'boss@example.com' });
+    if (u.includes('/auth/v1/admin/users')) return json(200, { users: [{ id: 'u1', email: 'boss@example.com' }] });
+    if (u.includes('/rest/v1/admin_hidden_visitors')) return json(200, []);
+    if (u.includes('user_id=in.(u1)')) return json(200, [{ anon_id: mine }]);
+    if (u.includes('event=eq.page_view')) return json(200, [row(mine, 'page_view', { ref: 'linkedin.com' }), row(other, 'page_view', { ref: 'google.com' })]);
+    if (u.includes('event=in.')) return json(200, [row(mine, 'tap', { label: 'Mine' }), row(other, 'tap', { label: 'Theirs' })]);
+    if (u.includes('/rest/v1/product_events')) return json(200, [row(mine, 'page_view', {}), row(other, 'page_view', {})]);
+    return json(200, []);
+  };
+  await withEnv(ENV, async () => {
+    let res = mockRes();
+    await plan({ method: 'GET', headers: { authorization: 'Bearer tok' }, query: { op: 'visits', days: '30' } }, res);
+    assert.deepStrictEqual(res.out.visitors.map((v) => v.id), ['real0001']);
+    res = mockRes();
+    await plan({ method: 'GET', headers: { authorization: 'Bearer tok' }, query: { op: 'breakdown', days: '30' } }, res);
+    assert.deepStrictEqual(res.out.sources, [{ k: 'Search', v: 1 }]);
+    assert.deepStrictEqual(res.out.actions.map((a) => a.k), ['tap · / · Theirs']);
+  });
+});
