@@ -35,11 +35,14 @@
  * GET /api/me/plan?op=visits&days=30 (admins only) -> { days, since, capped, visitors: [{ id, release,
  *   visits, events: [{ at, event, route, visit, props: { country, region, ref, src, … } }] }] }:
  *   what each not-signed-in browser opened, tapped and how far it scrolled, and when
- *   (product_events). Visitors an admin hid are left out (migration 0024).
+ *   (product_events). Visitors an admin hid are left out (migration 0024), and so is
+ *   every browser a team account has signed in on.
  * POST|DELETE /api/me/plan?op=hide-visitor { id } (admins only): mark an 8-char visitor
  *   id as the team's own, or undo it; all admin numbers then leave it out (0024).
  * GET /api/me/plan?op=metrics&days=30 (admins only) -> { days, since, metrics, costs, plans, geo, funnel }:
  *   funnel = browsers reaching each step (admin_funnel2, migration 0025; null until applied);
+ *   with migration 0038, funnel and metrics.pages count real people only (funnel_real /
+ *   pages_real true) and report quick visits (one page, nothing else) as `quick`;
  *   people, sign-ups, events, page views, feedback, usage and passes sold
  *   (SQL function admin_metrics, migration 0019) plus the AI cost summary.
  *   200 { days, since, rows: [{ feature, calls, users, input_tokens, cached_tokens,
@@ -643,6 +646,23 @@ async function adminPlansGeo(since) {
   }
 }
 
+/**
+ * The funnel and Top pages. Migration 0038 counts real people only, with quick
+ * visits apart; until it's applied, admin_funnel2 (0025) answers and Top pages
+ * stay as admin_metrics returns them (every browser).
+ */
+async function adminFunnel(since) {
+  const body = { p_exclude: teamEmails() };
+  const f = await adminRpc('admin_funnel3', since, body).catch(() => null);
+  if (f && typeof f.visited === 'number') return { funnel: f, real: true };
+  const f2 = await adminRpc('admin_funnel2', since, body).catch(() => null);
+  return { funnel: f2 && typeof f2.visited === 'number' ? f2 : null, real: false };
+}
+async function adminRealPages(since) {
+  const r = await adminRpc('admin_pages3', since, { p_exclude: teamEmails() }).catch(() => null);
+  return r && Array.isArray(r.pages) ? r.pages : null;
+}
+
 /** All admin dashboard numbers for a period (admin_metrics(), migrations 0019/0023). */
 async function adminMetrics(since) { return adminRpcExcludingTeam('admin_metrics', since); }
 
@@ -694,11 +714,23 @@ async function adminVisits(since) {
   }
   const hidden = await hiddenVisitors().catch(() => null);
   for (const id of hidden || []) by.delete(id);
+  const team = await teamUserIds().then(teamBrowsers).catch(() => new Set());
+  for (const anon of team) by.delete(String(anon).slice(0, 8));
   return {
     hide_ready: hidden !== null,
     capped: Array.isArray(rows) && rows.length >= 5000,
     visitors: Array.from(by.values()).map((v) => ({ id: v.id, release: v.release, visits: v.sessions.length, events: v.events })),
   };
+}
+
+/**
+ * Browsers a team account has ever signed in on, so their signed-out visits are
+ * left out too (the same rule the SQL functions use).
+ */
+async function teamBrowsers(teamIds) {
+  if (!teamIds || !teamIds.length) return new Set();
+  const rows = await eventRows('select=anon_id&user_id=in.(' + teamIds.map(encodeURIComponent).join(',') + ')&order=created_at.desc&limit=5000');
+  return new Set(rows.map((r) => r.anon_id).filter(Boolean));
 }
 
 /** Service-role read of product_events (no migration needed). */
@@ -739,18 +771,19 @@ function sourceBucket(props) {
  * visit, which carries the source the app has logged since attribution was
  * added), and which taps and scroll depths happened on which screen (the
  * label/destination/screen each tap already logs). Team browsers an admin hid
- * are left out; team accounts are left out by user id. Capped at 5,000 rows each.
+ * are left out, as are team accounts and every browser they signed in on. Capped at 5,000 rows each.
  */
 async function adminBreakdown(since, teamIds) {
   const base = '&created_at=gte.' + encodeURIComponent(since) + '&order=created_at.desc&limit=5000';
-  const [entries, acts, hidden] = await Promise.all([
+  const [entries, acts, hidden, mine] = await Promise.all([
     eventRows('select=anon_id,user_id,created_at,props&event=eq.page_view&props->>entry=eq.1' + base),
     eventRows('select=anon_id,user_id,event,route,props&event=in.(tap,scrolled)' + base),
     hiddenVisitors().catch(() => []),
+    teamBrowsers(teamIds).catch(() => new Set()),
   ]);
   const hide = new Set(hidden || []);
   const team = new Set(teamIds || []);
-  const keep = (r) => !hide.has(String(r.anon_id || '').slice(0, 8)) && !(r.user_id && team.has(r.user_id));
+  const keep = (r) => !hide.has(String(r.anon_id || '').slice(0, 8)) && !mine.has(r.anon_id) && !(r.user_id && team.has(r.user_id));
   const src = new Map();
   let first = null;
   for (const r of entries.filter(keep)) {
@@ -1196,16 +1229,18 @@ module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     if (!aiCost.isAdmin(user.email)) { send(res, 403, { error: 'Only admins can see metrics.' }); return; }
     const { days, since } = periodParam(req.query, 365, 30);
-    const [m, costs, extra, funnel] = await Promise.all([
+    const [m, costs, extra, fun, pages] = await Promise.all([
       adminMetrics(since).catch((err) => { console.error('[me/plan metrics]', err && err.message); return null; }),
       aiCost.summary(days).catch(() => null),
       // Optional until migration 0022 is applied: the rest of the page still loads.
       adminPlansGeo(since).catch(() => null),
-      // Optional until migration 0025 is applied.
-      adminRpc('admin_funnel2', since, { p_exclude: teamEmails() }).catch(() => null),
+      // Optional until migrations 0025 / 0038 are applied.
+      adminFunnel(since),
+      adminRealPages(since),
     ]);
     if (!m) { send(res, 503, { error: 'Metrics aren’t set up yet. Apply migration 0019_admin_metrics.sql in Supabase.', setup: true, costs }); return; }
-    send(res, 200, { days, since, metrics: m, costs, plans: extra ? extra.plans || [] : null, geo: extra ? extra.geo || [] : null, geo_real: !!(extra && extra.real_people), funnel: funnel && typeof funnel === 'object' ? funnel : null });
+    if (pages) m.pages = pages;
+    send(res, 200, { days, since, metrics: m, costs, plans: extra ? extra.plans || [] : null, geo: extra ? extra.geo || [] : null, geo_real: !!(extra && extra.real_people), funnel: fun.funnel, funnel_real: fun.real, pages_real: !!pages });
     return;
   }
 
