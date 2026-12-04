@@ -11,6 +11,23 @@ New features and improvements, newest first.
 ## December 2026
 
 ### Week of 30 November
+- **More accurate job data.** Snowflake, Mistral AI, Anyscale and Hebbia
+  roles are back on Open roles after those companies moved job boards.
+  Each role now says when the company posted it ("Posted 29d ago"), and
+  the board says when every company's list was last checked.
+- **Experience from real postings.** Role cards show the years of
+  experience postings for that role actually ask for, next to the pay.
+  Each role on Open roles shows the years its posting asks for, and a new
+  Level filter (Entry, Mid, Senior, Lead / Staff / Principal) narrows the
+  list.
+- **New roles by email, free.** Turn on emails about new roles that match
+  your resume from Home in one tap, or get a weekly new-roles email without
+  an account.
+- **Recently asked at this company.** Questions people shared anonymously
+  from their interview notes can now appear on job pages for that company,
+  after we've read them and once at least 3 people have shared for it.
+- **One Get the app button** in the header, with one QR code for iPhone and
+  Android.
 - **One clean, dark look.** Every page now uses the same dark surface and
   one OfferReady blue for buttons and links, with text that's easy to read
   everywhere. There's one search, in the header.
