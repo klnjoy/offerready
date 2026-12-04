@@ -160,6 +160,7 @@ nav:
           - AgentCore: GenAI-Topics/agentcore/index.md
           - Bedrock: GenAI-Topics/bedrock/index.md
           - "Observability & Eval": GenAI-Topics/observability/index.md
+          - Tracing in Practice: GenAI-Topics/tracing/index.md
           - "Reliability & Distributed Systems": GenAI-Topics/reliability/index.md
           - SDLC vs AI Lifecycle: GenAI-Topics/ai-lifecycle/index.md
           - LLMOps / Deployment: GenAI-Topics/llmops/index.md
@@ -276,6 +277,7 @@ nav:
           - "FDE Customer Interview Q&A — Senior & Scenario-Based": Personal-SourceCode/FDE_Customer_Interview_QA.md
           - "Fine-tuning & How LLMs Work — Interview Q&A": Personal-SourceCode/Fine_Tuning_Model_Internals_Interview_QA.md
           - "Leadership & Delivery Interview Q&A — Senior & Scenario-Based": Personal-SourceCode/Leadership_Delivery_Interview_QA.md
+          - "Microsoft Fabric Interview Q&A — Advanced & Scenario-Based": Personal-SourceCode/Microsoft_Fabric_Interview_QA.md
           - "ML / AI Platform Interview Q&A — Senior & Scenario-Based": Personal-SourceCode/ML_AI_Platform_Interview_QA.md
           - "ML Fundamentals — Interview Q&A": Personal-SourceCode/ML_Fundamentals_Interview_QA.md
           - "RAG & LLMOps Interview Q&A — Senior & Scenario-Based": Personal-SourceCode/RAG_LLMOps_Interview_QA.md

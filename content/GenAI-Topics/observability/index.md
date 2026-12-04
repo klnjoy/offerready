@@ -21,6 +21,9 @@ You can't improve what you can't see. Observability = **tracing and monitoring**
 what your LLM app does in production; evaluation = **measuring quality**
 systematically. Together they turn "it feels better" into evidence.
 
+For hands-on debugging with traces (slow requests, cost spikes, made-up
+answers), see [Tracing in Practice](../tracing/index.md).
+
 <!-- RELATED-MODULE -->
 
 ## What to trace
