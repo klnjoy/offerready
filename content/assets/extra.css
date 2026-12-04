@@ -1748,3 +1748,17 @@ a.ig-feature.ig-link .ig-d {
 .md-typeset .tq-score { margin: .3rem 0 .4rem; font-weight: 700; font-size: .8rem; }
 .md-typeset .tq-score:empty { display: none; }
 .md-typeset .tq-more { font-weight: 600; font-size: .8rem; }
+
+/* ---- Phones: wide Mermaid diagrams scroll sideways at a readable size ---- */
+.or-diagram-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.4rem 0 0.3rem;
+  border-radius: 0.7rem;
+}
+.or-diagram-scroll .mermaid { margin: 0; }
+.or-diagram-hint {
+  margin: 0 0 1.2rem;
+  font-size: 0.68rem;
+  color: var(--md-default-fg-color--light);
+}
