@@ -215,6 +215,8 @@ TOPICS: list[tuple[str, str, str, str]] = [
      "AWS managed foundation models, knowledge bases, guardrails."),
     ("observability", "Observability & Eval", ":material-chart-line:",
      "Tracing, LLM-as-judge, metrics, guardrails, monitoring."),
+    ("tracing", "Tracing in Practice", ":material-map-marker-path:",
+     "Find the step that broke: traces, runs, slow, costly and made-up answers."),
     ("reliability", "Reliability & Distributed Systems", ":material-shield-refresh:",
      "Retries, circuit breakers, idempotency, and AI failure modes."),
     ("ai-lifecycle", "SDLC vs AI Lifecycle", ":material-sync:",
