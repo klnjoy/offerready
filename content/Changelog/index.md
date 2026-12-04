@@ -8,7 +8,42 @@ icon: material/history
 
 New features and improvements, newest first.
 
+## December 2026
+
+### Week of 30 November
+- **One clean, dark look.** Every page now uses the same dark surface and
+  one OfferReady blue for buttons and links, with text that's easy to read
+  everywhere. There's one search, in the header.
+- **Home is your feed.** After you sign in, Home shows today's question,
+  news matched to your skills, new roles, your next event and what to do
+  next. News and events live on Home only, so job pages stay focused on
+  the job.
+- **A scorecard for your ATS resume.** See how screening software is
+  likely to read your resume for a job: a score, each check marked pass or
+  fix, and the job keywords your resume doesn't show yet. Download the
+  Word file right from the card.
+- **Clearer resume gaps.** Each gap now says whether your resume already
+  hints at it (rewrite it) or doesn't show it at all (add it if you've done
+  it, or practise the skill).
+- **After every scored answer,** you see what it did for your readiness and
+  what to do next.
+- **Resumes download as a real Word file** (.docx).
+- **Company logos** on Open roles, Learn and Hiring trends.
+- **Model answers** are written fresh for each question.
+- **Get the app:** one QR code for iPhone and Android.
+
 ## November 2026
+
+### Week of 23 November
+- **Failure Lab shows the evidence.** Each case has the logs and clues to
+  work from, a harder wrong option, and a Coach that follows the case.
+- **Human skills** on Learn and Free tools, with outside links and Coach
+  questions.
+- **A simpler practice flow:** a clear step label, one Up next, and a
+  shorter Practice list.
+- **Open roles** links each company's page and the Job Search Agent from a
+  role's details.
+- **Back links** on signed-out pages take you back where you came from.
 
 ### Week of 16 November
 - **Emails about new roles that match your resume.** Turn it on from Open
