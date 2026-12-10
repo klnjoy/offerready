@@ -198,6 +198,35 @@ Can you explain each without notes?
 
 ---
 
+??? question "How do you design human-in-the-loop approvals in LangGraph without stalling the run?"
+
+    **Short answer:** Use interrupts to pause before a side effect, with the state checkpointed — a human approves, edits, or rejects, and the run resumes from exactly where it stopped.
+
+    **In depth:** Put the interrupt before irreversible actions — sending, paying, deleting — not before every step, or approvals make the agent useless. LangGraph's interrupt pauses the graph and persists state through the checkpointer, so the run can resume hours later. Design the approval payload for a human: show the action, its inputs, and the reasoning, not a raw JSON blob. Handle timeouts explicitly: what happens if nobody approves — expire, escalate, or auto-reject, never auto-approve. And handle edits: let the human correct the action and resume with the corrected value, rather than forcing a restart.
+
+    **Follow-up they'll ask:** What do you do when the approver is offline for hours?
+??? question "Your LangGraph agent crashes mid-run. How does it recover without redoing everything?"
+
+    **Short answer:** Checkpointing persists the state after every step — on restart, the graph resumes from the last checkpoint instead of starting over.
+
+    **In depth:** A checkpointer saves the full state — messages, tool results, current node — after each step, so a crash loses at most the step in flight. On restart you reload the thread and resume; steps already done are not re-run, so you do not double-charge or double-send. Design for it: make tools idempotent, because a crash mid-tool-call followed by a resume must be safe to repeat; keep state serialisable; and store the thread id with the user request so the run can be found again. Without checkpoints, a crash means starting over — or worse, re-doing side effects you cannot undo.
+
+    **Follow-up they'll ask:** What breaks if a tool is not idempotent and the run resumes after it?
+??? question "When do you split a LangGraph agent into subgraphs, and what does it cost you?"
+
+    **Short answer:** Split when a distinct sub-task has its own state, tools, or team — a subgraph is a graph you call as a node. It costs a shared-state boundary and harder debugging.
+
+    **In depth:** Good splits are a research sub-agent, a code-review pass, or a tool-heavy workflow with its own retries: each subgraph owns its state schema and can be tested alone. The costs are real: state has to cross the boundary explicitly because parent and child schemas differ, traces get deeper, and errors inside a child are harder to attribute. Do not split for a single node or for symmetry — a flat graph is easier to read, test, and trace, and most agents never need more than one level.
+
+    **Follow-up they'll ask:** How do you share state between a parent graph and a subgraph?
+??? question "What belongs in LangGraph state, and what goes wrong when state gets too big?"
+
+    **Short answer:** State is what every node needs to decide the next step: messages, the plan, key results. Everything else is passed as input or stored outside. Bloated state slows every step and blows the context budget.
+
+    **In depth:** Keep in state the message history or a summary of it, the current plan, and compact results that later nodes depend on. Keep out full tool outputs — summarise them or store them by reference — large documents, which should be fetched on demand, and anything only one node uses, which should be that node's input. Use reducers to append rather than overwrite, and prune as the run goes on: summarise old messages and drop superseded results. The symptoms of bloat are unmistakable: every step gets slower, costs climb, and the model starts ignoring the early context.
+
+    **Follow-up they'll ask:** How do you decide between state, a store, and just re-fetching?
+
 ## Rapid-fire
 
 | Q | A |

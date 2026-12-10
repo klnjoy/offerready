@@ -116,6 +116,12 @@ THEMES: dict[str, list[str]] = {
     "Your LLM feature is too slow and too expensive. Levers?": ["token-cost"],
     "Your RAG system indexes a shared drive and a user retrieves salary data they should not see — how do you respond?": ["guardrails"],
     "Your model-serving endpoint is slow and the GPU sits at 20 percent utilisation — how do you improve throughput?": ["gpu-data-centers"],
+    "Prompt caching helps, but your cache hit rate is low. Why, and how do you fix it?": ["token-cost"],
+    "When should you use a small language model instead of a frontier model — and what do you give up?": ["token-cost"],
+    "Your agent needs a million-token context window. What breaks, and how do you manage it?": ["token-cost"],
+    "What is speculative decoding, and when does it actually speed up LLM serving?": ["gpu-data-centers"],
+    "How do you design prompts that send the model as little sensitive data as possible?": ["guardrails"],
+    "Models, prompts, and attacks all change. How do you keep guardrails working over time?": ["guardrails"],
 }
 
 
