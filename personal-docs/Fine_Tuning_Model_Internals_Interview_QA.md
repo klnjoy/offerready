@@ -67,3 +67,27 @@ These questions cover adapting a model with your own data and the model internal
     **In depth:** A common English word may be one token while a rare word, a name, code or text in some other languages splits into several, so the same message can cost noticeably more in one language than another. Whitespace and formatting also use tokens. Tokenization explains odd failures too: models struggle with counting letters or exact string manipulation because they never see individual characters. Count tokens with the provider's own tokenizer when you budget cost, set context limits or chunk documents, instead of estimating from word counts.
 
     **Follow-up they'll ask:** How do you estimate cost before launch? Measure real prompts and outputs with the tokenizer and multiply by the price per token.
+
+??? question "What is speculative decoding, and when does it actually speed up LLM serving?"
+
+    **Short answer:** A small draft model guesses the next tokens and the big model checks them all at once — you win when the draft is usually right, and gain nothing when it is not.
+
+    **In depth:** Autoregressive decoding generates one token per forward pass and is memory-bandwidth bound. Speculative decoding uses a cheap draft model to propose several tokens, then the target model verifies them in a single pass and accepts the correct prefix. The speedup comes when the draft's acceptance rate is high, which is the case for easy, predictable text. It helps little on hard, unpredictable text where the draft is wrong often, or when the draft itself is slow. Done correctly it does not change the output distribution — the target model still decides. It is a serving optimisation, not a quality change.
+
+    **Follow-up they'll ask:** Why does speculative decoding not help when the draft model is almost as big as the target?
+
+??? question "When should you use a small language model instead of a frontier model — and what do you give up?"
+
+    **Short answer:** Use a small model when the task is narrow, fast, cheap, or private: classification, extraction, routing, on-device. You give up broad reasoning and generality, so you need evals to prove the small model is good enough.
+
+    **In depth:** Small models win on latency, cost per call, and anywhere data cannot leave your environment. They work for well-defined tasks with clear success criteria: routing, extraction, summarisation of known formats, first-pass triage. They lose on open-ended reasoning, novel problems, and tasks where the failure mode is subtle. The decision is empirical: run the same eval set on both and compare quality against the cost and latency saving — if the small model passes the bar, ship it and keep the frontier model for the hard cases, routing between them. Watch for silent quality decay as inputs drift.
+
+    **Follow-up they'll ask:** How do you decide the small model is good enough?
+
+??? question "Your agent needs a million-token context window. What breaks, and how do you manage it?"
+
+    **Short answer:** A huge window does not mean the model uses it well — attention dilutes, cost and latency explode, and the model still forgets the middle. Manage it with retrieval, summarisation, and strict context budgets.
+
+    **In depth:** Cost grows with context, since every token is priced and the KV cache grows with it; latency grows too, and accuracy on facts buried in the middle drops — the lost-in-the-middle effect. Long context also hides bad retrieval: stuffing everything in feels easier than retrieving well, but the model cannot attend to all of it. Manage it by retrieving first and passing only what matters, summarising history as the run goes on, setting a per-step context budget, and testing with the key fact buried at different positions, not just at the start. A million-token window is a safety net, not a design.
+
+    **Follow-up they'll ask:** How do you test whether the model actually used the middle of a long context?

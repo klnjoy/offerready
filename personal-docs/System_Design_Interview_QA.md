@@ -168,3 +168,27 @@ These questions cover system design rounds for senior and staff roles where AI a
     **In depth:** Use OpenTelemetry so traces cover the gateway, retrieval, reranking, model calls and tools, with token counts and model versions as attributes. Platform metrics include latency percentiles, error rates, queue lag and pool saturation. AI-specific signals include time to first token, cost per request, retrieval hit rates, guardrail triggers, and online quality proxies such as thumbs down rate and escalations. Sample and store prompts and outputs only under a clear retention and redaction policy. Dashboards per tenant and feature help support. Alerts should be on SLO burn rate, not every spike.
 
     **Follow-up they'll ask:** How do you debug a single bad answer? Pull the trace by request id to see the retrieved chunks, prompt version and model output.
+
+??? question "Your LLM prototype demos beautifully but falls apart in production. What usually breaks, and what do you change?"
+
+    **Short answer:** Demos hide the hard parts: real traffic, dirty data, cost, latency, and failure modes. Production needs the evals, guardrails, caching, and observability the prototype skipped.
+
+    **In depth:** The demo used clean questions, one user, and no latency or cost budget. In production, prompts drift and break, retrieval returns junk on real queries, the model hallucinates on edge cases, costs scale with every user, and there is no way to know quality dropped until users complain. The fix is not a better demo — it is the missing scaffolding: a golden eval set run on every change, guardrails on input and output, prompt and model versioning with rollback, caching and routing for cost, and tracing plus quality metrics so problems are visible before users report them. Ship the scaffolding with the feature, not after it.
+
+    **Follow-up they'll ask:** What would you refuse to ship without, even under deadline pressure?
+
+??? question "How do you decide an LLM prototype is ready to ship? What gates would you put in place?"
+
+    **Short answer:** Ship when evals pass on real data, costs and latency fit the budget, guardrails are tested, and you can roll back — not when the demo looks good.
+
+    **In depth:** The gates: first, evals — a golden-set pass rate above an agreed bar, including adversarial and edge cases, not just happy paths. Second, cost and latency measured under realistic load, with a per-request budget. Third, safety — red-team results reviewed, and guardrails tested for false positives as well as misses. Fourth, operability — tracing, alerts, and a rollback path with versioned prompts and models that someone has actually practised. Fifth, human review of a sample of real outputs. If a gate fails, the answer is a smaller launch — internal users, then a percentage of traffic — not skipping the gate.
+
+    **Follow-up they'll ask:** Which gate do teams most often skip, and what happens when they do?
+
+??? question "How do you roll out an LLM feature to real users safely?"
+
+    **Short answer:** Staged traffic with a kill switch: internal users first, then a small percentage, with quality and cost metrics watched at each stage and instant rollback.
+
+    **In depth:** Start with internal users or a waitlist, then ramp traffic in steps — 1%, 10%, 50% — while watching eval proxies, error rates, latency, cost per request, and user feedback. Keep the previous prompt and model version deployable in one action: a kill switch or feature flag that reverts without a code deploy. Log prompts and outputs, redacted, so a bad answer can be traced to its exact version. Decide the rollback triggers in advance — a hallucination proxy above a threshold, cost above a budget — so nobody debates them mid-incident. Never roll out to everyone on day one because the demo went well.
+
+    **Follow-up they'll ask:** What metric would make you roll back immediately?

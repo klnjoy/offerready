@@ -289,3 +289,59 @@ These questions cover retrieval-augmented generation and the operational discipl
     **In depth:** Layer the checks: a fast rule or small classifier screens every request, and only ambiguous cases go to a larger model for judgement. That keeps the common path to a few milliseconds. Cache guardrail decisions for repeated inputs — the same prompt, the same retrieved chunk — so you do not pay twice. Run checks in parallel with retrieval where possible, so the guardrail does not add a serial step before the model. Measure the cost: guardrail tokens and time per request, as a share of the total — if the guardrail costs more than the answer, the design is wrong. Accept the trade-off openly: a lighter guardrail is faster and cheaper but misses more; document where you set the line.
 
     **Follow-up they'll ask:** When is a second LLM as a guardrail worth it? When the cost of a miss — a harmful answer reaching a customer — is far higher than the extra call.
+
+??? question "How do you write an effective LLM-as-a-judge?"
+
+    **Short answer:** A judge needs a written rubric, reference answers or criteria, and calibration against humans — otherwise it just repeats the model's own biases in a confident tone.
+
+    **In depth:** Write the rubric first: what good looks like, with examples of a pass and a fail, before you let any model judge. Give the judge the same context the answer used, so it is not guessing from the answer alone. Use pairwise comparison when ranking answers and absolute scoring when you need a pass or fail. Watch for the known biases: verbosity (longer answers score higher), position (the first answer wins), and self-preference (a model favouring its own outputs). Calibrate by measuring agreement with human labels and re-calibrate whenever the model or the prompt changes — a judge that drifts silently is worse than no judge. And never let the model that produced the answer be its only judge.
+
+    **Follow-up they'll ask:** How do you know your judge is still trustworthy after a model upgrade?
+
+??? question "What metrics do you track for a RAG system, and what does each one catch?"
+
+    **Short answer:** Faithfulness, answer relevance, context precision and context recall — plus latency and cost. Each metric catches a different failure, so track them separately.
+
+    **In depth:** Faithfulness or groundedness asks whether every claim in the answer traces back to a retrieved chunk — it catches hallucinations. Answer relevance asks whether the answer actually addresses the question — it catches off-topic or evasive answers. Context precision asks whether the retrieved chunks were relevant — it catches bad ranking. Context recall asks whether retrieval found the chunks the answer needed — it catches coverage gaps. Read them together: a faithfulness drop means the generator is the problem, a context-recall drop means retrieval is. Add human spot-checks on a sample, because automated metrics miss tone, usefulness, and the cases where the retrieved text itself is wrong.
+
+    **Follow-up they'll ask:** Which metric would you alert on first in production?
+
+??? question "How do you build a golden test set that catches regressions when you change a prompt or model?"
+
+    **Short answer:** Real user questions plus expected answers or criteria, versioned, run on every change — a regression suite for the LLM, not a one-off test you ran once.
+
+    **In depth:** Source the questions from real logs, support tickets, and edge cases users actually hit — not questions you invented, which test what you already know. For each one, store the expected answer, the chunks that should be retrieved, or a rubric — not just a feeling of looks good. Version the set with the prompts and the model, run it in CI on every prompt, model, or retrieval change, and track the pass rate per question so a regression names exactly what broke. Refresh it constantly: retire stale questions and add every real failure from production — each bad answer becomes a test that stops it happening again.
+
+    **Follow-up they'll ask:** How many questions does a golden set need before it is useful?
+
+??? question "How do you measure hallucinations in production when there is no ground truth?"
+
+    **Short answer:** You cannot score against answers you do not have, so you measure proxies: grounding checks, self-consistency, and human spot-checks on samples — and you report a rate, not a single number.
+
+    **In depth:** Grounding: check each factual claim against the retrieved chunks, so an ungrounded claim is flagged as a candidate hallucination. Self-consistency: ask the same question with different phrasings or sample several answers — disagreement flags uncertainty. User signals: corrections, thumbs-down, and follow-up rephrasing that starts with no, that is wrong. Human review of a random sample every week, labelled and tracked over time so the trend is visible. Report it as a rate with a confidence interval, and never claim zero — a team that reports zero hallucinations is not measuring them.
+
+    **Follow-up they'll ask:** What do you do when the hallucination rate creeps up after a model change?
+
+??? question "HNSW or Annoy — how do you choose a vector index, and what does each trade off?"
+
+    **Short answer:** HNSW is a graph index: fast, high recall, but memory-hungry and awkward to update. Annoy is a forest of random trees: small, fast to build, but lower recall and effectively static. Choose by recall needs, update frequency, and memory budget.
+
+    **In depth:** HNSW builds a navigable small-world graph and searches it greedily — high recall and low latency at query time, but the graph lives in RAM and deletes or updates are awkward, usually handled with tombstones and periodic rebuilds. Annoy builds many random projection trees and searches a limited set of nodes — a tiny memory footprint and fast builds, great for a static dataset, but recall is lower and adding trees trades build time against accuracy. IVF, the inverted-file middle ground, partitions the space and searches a few partitions. The rule: HNSW for high-recall, frequently queried, mostly static indexes; Annoy for memory-constrained or read-heavy static sets; rebuild rather than update either when the data churns.
+
+    **Follow-up they'll ask:** How do you know your index's recall is good enough?
+
+??? question "The right chunk exists in your index but never ranks in the top-k. Where do you look?"
+
+    **Short answer:** Work backwards from the query: the embedding, the chunking, the query itself, or the ranking — log the scores and compare against a brute-force search to find which stage drops it.
+
+    **In depth:** Check the embedding first: does the query embed near the chunk? If not, the embedding model may not understand the domain language, or the query is too short or vague. Check the chunking: is the key fact split across chunks or buried in a long one? Check the query: try the exact terms from the chunk — if that works, the problem is query formulation, and query expansion or rewriting helps. Check the index: run an exact brute-force search over the same vectors — if exact search finds it and approximate search does not, your index parameters are too aggressive. Check the reranker: it may be demoting the chunk. Log retrieval scores per query so this is a ten-minute diagnosis, not a guess.
+
+    **Follow-up they'll ask:** When do you fix retrieval versus fixing the chunking?
+
+??? question "Prompt caching helps, but your cache hit rate is low. Why, and how do you fix it?"
+
+    **Short answer:** Caches only hit on an exact shared prefix — dynamic content early in the prompt, per-user prefixes, or tiny prompts all kill the hit rate. Structure prompts so the stable part comes first.
+
+    **In depth:** Providers cache by exact prefix match, so anything that varies per request — a user id, a timestamp, the user's question — must come after the stable block: the system prompt, few-shot examples, and retrieved context that is shared. The common killers are a timestamp or session id at the top, per-user instructions before the shared context, and prompts too short for caching to matter. Fix it by reordering (stable first, variable last), caching the retrieved context as a block, reusing the same system prompt across calls, and measuring hit rate per route — a route at 5% hits needs restructuring, not a bigger cache. Note the trade-off: cached prefixes are billed at a discount but still billed, and stale cached context is a correctness risk.
+
+    **Follow-up they'll ask:** How do you measure whether caching is actually saving money?

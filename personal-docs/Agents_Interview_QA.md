@@ -474,3 +474,43 @@ Can you explain each without notes?
     **In depth:** Choose RAG when the user needs accurate answers grounded in a specific, changing knowledge base, with citations — policy Q&A, support, document search; read-only, predictable, easier to evaluate. Choose an agent when the task needs multiple steps, tools or systems, decisions along the way, or real actions — booking, updating records, running an investigation. Choose a workflow in the middle when steps are known but each step needs language understanding — the most common production answer, and the one interviewers want to hear you consider. Use both when the agent needs knowledge: retrieval becomes one of the agent's tools, so "agent with RAG" is normal, not a contradiction. Decide on risk: side effects, irreversibility and evaluation difficulty all rise as you move from RAG to workflow to agent, so earn autonomy with evals and approvals. Example: "Answer questions from our manuals" is RAG; "Diagnose why this order is late and rebook the delivery" is an agent, using RAG over the delivery policy as one step, with approval before rebooking.
 
     **Follow-up they'll ask:** What if the task needs both knowledge and action? Retrieval as a tool inside the agent, with the agent's steps and approvals around it.
+
+??? question "What is the MAST taxonomy, and what are its 14 multi-agent failure modes?"
+
+    **Short answer:** MAST (Cemri et al., UC Berkeley, 2025) is the first empirically grounded taxonomy of multi-agent failures, built from 200+ annotated traces across seven frameworks: 14 failure modes in three categories — specification issues (5), inter-agent misalignment (6), and task verification (3).
+
+    **In depth:** Specification issues (FC1): disobeying the task specification, disobeying the role specification, step repetition, loss of conversation history, and being unaware of termination conditions. Inter-agent misalignment (FC2): conversation reset, failing to ask for clarification, task derailment, information withholding, ignoring another agent's input, and reasoning-action mismatch. Task verification (FC3): premature termination, no or incomplete verification, and incorrect verification. Use it to diagnose instead of guessing: name the failure, find its category, and fix the category — clearer specs, better coordination, or real verification — rather than blaming the model. The evidence is stark: even well-known systems fail often, with ChatDev only 33% correct on the paper's coding benchmark.
+
+    **Follow-up they'll ask:** Which of the three categories causes most failures in the systems you have built?
+
+??? question "Your agent keeps redoing a step it already finished, then acts outside its role. Which failure modes are these, and how do you fix them?"
+
+    **Short answer:** Step repetition (FM-1.3) and disobeying the role specification (FM-1.2) — both specification-issues failures in the MAST taxonomy. Fix them with explicit state and narrow roles, not a bigger model.
+
+    **In depth:** Step repetition happens when the agent cannot see what is already done, so it re-runs completed work — fix it with a visible plan or checklist in state, idempotent tools, and a done-record the agent reads before acting. Role disobedience happens when one agent does another role's work — fix it with narrow role prompts that state exactly what the agent owns, and tools scoped per role, so an agent cannot do what it cannot call. Both are design failures: the system never told the agent what was done or what its job was. A bigger model repeats the same mistakes faster.
+
+    **Follow-up they'll ask:** How do you make the agent's own progress visible to itself?
+
+??? question "One agent has information another needs, but never shares it, and the second agent ignores what the first says. What is failing?"
+
+    **Short answer:** Information withholding (FM-2.4) and ignored input (FM-2.5) — inter-agent misalignment in the MAST taxonomy. Fix the communication contract: what must be shared, in what form, and an explicit acknowledgement step.
+
+    **In depth:** Withholding happens when agents do not know what others need, or have no channel to share it — fix it with shared state, explicit handoff messages, and prompts that require reporting findings, not just acting on them. Ignored input happens when there is no mechanism to weigh or acknowledge messages — fix it with structured outputs, a coordinator that merges inputs, and a rule that each agent names the inputs it used. The cousin failure is task derailment (FM-2.3): without a shared goal check, the conversation drifts into irrelevant work while everyone stays busy.
+
+    **Follow-up they'll ask:** How do you test whether agents are actually listening to each other?
+
+??? question "Your multi-agent system finishes quickly and confidently — but the work is wrong. What went wrong, and how do you catch it?"
+
+    **Short answer:** Premature termination (FM-3.1) plus no or incorrect verification (FM-3.2 and FM-3.3) — the system stopped before the goal was met and never checked the result. Fix it with explicit completion criteria and an independent verification step.
+
+    **In depth:** Premature termination means ending before the objectives are met — often the agent mistakes having no more tool calls for being done. No verification means nothing checks the output at all; incorrect verification means the check itself is wrong, testing the wrong thing or sharing the same blind spot as the worker. Fix it by defining done in the task specification, adding a verifier that is independent of the worker — a separate agent, deterministic tests, schema validation, or grounding against retrieved sources — and never letting the agent that produced the work be its only judge. The MAST paper's point is that better models do not fix this; structure does.
+
+    **Follow-up they'll ask:** Who verifies the verifier?
+
+??? question "Supervisor, hierarchical, and peer-review orchestration — when do you use each?"
+
+    **Short answer:** Supervisor for one coordinator plus specialists; hierarchical when tasks decompose into sub-teams; peer review when independent solutions should be compared. Choose by coordination cost against error cost.
+
+    **In depth:** A supervisor (star topology) has one agent routing and merging work: simple to reason about, but the supervisor is a bottleneck and a single point of failure. Hierarchical orchestration has planners delegating to sub-agents: it scales to complex tasks, but handoff errors compound at every level. Peer review has agents solve independently, then critique or vote: it catches errors the others miss, but costs two to three times the calls. The rule is to use the simplest topology that fits and add layers only when evals show the simpler one failing in a specific way — never add a layer because the diagram looks more impressive.
+
+    **Follow-up they'll ask:** How do you keep the supervisor from becoming the bottleneck?

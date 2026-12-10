@@ -165,3 +165,19 @@ These questions cover securing LLM applications and agents in production. Interv
     **In depth:** Text hidden in an image — a screenshot, a photo of a note, a meme — is still an instruction if the model can read it, so run text extraction or a vision check on images before they reach the model. Screen images for disallowed content and for personal data such as faces, documents and number plates, and strip metadata that can leak location or device details. Apply the same output checks: the model can describe an image in ways that reveal private information or produce disallowed content. Test with adversarial images, not just clean ones, because attacks arrive as images precisely when text filters are strong.
 
     **Follow-up they'll ask:** What is the hardest part? Images that are legitimate and risky at once — a photo of a document a user genuinely needs help with.
+
+??? question "How do you design prompts that send the model as little sensitive data as possible?"
+
+    **Short answer:** Send only the fields the task needs — strip, mask, or summarise the rest before it reaches the model. Least data is the cheapest guardrail there is.
+
+    **In depth:** Start from the task: what does the model actually need to decide? Send that and nothing else — a merchant, an amount, a date, not the full account record. Mask or tokenise identifiers, redact personal data before the prompt is built, and summarise long documents down to the relevant passages instead of pasting them whole. This shrinks the blast radius of a leak, a prompt-injection exfiltration, or a logging mistake: data the model never saw cannot be revealed. Test it by checking what leaves your boundary per request, and make the minimisation a code step, not a hope written into the prompt.
+
+    **Follow-up they'll ask:** What do you do when the task genuinely needs a sensitive field?
+
+??? question "Models, prompts, and attacks all change. How do you keep guardrails working over time?"
+
+    **Short answer:** Guardrails rot — re-test them on a schedule, version them with the prompts they protect, and watch false positives as closely as misses.
+
+    **In depth:** A guardrail tuned for last quarter's model may be too strict or too loose on the new one, and a new prompt can bypass an old filter. Treat guardrails as versioned code: test them against an adversarial set, including new attack patterns from red-teaming, on every model or prompt change. Monitor both directions — blocked attacks and blocked legitimate users — because a guardrail that cries wolf gets disabled. Review the logs weekly for new bypass patterns and feed them back into the test set. If a guardrail cannot be tested, it cannot be trusted.
+
+    **Follow-up they'll ask:** How do you know a guardrail has silently stopped working?
