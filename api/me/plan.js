@@ -52,6 +52,10 @@
  *   GET /api/cron/emails -> ?op=lifecycle-emails (Vercel cron, Bearer CRON_SECRET): the daily
  *     welcome / follow-up / monthly update run; a dry run until LIFECYCLE_EMAILS=on,
  *     RESEND_API_KEY and EMAIL_POSTAL_ADDRESS are set.
+ * Daily publish (no migration): GET /api/cron/daily-publish -> ?op=daily-publish-trigger
+ *   (Vercel cron, Bearer <CRON_SECRET>): starts the daily-publish.yml workflow in
+ *   klnjoy/offerready-app (research + trends + events + build + one PR, never merges).
+ *   Needs GH_PUBLISH_TOKEN (fine-grained PAT: only offerready-app, Actions read+write).
  *   POST ?op=welcome-email (signed in): the welcome right after sign-in, same rules.
  *   GET|POST ?op=unsubscribe&u=&t= (signed link, no sign-in): the unsubscribe page / action.
  *   GET ?op=email-status, GET ?op=email-preview&kind=, POST ?op=email-test { kind } (admins only).
@@ -186,6 +190,42 @@ async function dailyPush(req, res) {
     }));
   }
   send(res, 200, { ok: true, devices: subs.length, sent, removed, failed, rebuild });
+}
+
+/** Vercel cron (GET /api/cron/daily-publish, Bearer <CRON_SECRET>): trigger the
+ *  daily news + trends + events publish. The cron only starts the GitHub
+ *  Actions workflow (daily-publish.yml in klnjoy/offerready-app); the workflow
+ *  does the research, the build and the PR — one cron invocation could never
+ *  do that work inside the function limits. Needs GH_PUBLISH_TOKEN
+ *  (fine-grained PAT: only klnjoy/offerready-app, Actions read and write). */
+async function dailyPublishTrigger(req, res) {
+  const secret = process.env.CRON_SECRET;
+  const auth = (req.headers && req.headers.authorization) || '';
+  if (!secret || auth !== 'Bearer ' + secret) { send(res, 401, { error: 'Unauthorized.' }); return; }
+  const token = process.env.GH_PUBLISH_TOKEN;
+  if (!token) { send(res, 503, { error: 'Daily publish is not configured (GH_PUBLISH_TOKEN).', setup: true }); return; }
+  let r;
+  try {
+    r = await fetch('https://api.github.com/repos/klnjoy/offerready-app/actions/workflows/daily-publish.yml/dispatches', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+  } catch (err) {
+    console.error('[daily-publish trigger]', err && err.message);
+    send(res, 502, { error: 'Could not reach GitHub.' });
+    return;
+  }
+  if (r.status === 204) { send(res, 200, { ok: true, dispatched: true, workflow: 'daily-publish.yml' }); return; }
+  let detail = '';
+  try { detail = await r.text(); } catch (_e) { /* ignore */ }
+  console.error('[daily-publish trigger] GitHub refused the dispatch:', r.status, detail.slice(0, 300));
+  send(res, 502, { error: 'GitHub refused the dispatch (' + r.status + ').' });
 }
 
 
@@ -937,6 +977,8 @@ module.exports = async function handler(req, res) {
   if (op === 'daily-push') { await dailyPush(req, res); return; }
   // Welcome, follow-up and monthly update emails (migration 0027).
   if (op === 'lifecycle-emails') { await emailRun(req, res); return; }
+  // Daily publish trigger (lives here to stay within the Hobby function limit).
+  if (op === 'daily-publish-trigger') { await dailyPublishTrigger(req, res); return; }
   if (op === 'unsubscribe') { await unsubscribe(req, res); return; }
   if (op === 'tech-feed' && req.method === 'GET') {
     // Latest headlines from official tech news feeds (techFeed.js). Public,
