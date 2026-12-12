@@ -324,6 +324,14 @@ Can you explain each without notes?
 
 ---
 
+??? question "An MCP tool is no longer advertised after a reconnect. How should the assistant recover?"
+
+    **Short answer:** Rediscover what the current server session offers before choosing a tool. If the intended tool is still unavailable, explain the limitation rather than silently call a different one.
+
+    **In depth:** Use the current tool list and input schema, not the name or cached schema from a prior session. Validate arguments against the current schema and keep authorization checks on the server. If the previous operation may already have completed, do not blindly repeat it: check for a receipt or use an idempotency key where the tool supports one. Test both a harmless lookup and a write whose response was lost.
+
+    **Follow-up they'll ask:** A tool with the same name is still listed but now requires a different input. What should the client do before calling it?
+
 ## Rapid-fire
 
 | Q | A |

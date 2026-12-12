@@ -345,3 +345,19 @@ These questions cover retrieval-augmented generation and the operational discipl
     **In depth:** Providers cache by exact prefix match, so anything that varies per request — a user id, a timestamp, the user's question — must come after the stable block: the system prompt, few-shot examples, and retrieved context that is shared. The common killers are a timestamp or session id at the top, per-user instructions before the shared context, and prompts too short for caching to matter. Fix it by reordering (stable first, variable last), caching the retrieved context as a block, reusing the same system prompt across calls, and measuring hit rate per route — a route at 5% hits needs restructuring, not a bigger cache. Note the trade-off: cached prefixes are billed at a discount but still billed, and stale cached context is a correctness risk.
 
     **Follow-up they'll ask:** How do you measure whether caching is actually saving money?
+
+??? question "An agentic RAG loop keeps rewriting the query. When should it stop, and how do you know it helps?"
+
+    **Short answer:** Start with one retrieval pass. Retry only when required evidence is missing, cap the number of attempts and the time budget, and abstain if the evidence still does not support an answer.
+
+    **In depth:** Keep the original intent and access filters fixed while rewriting or decomposing the search. Stop when the retrieved evidence covers the question, the next attempt adds nothing useful, or the budget runs out. Compare the loop with a single-pass baseline on the same labeled queries. Track evidence recall, citation support, correct abstentions, and p95 latency and cost. Slice results by straightforward questions and questions that need evidence from multiple sources so gains on hard cases do not hide regressions on easy ones.
+
+    **Follow-up they'll ask:** Retrieval recall improves, but citations get worse. Which parts of the trace do you inspect?
+
+??? question "A customer asks why renewals fell. How would you combine warehouse metrics with account notes without overstating what they prove?"
+
+    **Short answer:** Use governed SQL for the numbers and permission-filtered search for account notes. Cite each separately and distinguish observed changes from possible explanations.
+
+    **In depth:** Get the renewal-rate definition, time window, and comparison cohort from the approved data model. Run the query with the caller's permissions. Use stable account IDs and the matching date range to retrieve relevant notes, then combine aggregate metrics with representative evidence. A note may suggest why a customer did not renew; it does not establish a causal explanation for the overall decline. Show the metric source and note citations separately, call out missing data, and test with mismatched accounts, stale notes, and records the caller cannot access.
+
+    **Follow-up they'll ask:** The warehouse shows a decline, but the accessible notes do not explain it. What should the answer say?
