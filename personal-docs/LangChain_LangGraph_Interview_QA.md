@@ -227,6 +227,14 @@ Can you explain each without notes?
 
     **Follow-up they'll ask:** How do you decide between state, a store, and just re-fetching?
 
+??? question "Two parallel LangGraph branches return evidence. How do you merge their state without losing results or hiding a failed branch?"
+
+    **Short answer:** Define what each branch returns, merge the evidence with an explicit reducer, and route to synthesis only when the required inputs are accounted for.
+
+    **In depth:** Use typed state with stable evidence IDs and a separate status for each branch. Have nodes return partial updates rather than mutate shared state. A reducer can merge evidence by ID so duplicate results do not accumulate and branch order does not determine the answer. Distinguish an empty successful result from a failure or timeout. Let the join use a bounded retry or produce a clearly labeled partial result if the missing branch is optional. Test reversed completion order, duplicate IDs, and one failed branch.
+
+    **Follow-up they'll ask:** Both branches return the same source ID with different content. How would you make that conflict visible?
+
 ## Rapid-fire
 
 | Q | A |
