@@ -733,32 +733,12 @@
   }
 }
 
-/* Permalink (¶) handling. On the H1 / hero it's always hidden (it reads as a
-   stray glyph next to the brand). On section headings (h2+) it stays a
-   shareable anchor but is HOVER-ONLY — invisible until you hover the heading —
-   which is the clean SaaS behavior and removes the stray ¶ that was showing
-   next to headings like "1. The job". */
-.md-typeset h1 > .headerlink,
-.md-typeset h1 .headerlink,
+/* Permalink (¶) handling: hidden everywhere in the study library.
+   It reads as a stray special character next to headings (owner,
+   Dec 15: next to "About the Role" and many pages) — anchors still
+   work via the heading ids, the glyph just never shows. */
+.md-typeset .headerlink,
 .ig-hero .headerlink { display: none !important; }
-
-/* h2–h6: fade the permalink in only on hover/focus. */
-.md-typeset h2 > .headerlink,
-.md-typeset h3 > .headerlink,
-.md-typeset h4 > .headerlink,
-.md-typeset h5 > .headerlink,
-.md-typeset h6 > .headerlink {
-  opacity: 0 !important;
-  transition: opacity 150ms ease;
-}
-.md-typeset h2:hover > .headerlink,
-.md-typeset h3:hover > .headerlink,
-.md-typeset h4:hover > .headerlink,
-.md-typeset h5:hover > .headerlink,
-.md-typeset h6:hover > .headerlink,
-.md-typeset .headerlink:focus {
-  opacity: 1 !important;
-}
 
 /* ============================================================
    SaaS polish pass (batch 2) — spacing, hierarchy, mobile.
@@ -1371,6 +1351,9 @@ a.ig-feature.ig-link .ig-d {
 }
 
 /* ---- Typography rhythm ---- */
+/* Match Candidate Prep’s 16px body scale on wide screens too. Keep
+   semantic heading sizes, monospace code, and the docs layout unchanged. */
+.md-content__inner.md-typeset { font-size: 16px; }
 .md-typeset a { color: var(--or-link); }
 .md-typeset a:hover,
 .md-typeset a:focus { color: var(--or-link); text-decoration: underline; text-underline-offset: 0.15em; }
