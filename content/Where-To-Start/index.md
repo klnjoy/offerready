@@ -3,7 +3,7 @@ icon: material/flag-checkered
 description: Not sure where to begin? Pick your situation and your role, and follow the pages in order.
 ---
 
-# Where to start
+# Start by role
 
 The library is big. You don't need all of it. Answer two questions below, then
 read the pages **in the order shown**. Each page also has **Next** at the bottom.
@@ -23,6 +23,8 @@ read the pages **in the order shown**. Each page also has **Next** at the bottom
 
 ## 2. Which role?
 
+Eight role tracks. Each links the role guide, its Q&A bank and the role landing page, in that order.
+
 Each role has a guide: what the role is, the interview loop, what interviewers
 score, the likely questions and a 14-day plan. Read the guide first, then the
 core pages in order.
@@ -40,6 +42,7 @@ Builds LLM features, RAG and agents into products.
 5. [Agent Engineering](../GenAI-Topics/agent-engineering/index.md), then [LangGraph](../GenAI-Topics/langgraph/index.md) and [MCP](../GenAI-Topics/mcp/index.md)
 6. [Observability & Eval](../GenAI-Topics/observability/index.md)
 7. Questions: [AI Engineer Q&A](../Personal-SourceCode/AI_Engineer_Interview_QA.md) and [System Design Q&A](../Personal-SourceCode/System_Design_Interview_QA.md)
+8. [For AI Engineers](../For/ai-engineers/index.md)
 
 ### AI FDE (Forward Deployed Engineer)
 
@@ -52,6 +55,7 @@ Builds with customers: discovery, prototypes and getting AI into production at t
 3. [FDE Coding Prep](../Personal-SourceCode/FDE_Coding_Interview_Prep.md) and [Live-Coding & Scenarios](../Personal-SourceCode/FDE_LiveCoding_Scenarios_Prep.md)
 4. [FDE Customer Q&A](../Personal-SourceCode/FDE_Customer_Interview_QA.md)
 5. Questions: [FDE Q&A](../Personal-SourceCode/Forward_Deployed_Engineer_Interview_QA.md)
+6. [For Forward Deployed Engineers](../For/forward-deployed-engineers/index.md)
 
 ### AIOps · LLMOps · MLOps
 
@@ -65,6 +69,45 @@ Builds model serving, LLM gateways, evaluation and the infrastructure under AI a
 4. [Observability & Eval](../GenAI-Topics/observability/index.md) and [Reliability](../GenAI-Topics/reliability/index.md)
 5. [Cost Optimization](../GenAI-Topics/cost-optimization/index.md)
 6. Questions: [ML / AI Platform Q&A](../Personal-SourceCode/ML_AI_Platform_Interview_QA.md)
+7. [For Platform Engineers](../For/platform-engineers/index.md)
+
+
+### Data Engineer
+
+Builds pipelines and warehouses that stay correct when data arrives late, twice, or broken.
+
+1. [Data Platform role guide](../Personal-SourceCode/Path_Data_Platform.md)
+2. [SQL Q&A](../Personal-SourceCode/SQL_Interview_QA.md) and [Data Engineering Q&A](../Personal-SourceCode/DataEngineering_Interview_QA.md)
+3. [Snowflake hub](../Snowflake/index.md): [Snowflake Q&A](../Personal-SourceCode/Snowflake_Interview_QA.md) and [Snowflake Scenarios](../Personal-SourceCode/Snowflake_Scenarios.md)
+4. [Databricks Q&A](../Personal-SourceCode/Databricks_Interview_QA.md) and [dbt Q&A](../Personal-SourceCode/dbt_Interview_QA.md)
+5. [For Data Engineers](../For/data-engineers/index.md)
+
+### Architect / Staff
+
+Designs systems across teams and defends trade-offs at senior, staff and principal level.
+
+1. [Staff / Principal Architect role guide](../Personal-SourceCode/Path_Staff_Principal_Architect.md)
+2. [Architecture Q&A](../Personal-SourceCode/Architecture_Interview_QA.md) and [System Design Q&A](../Personal-SourceCode/System_Design_Interview_QA.md)
+3. [Senior / Staff / Principal levels](../Personal-SourceCode/Interview_Level_Comparison.md)
+4. [For Architects](../For/architects/index.md) and [For Staff Engineers](../For/staff-engineers/index.md)
+
+### Engineering Manager
+
+Leads AI and data teams: hiring, delivery, technical direction and stakeholder trade-offs.
+
+1. [Engineering Manager role guide](../Personal-SourceCode/Path_Engineering_Manager.md)
+2. [Engineering Manager Q&A](../Personal-SourceCode/Engineering_Manager_Interview_QA.md)
+3. [Leadership & Delivery Q&A](../Personal-SourceCode/Leadership_Delivery_Interview_QA.md)
+4. [Behavioral / STAR](../Personal-SourceCode/Behavioral_STAR_Interview_QA.md)
+
+### TPM / Agile / Product
+
+Runs programs, delivery and product decisions around AI and data work.
+
+1. [Program & Project Manager guide](../Personal-SourceCode/Path_Technical_Program_Manager.md) and [Q&A](../Personal-SourceCode/TPM_Interview_QA.md)
+2. [Agile Coach & Scrum Master guide](../Personal-SourceCode/Path_Agile_Coach_Scrum_Master.md) and [Q&A](../Personal-SourceCode/Agile_Coach_Scrum_Master_Interview_QA.md)
+3. [Product Manager guide](../Personal-SourceCode/Path_AI_Product_Manager.md) and [Q&A](../Personal-SourceCode/AI_Product_Manager_Interview_QA.md)
+4. [Cloud Delivery Lead Q&A](../Personal-SourceCode/Interview_Prep_Google_Cloud_Delivery_Lead.md)
 
 ## New to GenAI
 

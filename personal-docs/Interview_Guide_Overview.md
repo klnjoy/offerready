@@ -6,14 +6,14 @@ icon: material/clipboard-list
 
 # OfferReady — your interview prep hub
 
-*Last reviewed: October 2026*
+*Last reviewed: December 2026*
 
 **Prep smarter. Land the offer.** A complete, self-contained hub — advanced Q&A
 across data, GenAI, and the full stack around it, with model answers, worked
 scenarios, and an interactive practice mode. Study smart, rehearse out loud,
 walk in ready.
 
-[:material-dumbbell: Start practicing](Interview_Practice.md){ .md-button .md-button--primary }
+[:material-dumbbell: Start practicing](https://getofferready.app/){ .md-button .md-button--primary }
 [:material-book-open-variant: Browse question banks](#all-question-banks){ .md-button }
 
 </div>
@@ -32,13 +32,13 @@ walk in ready.
   <span class="ig-d">Scenario-based questions with model answers, "simple then nuance," and pitfalls.</span>
 </a>
 
-<a class="ig-feature ig-link" href="Interview_Practice.html">
+<a class="ig-feature ig-link" href="https://getofferready.app/">
   <span class="ig-ico">📝</span>
   <span class="ig-h">Interactive practice</span>
   <span class="ig-d">Question-by-question mock mode with self-scoring, in the OfferReady app.</span>
 </a>
 
-<a class="ig-feature ig-link" href="Interview_Practice.html">
+<a class="ig-feature ig-link" href="https://getofferready.app/">
   <span class="ig-ico">✅</span>
   <span class="ig-h">Self-quiz &amp; recall</span>
   <span class="ig-d">Practise recall the way interviews test it — flashcards and timed drills in Practice mode.</span>
@@ -50,7 +50,7 @@ walk in ready.
   <span class="ig-d">A STAR story-bank builder so the non-technical round doesn't sink you.</span>
 </a>
 
-<a class="ig-feature ig-link" href="../Practice-Scenarios/index.html">
+<a class="ig-feature ig-link" href="https://getofferready.app/">
   <span class="ig-ico">🗡️</span>
   <span class="ig-h">Defend your decisions</span>
   <span class="ig-d">Scenario trees that challenge every choice with "why?" — run the Defend-Your-Decision scenarios.</span>
@@ -59,13 +59,46 @@ walk in ready.
 </div>
 
 !!! tip "How to use this guide"
-    1. Pick your **track** below (or jump straight to [Practice mode](Interview_Practice.md)).
+    1. Pick your **role track** below (or jump straight to [practice in the app](https://getofferready.app/)).
     2. On each page: skim **talking points** + **rapid-fire**, then drill into the
        collapsible questions, then run the **self-quiz** out loud.
     3. Build a **behavioral story bank** in parallel — it decides more interviews
        than people expect.
 
 ---
+
+
+## Role tracks
+
+One track per role: guide first, then its Q&A bank, then the role landing page.
+New here? [Start by role](../Where-To-Start/index.md) gives the full reading order.
+
+### AI Engineer
+[Guide](Path_AI_Engineer.md) · [Q&A](AI_Engineer_Interview_QA.md) · [For AI Engineers](../For/ai-engineers/index.md)
+
+### Data Engineer
+[Data Platform guide](Path_Data_Platform.md) · [Data Engineering Q&A](DataEngineering_Interview_QA.md) · [SQL Q&A](SQL_Interview_QA.md) · [For Data Engineers](../For/data-engineers/index.md)
+
+### Forward Deployed Engineer
+[Guide](Path_FDE.md) · [Q&A](Forward_Deployed_Engineer_Interview_QA.md) · [Customer Q&A](FDE_Customer_Interview_QA.md) · [Coding Prep](FDE_Coding_Interview_Prep.md) · [For FDEs](../For/forward-deployed-engineers/index.md)
+
+### AI Platform
+[Guide](Path_AI_Platform_Engineer.md) · [ML / AI Platform Q&A](ML_AI_Platform_Interview_QA.md) · [For Platform Engineers](../For/platform-engineers/index.md)
+
+### Architect / Staff
+[Staff / Principal Architect guide](Path_Staff_Principal_Architect.md) · [Architecture Q&A](Architecture_Interview_QA.md) · [Senior / Staff / Principal levels](Interview_Level_Comparison.md) · [For Architects](../For/architects/index.md) · [For Staff Engineers](../For/staff-engineers/index.md)
+
+### Engineering Manager
+[Guide](Path_Engineering_Manager.md) · [Q&A](Engineering_Manager_Interview_QA.md) · [Leadership & Delivery Q&A](Leadership_Delivery_Interview_QA.md)
+
+### Program, Agile & Product
+[Program & Project Manager guide](Path_Technical_Program_Manager.md) · [Q&A](TPM_Interview_QA.md) · [Agile Coach & Scrum Master guide](Path_Agile_Coach_Scrum_Master.md) · [Q&A](Agile_Coach_Scrum_Master_Interview_QA.md) · [Product Manager guide](Path_AI_Product_Manager.md) · [Q&A](AI_Product_Manager_Interview_QA.md) · [Cloud Delivery Lead Q&A](Interview_Prep_Google_Cloud_Delivery_Lead.md)
+
+## Plans and scenarios
+
+- [30-Day Prep Plan](Interview_30_Day_Plan.md) · [Master Cheat Sheets](Interview_Cheat_Sheets.md)
+- [System Design Q&A](System_Design_Interview_QA.md) · [Requirements → Production](Interview_Requirements_to_Production.md) · [Production Incident Interviews](Interview_Production_Incidents.md) · [The Interviewer Keeps Asking Why](Interview_Why_Chains.md) · [Keep Asking Why (interactive drill)](Interview_Why_Interactive.md)
+- [Live-Coding & Scenarios](FDE_LiveCoding_Scenarios_Prep.md)
 
 ## Recommended study order
 
@@ -128,6 +161,27 @@ walk in ready.
 - [LangChain / LangGraph Interview Q&A](LangChain_LangGraph_Interview_QA.md) — chains vs graphs, state
 - [MCP Interview Q&A](MCP_Interview_QA.md) — protocol (2026-07-28 spec), OAuth, tool poisoning
 - [Python Interview Q&A](Python_Interview_QA.md) — concurrency, memory, internals
+
+
+### AI, platform & leadership
+
+- [RAG & LLMOps Interview Q&A](RAG_LLMOps_Interview_QA.md) — retrieval, eval, serving
+- [ML Fundamentals Interview Q&A](ML_Fundamentals_Interview_QA.md) — models, metrics, training
+- [Fine-tuning & LLM Internals Interview Q&A](Fine_Tuning_Model_Internals_Interview_QA.md) — how LLMs work
+- [AI Security Interview Q&A](AI_Security_Interview_QA.md) — threats, guardrails, governance
+- [Architecture Interview Q&A](Architecture_Interview_QA.md) — staff & principal scenarios
+- [System Design Interview Q&A](System_Design_Interview_QA.md) — AI and data system design
+- [ML / AI Platform Interview Q&A](ML_AI_Platform_Interview_QA.md) — serving, gateways, eval infra
+- [FastAPI Interview Q&A](FastAPI_Interview_QA.md) — async APIs for GenAI
+- [DevOps Interview Q&A](DevOps_Interview_QA.md) — CI/CD, containers, reliability
+- [Microsoft Fabric Interview Q&A](Microsoft_Fabric_Interview_QA.md) — Fabric, OneLake, Direct Lake
+- [Leadership & Delivery Interview Q&A](Leadership_Delivery_Interview_QA.md) — leading teams and delivery
+- [Engineering Manager Interview Q&A](Engineering_Manager_Interview_QA.md) — hiring, delivery, direction
+- [Program & Project Manager Interview Q&A](TPM_Interview_QA.md) — programs and stakeholders
+- [Agile Coach & Scrum Master Interview Q&A](Agile_Coach_Scrum_Master_Interview_QA.md) — delivery coaching
+- [Product Manager Interview Q&A](AI_Product_Manager_Interview_QA.md) — AI product decisions
+- [FDE Customer Interview Q&A](FDE_Customer_Interview_QA.md) — customer-facing scenarios
+- [Snowflake hub](../Snowflake/index.md) — every Snowflake page in reading order
 
 ### Non-technical
 
