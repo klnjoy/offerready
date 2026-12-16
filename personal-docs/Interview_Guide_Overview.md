@@ -71,29 +71,60 @@ walk in ready.
 
 ## Role tracks
 
-One track per role: guide first, then its Q&A bank, then the role landing page.
-New here? [Start by role](../Where-To-Start/index.md) gives the full reading order.
+One track per role. **Study in this order:** 1) role guide, 2) Q&A bank,
+3) role landing page. New here? [Start by role](../Where-To-Start/index.md)
+gives the full reading order with every page numbered.
 
 ### AI Engineer
-[Guide](Path_AI_Engineer.md) · [Q&A](AI_Engineer_Interview_QA.md) · [For AI Engineers](../For/ai-engineers/index.md)
+
+1. [Guide](Path_AI_Engineer.md)
+2. [Q&A](AI_Engineer_Interview_QA.md)
+3. [For AI Engineers](../For/ai-engineers/index.md)
 
 ### Data Engineer
-[Data Platform guide](Path_Data_Platform.md) · [Data Engineering Q&A](DataEngineering_Interview_QA.md) · [SQL Q&A](SQL_Interview_QA.md) · [For Data Engineers](../For/data-engineers/index.md)
+
+1. [Data Platform guide](Path_Data_Platform.md)
+2. [Data Engineering Q&A](DataEngineering_Interview_QA.md)
+3. [SQL Q&A](SQL_Interview_QA.md)
+4. [For Data Engineers](../For/data-engineers/index.md)
 
 ### Forward Deployed Engineer
-[Guide](Path_FDE.md) · [Q&A](Forward_Deployed_Engineer_Interview_QA.md) · [Customer Q&A](FDE_Customer_Interview_QA.md) · [Coding Prep](FDE_Coding_Interview_Prep.md) · [For FDEs](../For/forward-deployed-engineers/index.md)
+
+1. [Guide](Path_FDE.md)
+2. [Q&A](Forward_Deployed_Engineer_Interview_QA.md)
+3. [Customer Q&A](FDE_Customer_Interview_QA.md)
+4. [Coding Prep](FDE_Coding_Interview_Prep.md)
+5. [For FDEs](../For/forward-deployed-engineers/index.md)
 
 ### AI Platform
-[Guide](Path_AI_Platform_Engineer.md) · [ML / AI Platform Q&A](ML_AI_Platform_Interview_QA.md) · [For Platform Engineers](../For/platform-engineers/index.md)
+
+1. [Guide](Path_AI_Platform_Engineer.md)
+2. [ML / AI Platform Q&A](ML_AI_Platform_Interview_QA.md)
+3. [For Platform Engineers](../For/platform-engineers/index.md)
 
 ### Architect / Staff
-[Staff / Principal Architect guide](Path_Staff_Principal_Architect.md) · [Architecture Q&A](Architecture_Interview_QA.md) · [Senior / Staff / Principal levels](Interview_Level_Comparison.md) · [For Architects](../For/architects/index.md) · [For Staff Engineers](../For/staff-engineers/index.md)
+
+1. [Staff / Principal Architect guide](Path_Staff_Principal_Architect.md)
+2. [Architecture Q&A](Architecture_Interview_QA.md)
+3. [Senior / Staff / Principal levels](Interview_Level_Comparison.md)
+4. [For Architects](../For/architects/index.md)
+5. [For Staff Engineers](../For/staff-engineers/index.md)
 
 ### Engineering Manager
-[Guide](Path_Engineering_Manager.md) · [Q&A](Engineering_Manager_Interview_QA.md) · [Leadership & Delivery Q&A](Leadership_Delivery_Interview_QA.md)
+
+1. [Guide](Path_Engineering_Manager.md)
+2. [Q&A](Engineering_Manager_Interview_QA.md)
+3. [Leadership & Delivery Q&A](Leadership_Delivery_Interview_QA.md)
 
 ### Program, Agile & Product
-[Program & Project Manager guide](Path_Technical_Program_Manager.md) · [Q&A](TPM_Interview_QA.md) · [Agile Coach & Scrum Master guide](Path_Agile_Coach_Scrum_Master.md) · [Q&A](Agile_Coach_Scrum_Master_Interview_QA.md) · [Product Manager guide](Path_AI_Product_Manager.md) · [Q&A](AI_Product_Manager_Interview_QA.md) · [Cloud Delivery Lead Q&A](Interview_Prep_Google_Cloud_Delivery_Lead.md)
+
+1. [Program & Project Manager guide](Path_Technical_Program_Manager.md)
+2. [Q&A](TPM_Interview_QA.md)
+3. [Agile Coach & Scrum Master guide](Path_Agile_Coach_Scrum_Master.md)
+4. [Q&A](Agile_Coach_Scrum_Master_Interview_QA.md)
+5. [Product Manager guide](Path_AI_Product_Manager.md)
+6. [Q&A](AI_Product_Manager_Interview_QA.md)
+7. [Cloud Delivery Lead Q&A](Interview_Prep_Google_Cloud_Delivery_Lead.md)
 
 ## Plans and scenarios
 
@@ -102,6 +133,9 @@ New here? [Start by role](../Where-To-Start/index.md) gives the full reading ord
 - [Live-Coding & Scenarios](FDE_LiveCoding_Scenarios_Prep.md)
 
 ## Recommended study order
+
+Pick your track tab, then **read in numbered order, 1 first**. Items joined
+by · are the same step — do them together before moving to the next number.
 
 === "Data / Analytics Engineer"
 
