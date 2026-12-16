@@ -273,18 +273,23 @@ nav:
               - MCP Q&A: interview/mcp-interview-qa.md
               - RAG & LLMOps Q&A: interview/rag-llm-ops-interview-qa.md
               - ML Fundamentals Q&A: interview/ml-fundamentals-interview-qa.md
+              - ML System Design Q&A: interview/ml-system-design-interview-qa.md
               - Fine-tuning & LLM Internals Q&A: interview/fine-tuning-model-internals-interview-qa.md
               - AI Security Q&A: interview/ai-security-interview-qa.md
           - Data:
               - SQL Q&A: interview/sql-interview-qa.md
               - Snowflake Q&A: interview/snowflake-interview-qa.md
               - Snowflake Scenarios: interview/snowflake-scenarios.md
+              - Snowflake Cortex Q&A: interview/snowflake-cortex-interview-qa.md
+              - Data Modeling Q&A: interview/data-modeling-interview-qa.md
+              - Statistics & Experimentation Q&A: interview/statistics-experimentation-interview-qa.md
               - Databricks Q&A: interview/databricks-interview-qa.md
               - dbt Q&A: interview/dbt-interview-qa.md
               - Microsoft Fabric Q&A: interview/microsoft-fabric-interview-qa.md
           - Platform:
               - Python Q&A: interview/python-interview-qa.md
               - AWS Q&A: interview/aws-interview-qa.md
+              - Azure & GCP Q&A: interview/azure-gcp-interview-qa.md
               - DevOps Q&A: interview/dev-ops-interview-qa.md
               - FastAPI Q&A: interview/fast-api-interview-qa.md
           - Leadership:
@@ -298,6 +303,7 @@ nav:
       - Coding:
           - FDE Coding Prep: interview/fde-coding-interview-prep.md
           - Live-Coding & Scenarios: interview/fde-live-coding-scenarios-prep.md
+          - Data Structures & Algorithms Q&A: interview/dsa-interview-qa.md
       - Behavioral & Plans:
           - Behavioral / STAR Q&A: interview/behavioral-star-interview-qa.md
           - Master Cheat Sheets: interview/interview-cheat-sheets.md

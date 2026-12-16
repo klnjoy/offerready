@@ -206,6 +206,72 @@ Can you explain each without notes?
 
 ---
 
+## More scenario questions
+
+??? question "How do you design late-arriving and out-of-order event handling in a pipeline?"
+    Decide the watermark: how late data can arrive and still update published
+    results, and what happens after that — restate, append a correction, or
+    drop with an alert. Land raw events append-only with both event time and
+    ingestion time, deduplicate on a stable event ID, and make downstream
+    models rebuild the affected partitions when late data lands inside the
+    window. Publish freshness and completeness alongside the data so consumers
+    know whether today is final or provisional. The design fails when lateness
+    is handled by hope: every source has a real delay distribution, so measure
+    it and set the watermark from evidence.
+
+??? question "What is a data contract, and how do you enforce one between producers and consumers?"
+    A data contract is the agreed schema, semantics, freshness, and quality
+    guarantees for a dataset, owned by the producing team and versioned like
+    an API. Enforce it in the producer's CI: schema checks that fail on
+    breaking changes such as dropped or retyped columns, compatibility rules
+    for additive changes, and quality tests on keys, nulls, and volumes before
+    publish. Consumers register against the contract so breaking changes need
+    a new version and a migration window. Without enforcement a contract is a
+    wiki page; with it, the 2 a.m. breakage moves to a pull-request comment.
+
+??? question "How do you choose between a warehouse, a lakehouse, and a streaming platform for a new use case?"
+    Start from access pattern and latency. SQL analytics with many concurrent
+    business users points to a warehouse or lakehouse SQL engine. Large-scale
+    ML training, unstructured data, or multi-engine access to open files
+    points to a lakehouse on object storage. Sub-minute decisions on events —
+    fraud, alerting, live personalisation — justify a streaming platform, with
+    its higher operational cost. Most real platforms combine them: stream for
+    the hot path, lakehouse for history and training, warehouse semantics for
+    serving. Beware choosing streaming for batch-shaped problems; the
+    complexity bill arrives monthly.
+
+??? question "A pipeline's cost doubled while data volume grew only 10 percent. Where do you look?"
+    Look for work amplification: full-table rescans where incremental loads
+    used to run, a join that lost its partition filter, small files forcing
+    thousands of tiny tasks, or a model rebuilding history every run. Compare
+    bytes scanned, task counts, and runtime per run over time, and attribute
+    cost to the exact job and query rather than the platform total. Then fix
+    the biggest amplifier first — partition pruning, clustering, incremental
+    models, file compaction — and add a cost-per-run alert with a threshold,
+    because cost regressions are silent until Finance finds them.
+
+??? question "How do you handle personally identifiable information (PII) across a data platform?"
+    Classify columns at ingestion, minimise what you collect, and separate raw
+    PII into a restricted zone with tight, audited access. Tokenise or hash
+    identifiers for analytics joins, mask or aggregate for broad audiences,
+    and enforce purpose-based access through roles rather than per-table
+    grants. Retention and deletion must be designed in: know which tables hold
+    a person's data so an erasure request is a query, not an archaeology
+    project, including backups and derived tables. Prove it with lineage and
+    access logs; regulators and customers ask for evidence, not intentions.
+
+??? question "How do you make a pipeline observable enough that on-call trusts its alerts?"
+    Instrument the four signals that matter: freshness (how old is the newest
+    data), volume (row counts versus expected range), schema (unexpected
+    changes), and quality (key tests on the output). Emit them as metrics with
+    history, alert on sustained breaches rather than single blips, and attach
+    runbooks and lineage to every alert so the responder knows the blast
+    radius. Track pipeline SLOs the way services do — for example, core tables
+    fresh by 7 a.m. on 99 percent of days — and review misses. Alerts people
+    trust are few, specific, and almost always real.
+
+---
+
 ## Rapid-fire
 
 | Q | A |

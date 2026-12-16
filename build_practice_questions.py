@@ -54,6 +54,16 @@ TOPICS: dict[str, tuple[str, list[str]]] = {
     "TPM_Interview_QA": ("Program & Project Management", ["tpm"]),
     "Agile_Coach_Scrum_Master_Interview_QA": ("Agile & Scrum", ["agile"]),
     "AI_Product_Manager_Interview_QA": ("Product Management", ["pm"]),
+    # Phase 3A (Dec 2026): Snowflake scenario/Cortex prompts mapped into the
+    # bank, plus hole topics (Azure/GCP, statistics, ML system design, data
+    # modeling, DSA basics). Tracks must stay within the app's fixed track set.
+    "Snowflake_Scenarios": ("Snowflake Scenarios", ["data"]),
+    "Snowflake_Cortex_Interview_QA": ("Snowflake Cortex", ["data", "ai"]),
+    "Azure_GCP_Interview_QA": ("Azure & GCP", ["data", "ai", "platform"]),
+    "Statistics_Experimentation_Interview_QA": ("Statistics & Experimentation", ["data", "ai", "pm"]),
+    "ML_System_Design_Interview_QA": ("ML System Design", ["ai", "platform", "architect"]),
+    "Data_Modeling_Interview_QA": ("Data Modeling", ["data"]),
+    "DSA_Interview_QA": ("Data Structures & Algorithms", ["ai", "data", "fde", "platform"]),
 }
 
 # question prompt -> [theme slugs] (cross-topic groupings for the
