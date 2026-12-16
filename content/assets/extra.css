@@ -165,7 +165,7 @@
 
 .md-typeset .grid.cards > ul > li:hover {
   border-color: var(--md-accent-fg-color);
-  box-shadow: 0 10px 26px rgba(79, 70, 229, 0.18);
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.18);
   transform: translateY(-4px);
 }
 
@@ -490,7 +490,7 @@
 .ig-feature:hover {
   transform: translateY(-4px);
   border-color: var(--md-accent-fg-color);
-  box-shadow: 0 10px 26px rgba(79, 70, 229, 0.18);
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.18);
 }
 .ig-feature .ig-ico { font-size: 1.5rem; line-height: 1; }
 .ig-feature h3 { margin: 0.5rem 0 0.3rem; font-size: 0.98rem; }
@@ -1744,4 +1744,24 @@ a.ig-feature.ig-link .ig-d {
   margin: 0 0 1.2rem;
   font-size: 0.68rem;
   color: var(--md-default-fg-color--light);
+}
+
+
+/* ---- Library home polish (Dec 16): stats chips, numbered steps, breathing room ---- */
+.md-typeset .or-home-stats {
+  display: flex; flex-wrap: wrap; gap: 0.5rem;
+  margin: 0.2rem 0 0.4rem;
+}
+.md-typeset .or-home-stats span {
+  padding: 0.32rem 0.8rem; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.92); font-size: 0.78rem; line-height: 1.4;
+}
+.md-typeset .or-home-stats strong { color: #fff; }
+.md-typeset .or-steps > ul > li { border-top: 3px solid #e11d63; }
+.md-typeset .grid.cards > ul > li { padding: 1.25rem 1.3rem; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .or-hero { padding: 1.6rem 1.2rem 1.4rem; }
+  .md-typeset .or-home-stats span { font-size: 0.72rem; padding: 0.26rem 0.65rem; }
+  .md-typeset .grid.cards > ul > li { padding: 1.05rem 1.1rem; }
 }
