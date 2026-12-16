@@ -73,7 +73,7 @@ walk in ready.
 
     1. [SQL](SQL_Interview_QA.md)
     2. [Data Engineering (system design)](DataEngineering_Interview_QA.md)
-    3. [Snowflake](Snowflake_Interview_QA.md) · [Databricks](Databricks_Interview_QA.md) · [dbt](dbt_Interview_QA.md)
+    3. [Snowflake](Snowflake_Interview_QA.md) · [Snowflake Scenarios](Snowflake_Scenarios.md) · [Databricks](Databricks_Interview_QA.md) · [dbt](dbt_Interview_QA.md)
     4. [Python](Python_Interview_QA.md) · [AWS](AWS_Interview_QA.md)
     5. [Behavioral / STAR](Behavioral_STAR_Interview_QA.md)
 
@@ -118,6 +118,7 @@ walk in ready.
 - [SQL Interview Q&A](SQL_Interview_QA.md) — windows, tuning, modeling
 - [Data Engineering Interview Q&A](DataEngineering_Interview_QA.md) — pipeline/system design
 - [Snowflake Interview Q&A](Snowflake_Interview_QA.md) — performance, cost, Cortex
+- [Snowflake Scenarios](Snowflake_Scenarios.md) — 10 worked cases, 50 practice prompts with model answers and SQL
 - [Databricks Interview Q&A](Databricks_Interview_QA.md) — Spark, Delta, skew
 - [dbt Interview Q&A](dbt_Interview_QA.md) — incremental, tests, structure
 - [AWS Interview Q&A](AWS_Interview_QA.md) — serverless, IAM, pipelines
