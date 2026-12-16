@@ -33,23 +33,26 @@ _OG_TITLE = "OfferReady — Production AI Engineering &amp; FDE Interview Prep"
 _OG_DESC = ("Learn the technology, build the system, defend your decisions, and "
             "land the offer. Advanced question banks, model answers, and "
             "interactive practice for AI/GenAI, data, and FDE interviews.")
-_OG_URL = "https://klnjoy.github.io/offerready/"
+_OG_URL = "https://getofferready.app/library/"
 _OG_IMG = _OG_URL + "assets/logo.svg"
 
 _META_MARK = "<!--offerready-social-meta-->"
-_META = (
-    f'{_META_MARK}'
-    f'<meta property="og:type" content="website">'
-    f'<meta property="og:site_name" content="OfferReady">'
-    f'<meta property="og:title" content="{_OG_TITLE}">'
-    f'<meta property="og:description" content="{_OG_DESC}">'
-    f'<meta property="og:url" content="{_OG_URL}">'
-    f'<meta property="og:image" content="{_OG_IMG}">'
-    f'<meta name="twitter:card" content="summary">'
-    f'<meta name="twitter:title" content="{_OG_TITLE}">'
-    f'<meta name="twitter:description" content="{_OG_DESC}">'
-    f'<meta name="twitter:image" content="{_OG_IMG}">'
-)
+
+
+def _meta_for(page_url: str) -> str:
+    return (
+        f'{_META_MARK}'
+        f'<meta property="og:type" content="website">'
+        f'<meta property="og:site_name" content="OfferReady">'
+        f'<meta property="og:title" content="{_OG_TITLE}">'
+        f'<meta property="og:description" content="{_OG_DESC}">'
+        f'<meta property="og:url" content="{page_url}">'
+        f'<meta property="og:image" content="{_OG_IMG}">'
+        f'<meta name="twitter:card" content="summary">'
+        f'<meta name="twitter:title" content="{_OG_TITLE}">'
+        f'<meta name="twitter:description" content="{_OG_DESC}">'
+        f'<meta name="twitter:image" content="{_OG_IMG}">'
+    )
 
 
 def inject_social_meta() -> int:
@@ -68,7 +71,9 @@ def inject_social_meta() -> int:
             continue
         if _META_MARK in text or "</head>" not in text:
             continue
-        new = text.replace("</head>", _META + "</head>", 1)
+        rel = html.relative_to(SITE).as_posix()
+        page_url = _OG_URL if rel == "index.html" else _OG_URL + rel
+        new = text.replace("</head>", _meta_for(page_url) + "</head>", 1)
         if new != text:
             try:
                 html.write_text(new, encoding="utf-8")
@@ -119,12 +124,57 @@ def write_search_titles() -> int:
     return len(items)
 
 
-# Moved-to-app redirect stubs + pricing: reachable by URL so old links keep
-# working, but they are not content and must not be offered in the sitemap.
+# Phase 2 URL cleanup redirect stubs: sync_docs.py writes the old->new map
+# to docs/redirects.json (copied into site/ by mkdocs). Each old URL gets a
+# meta-refresh stub (GitHub Pages has no server redirects) with a canonical
+# link to the clean URL and a JS replace that preserves query + hash, so app
+# deep links, bookmarks and search results keep working. Keep >= 6 months.
+_STUB = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved — OfferReady study library</title>
+<link rel="canonical" href="https://getofferready.app/library/{new}">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=/library/{new}">
+<script>location.replace("/library/{new}" + location.search + location.hash);</script>
+</head>
+<body>
+<p>This page moved to <a href="/library/{new}">getofferready.app/library/{new}</a>.</p>
+</body>
+</html>
+"""
+
+
+def write_redirect_stubs() -> int:
+    manifest = SITE / "redirects.json"
+    if not manifest.exists():
+        print("No redirects.json; redirect stubs not written.")
+        return 0
+    redirects = json.loads(manifest.read_text(encoding="utf-8")).get("redirects", {})
+    written = 0
+    for old, new in sorted(redirects.items()):
+        if not (SITE / new).exists():
+            print(f"WARNING: redirect target missing, stub skipped: {old} -> {new}")
+            continue
+        dest = SITE / old
+        if dest.exists():
+            print(f"WARNING: old URL still a real page, stub skipped: {old}")
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(_STUB.format(new=new), encoding="utf-8")
+        written += 1
+    return written
+
+
+# Moved-to-app redirect stubs + pricing + Phase 2 old URLs: reachable by URL
+# so old links keep working, but they are not content and must not be
+# offered in the sitemap.
 _SITEMAP_EXCLUDE = (
     "Account/", "Analyze/", "Dashboard/", "Gap-Analysis/", "My-Jobs/",
     "Practice/", "Practice-Scenarios/", "Question-Bank/",
-    "Sample-Walkthrough/", "Start-Here/", "Personal-SourceCode/Pricing",
+    "Sample-Walkthrough/", "Start-Here/", "Personal-SourceCode/",
+    "GenAI-Topics/", "Technologies/", "Where-To-Start/", "pricing.html",
 )
 
 
@@ -156,6 +206,7 @@ def main() -> None:
     print(f"Social meta injected into {meta_updated} pages.")
     print(f"Search titles written: {write_search_titles()} entries.")
     print(f"Sitemap stub URLs removed: {prune_sitemap()}.")
+    print(f"Redirect stubs written: {write_redirect_stubs()}.")
     if not SRC.exists():
         print(f"No module files to copy (missing {SRC}).")
         return
