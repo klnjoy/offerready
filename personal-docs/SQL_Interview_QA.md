@@ -1,4 +1,5 @@
 ---
+description: "SQL interview Q&A with model answers: joins, window functions, aggregation, query performance and the data questions interviewers actually ask."
 icon: material/database-search
 ---
 

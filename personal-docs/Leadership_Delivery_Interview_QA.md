@@ -1,4 +1,5 @@
 ---
+description: "Leadership and delivery interview Q&A: planning, risk, stakeholders, technical debt, incidents, mentoring, hiring and missed dates."
 icon: material/account-group
 ---
 
@@ -8,7 +9,8 @@ icon: material/account-group
 
 Senior questions for tech leads, delivery leads and engineers moving toward management: planning, risk, stakeholders, slipping projects, technical debt, incidents, mentoring, hiring and underperformance. Behavioural answers follow STAR structure: Situation, Task, Action, Result, then what you learned.
 
-## Core concepts
+
+## Core: planning, risk & stakeholders
 
 ??? question "How do you plan and estimate a large engineering project?"
     **Short answer:** Break the work into milestones that each deliver something verifiable, estimate in ranges with explicit assumptions, and front-load the riskiest unknowns.
@@ -43,6 +45,8 @@ Senior questions for tech leads, delivery leads and engineers moving toward mana
 
     **Follow-up they'll ask:** How do you handle a stakeholder who goes around you? Talk to them directly, understand the need, and agree a channel that works for them.
 
+## Core: technical debt, delivery metrics & incidents
+
 ??? question "How do you negotiate time for technical debt with product leadership?"
     **Short answer:** Frame debt in business terms, such as slower delivery, incidents or risk, quantify it where you can, and propose a sustained allocation rather than a one-off rewrite.
 
@@ -70,6 +74,8 @@ Senior questions for tech leads, delivery leads and engineers moving toward mana
 
     **Follow-up they'll ask:** How do you know postmortems work? Repeat incidents of the same class decline and action items actually close.
 
+## Core: mentoring & hiring
+
 ??? question "How do you mentor senior engineers rather than just juniors?"
     **Short answer:** Focus on scope, judgement and influence rather than skills: give them stretch ownership, coach through questions, and make their work visible.
 
@@ -90,7 +96,8 @@ Senior questions for tech leads, delivery leads and engineers moving toward mana
 
     **Follow-up they'll ask:** How do you handle a split debrief? Go back to the scorecard evidence; if strong concerns remain on a core competency, it is a no.
 
-## Scenarios
+
+## Scenarios: missed dates & stakeholder disagreement
 
 ??? question "Your project is going to miss its committed date by six weeks. What do you do?"
     **Short answer:** Confirm the size of the slip, tell stakeholders early with options, and agree a new plan, rather than hoping the team catches up.
@@ -117,6 +124,8 @@ Senior questions for tech leads, delivery leads and engineers moving toward mana
     - Learning: offer a path to their goal, not just objections.
 
     **Follow-up they'll ask:** What if they had overruled you? Disagree and commit, document the risk, and prepare mitigations such as a rollback plan.
+
+## Scenarios: influence, migration programmes, trade-offs & people
 
 ??? question "How have you influenced a decision across teams where you had no authority?"
     **Short answer:** Build shared understanding of the problem first, bring data, involve others in shaping the solution, and find a sponsor if needed.

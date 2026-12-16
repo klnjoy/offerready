@@ -111,7 +111,7 @@ anything irreversible.
 Deeper: [Agent Engineering → Tool design](../agent-engineering/index.md) ·
 [MCP](../mcp/index.md)
 
-## 4. Memory architecture
+## 4. Memory architecture {#memory-architecture}
 
 What the agent remembers between steps and between sessions.
 

@@ -1,4 +1,5 @@
 ---
+description: "Architecture interview Q&A for staff and principal roles: build vs buy, disaster recovery, data governance, APIs, migration and ADRs."
 icon: material/sitemap
 ---
 
@@ -8,7 +9,8 @@ icon: material/sitemap
 
 Staff and principal architect questions: build versus buy, team topology, large migrations, multi-region and disaster recovery, FinOps, governance, platform selection, event-driven design, API strategy, enterprise GenAI, decision records and setting technical direction. Interviewers look for principles, explicit trade-offs and how you would measure whether a decision was right.
 
-## Core concepts
+
+## Core: build vs buy & team structure
 
 ??? question "How do you decide between building and buying a capability?"
     **Short answer:** Build what differentiates you and buy what is commodity, then test that instinct against total cost of ownership, time to value, lock-in and your team's ability to operate it.
@@ -30,6 +32,8 @@ Staff and principal architect questions: build versus buy, team topology, large 
     **In depth:** Team Topologies gives useful language: stream-aligned teams, platform teams, enabling teams and complicated-subsystem teams. A platform is justified when several teams repeatedly solve the same problem, such as deployment, data pipelines or observability. The platform must be self-service with clear interfaces, documentation and an SLA, or it becomes a ticket queue and bottleneck. Measure success by adoption, time to onboard and reduction in duplicated effort. The failure modes are a platform built without users in mind, or mandatory adoption of a weak product.
 
     **Follow-up they'll ask:** When should a platform team not exist? When there are too few consuming teams to justify it; a shared library or guild may be enough.
+
+## Core: resilience, cost & data governance
 
 ??? question "How do you define RPO and RTO and design disaster recovery to meet them?"
     **Short answer:** RPO is how much data you can afford to lose, RTO is how long you can be down; set them per system based on business impact, then choose the cheapest DR pattern that meets them.
@@ -63,6 +67,8 @@ Staff and principal architect questions: build versus buy, team topology, large 
     - Data contracts between producers and consumers prevent silent breaking changes.
 
     **Follow-up they'll ask:** How do you get adoption? Make the governed path the easiest path, with self-service access requests.
+
+## Core: platform, events & API strategy
 
 ??? question "How do you choose between Snowflake, Databricks and BigQuery style platforms?"
     **Short answer:** Start from workloads, skills and constraints rather than features: the mix of SQL analytics versus engineering and ML, open format needs, cloud alignment, governance and cost model.
@@ -99,6 +105,8 @@ Staff and principal architect questions: build versus buy, team topology, large 
 
     **Follow-up they'll ask:** How do you enforce standards? Linting in CI and design reviews for new public APIs, not a committee for every change.
 
+## Core: GenAI reference architecture, ADRs & tech evaluation
+
 ??? question "What is a reference architecture for GenAI in the enterprise?"
     **Short answer:** A governed gateway to models, a retrieval layer over permissioned enterprise data, orchestration for prompts and agents, and evaluation, observability and guardrails across all of it.
 
@@ -133,7 +141,8 @@ Staff and principal architect questions: build versus buy, team topology, large 
 
     **Follow-up they'll ask:** How do you stop teams adopting tools ad hoc? Make the radar and a lightweight review the easy path, with clear criteria rather than blanket bans.
 
-## Scenarios
+
+## Scenarios: cloud & lakehouse migration
 
 ??? question "You are leading an on-prem to cloud migration of several hundred applications. How do you approach it?"
     **Short answer:** Inventory and classify every application, pick a migration strategy per app, build a secure landing zone first, then migrate in waves with measured outcomes.
@@ -155,6 +164,8 @@ Staff and principal architect questions: build versus buy, team topology, large 
     **In depth:** Start by cataloguing workloads, reports and their consumers, and identify unused tables to drop. Set up the target with open table formats, governance and the transformation framework. Migrate one domain end to end, including ingestion, transformations and reports, as a pilot. Use automated reconciliation comparing row counts, aggregates and key metrics between old and new. Run dual pipelines for a defined period and switch consumers in groups. Track cost and query performance. Plan a firm decommission date backed by leadership, or the organisation pays for both indefinitely.
 
     **Follow-up they'll ask:** Big bang or incremental? Incremental almost always; big bang concentrates risk on one weekend.
+
+## Scenarios: blast radius & setting direction
 
 ??? question "A single shared database outage recently took down most of your products. How do you reduce blast radius?"
     **Short answer:** Remove shared single points of failure by isolating critical paths, partitioning data and services into cells or domains, and adding graceful degradation.

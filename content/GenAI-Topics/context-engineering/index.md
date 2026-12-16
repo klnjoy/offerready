@@ -1,4 +1,5 @@
 ---
+description: "Context engineering for agents and RAG: assembling, budgeting, compacting and ordering what the model sees, including memory strategies."
 icon: material/window-restore
 ---
 
@@ -62,7 +63,11 @@ flowchart TB
 | **Tool outputs / scratchpad** | Agent intermediate results, often verbose |
 | **Current query** | The actual request |
 
-## Managing history (memory strategies)
+## Managing history (memory strategies) {#memory}
+
+For the picture first — short-term, long-term and knowledge-base memory in one
+flow — see [Memory architecture](../agent-diagrams/index.md#memory-architecture)
+in Agentic AI in 7 Diagrams, then come back for the strategies below.
 
 | Strategy | How | Trade-off |
 |----------|-----|-----------|

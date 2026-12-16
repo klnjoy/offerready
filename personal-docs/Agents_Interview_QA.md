@@ -1,4 +1,5 @@
 ---
+description: "Agentic AI interview Q&A: agent architecture, tools, memory, multi-agent patterns, guardrails, evaluation and reliability in production."
 icon: material/robot-industrial
 ---
 

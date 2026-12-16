@@ -1,4 +1,5 @@
 ---
+description: "Observability and evaluation for LLM systems: tracing, LLM-as-judge, metrics, guardrails and monitoring that catch failures in production."
 icon: material/chart-line
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: "Retrieval-augmented generation end to end: chunking, embeddings, hybrid search, reranking, evaluation and the failure modes interviewers probe."
 icon: material/database-search
 ---
 
@@ -54,11 +55,11 @@ the prompt as grounding context.
 
 | Decision | Options | Guidance |
 |----------|---------|----------|
-| **Chunking** | Fixed size, recursive, semantic, by heading | Overlap ~10–20%; keep chunks self-contained |
+| **Chunking** | Fixed size, recursive, semantic, by heading — see **[Chunking](../chunking/index.md)** | Overlap ~10–20%; keep chunks self-contained |
 | **Embeddings** | OpenAI, Cohere, Voyage, Bedrock Titan/Nova, open models — see **[Embeddings](../embeddings/index.md)** | Match model to domain & language |
 | **Vector store** | pgvector, Pinecone, FAISS, Cortex Search, Databricks Vector Search — see **[Vector DB](../vector-db/index.md)** | Managed vs self-hosted trade-off |
 | **Retrieval** | Dense, sparse (BM25), **hybrid** | Hybrid usually wins for keywords + meaning |
-| **Re-ranking** | Cross-encoder reranker — see **[Retrieval Tuning](../retrieval-tuning/index.md)** | Boosts precision on the top-k |
+| **Re-ranking** | Cross-encoder reranker — see **[Retrieval Tuning → Reranking](../retrieval-tuning/index.md#reranking)** | Boosts precision on the top-k |
 
 ## Improving quality
 

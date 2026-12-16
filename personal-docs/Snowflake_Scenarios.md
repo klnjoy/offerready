@@ -1,4 +1,5 @@
 ---
+description: "Ten worked Snowflake scenarios with 50 practice prompts: diagnosis, design, SQL, trade-offs and what to measure next, with model answers."
 icon: material/snowflake
 ---
 

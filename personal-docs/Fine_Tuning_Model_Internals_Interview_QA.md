@@ -1,4 +1,5 @@
 ---
+description: "Fine-tuning and LLM internals interview Q&A: LoRA, SFT data, DPO and RLHF, catastrophic forgetting, attention, KV cache and serving."
 icon: material/tune-variant
 ---
 
@@ -8,7 +9,8 @@ icon: material/tune-variant
 
 These questions cover adapting a model with your own data and the model internals that interviewers use to check depth: attention, the KV cache and tokens. Each answer starts with the short version you can say aloud, then the detail.
 
-## Fine-tuning
+
+## Fine-tuning: LoRA & supervised fine-tuning data
 
 ??? question "What is LoRA, and why is it cheaper than full fine-tuning?"
     **Short answer:** LoRA freezes the original weights and trains small low-rank matrices added to some layers, so you train and store a tiny fraction of the parameters.
@@ -23,6 +25,8 @@ These questions cover adapting a model with your own data and the model internal
     **In depth:** Each example is an input and the ideal output. Write or review outputs by hand for the first set, remove duplicates and contradictions, cover the real range of inputs including awkward ones, and keep the prompt format identical to what the app will send. Hold out a test set before training and never train on it. Start small, measure against the held-out set and against the base model with a good prompt, then add data where the failures are. If a better prompt gets you the same result, you did not need fine-tuning.
 
     **Follow-up they'll ask:** Can you use model-generated data? Yes, but sample and check it, because errors and bias in the generator are copied into your model.
+
+## Fine-tuning: preference tuning, forgetting & distillation
 
 ??? question "What problem does preference tuning (DPO or RLHF) solve that supervised fine-tuning does not?"
     **Short answer:** Supervised tuning teaches the model to imitate good answers; preference tuning teaches it which of two answers is better, which shapes tone, helpfulness and safety trade-offs.
@@ -45,7 +49,8 @@ These questions cover adapting a model with your own data and the model internal
 
     **Follow-up they'll ask:** What is the main risk? The small model inherits the large model's mistakes and is brittle outside the examples it saw.
 
-## How models work
+
+## How models work: attention, KV cache & tokens
 
 ??? question "Explain attention in plain terms. Why does a long context cost more?"
     **Short answer:** Attention lets each token look at the other tokens and decide how much each one matters for its meaning; every token compared with every other makes the work grow roughly with the square of the length.
@@ -67,6 +72,8 @@ These questions cover adapting a model with your own data and the model internal
     **In depth:** A common English word may be one token while a rare word, a name, code or text in some other languages splits into several, so the same message can cost noticeably more in one language than another. Whitespace and formatting also use tokens. Tokenization explains odd failures too: models struggle with counting letters or exact string manipulation because they never see individual characters. Count tokens with the provider's own tokenizer when you budget cost, set context limits or chunk documents, instead of estimating from word counts.
 
     **Follow-up they'll ask:** How do you estimate cost before launch? Measure real prompts and outputs with the tokenizer and multiply by the price per token.
+
+## How models work: speculative decoding, small models & long context
 
 ??? question "What is speculative decoding, and when does it actually speed up LLM serving?"
 

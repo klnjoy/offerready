@@ -1,4 +1,5 @@
 ---
+description: "FastAPI interview Q&A from first endpoint to production: async, Pydantic, dependency injection, auth, streaming, testing and Kubernetes."
 icon: material/api
 ---
 
@@ -8,9 +9,10 @@ icon: material/api
 
 These questions target senior engineers who serve APIs and models with FastAPI in production. Expect interviewers to probe how the event loop really behaves, how you keep latency predictable under load, and how you debug the failures that only show up at scale.
 
-## Beginner basics
 
 The questions below are for someone meeting FastAPI for the first time. The senior and scenario questions live in the sections after this one.
+
+## Beginner basics: first endpoint & parameters
 
 ??? question "What is FastAPI, and why is it fast?"
     **Short answer:** FastAPI is a modern Python API framework built on Starlette and Pydantic; it is fast to run because of async support and Pydantic v2's Rust core, and fast to write because type hints generate validation and docs automatically.
@@ -44,6 +46,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
     - 4. Defaults make things optional. skip: int = 0 and q: str | None = None mean the caller may omit them; a parameter with no default is required and missing it is a 422.
 
     **Follow-up they'll ask:** How do you validate that limit is between 1 and 100? Use Query(ge=1, le=100) so invalid values are rejected with a 422.
+
+## Beginner basics: models, async, dependencies & docs
 
 ??? question "How do request and response models work with Pydantic?"
     **Short answer:** Request models are Pydantic classes that describe the JSON body; FastAPI parses and validates incoming data against them, and response_model filters what leaves the service so internal fields never leak.
@@ -89,6 +93,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
 
     **Follow-up they'll ask:** How do you hide an endpoint from the docs? Set include_in_schema=False on the decorator.
 
+## Beginner basics: testing, running & end-to-end example
+
 ??? question "How do you test a FastAPI app with TestClient?"
     **Short answer:** TestClient calls your app in-process with no server running: client = TestClient(app), then client.get or client.post and assert on the status code and the JSON body.
 
@@ -122,7 +128,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
     - 5. Test. With TestClient, post an item, assert 201 and the returned id, then get it back and assert the name — and assert a missing id gives 404.
 
     **Follow-up they'll ask:** What would you change first to make this production-ready? Replace the dict with a real database and move the storage logic out of the route handlers.
-## Core concepts
+
+## Core: async, dependency injection & Pydantic
 
 ??? question "When should a FastAPI endpoint be 'async def' versus plain 'def', and what goes wrong if you choose badly?"
     **Short answer:** Use async def when everything inside awaits non-blocking I/O; use def for blocking work, because FastAPI runs sync endpoints in a threadpool so they do not stall the event loop.
@@ -145,6 +152,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
 
     **Follow-up they'll ask:** How do you return a clean error for a validation failure? Customise the RequestValidationError handler to return a consistent error envelope without echoing sensitive input.
 
+## Core: background work, streaming & auth
+
 ??? question "When is BackgroundTasks enough and when do you need a real queue?"
     **Short answer:** BackgroundTasks is fine for small, best-effort work after the response, such as sending a log or a non-critical email; anything that must survive restarts, retry or scale independently needs a queue.
 
@@ -166,6 +175,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
 
     **Follow-up they'll ask:** How do you revoke a JWT before it expires? Keep lifetimes short and, where needed, check a revocation list or session version in a fast store.
 
+## Core: timeouts, cancellation & workers
+
 ??? question "How do timeouts and cancellation work in an async FastAPI service?"
     **Short answer:** Every outbound call needs an explicit timeout, and the whole request needs a budget, because async code waits forever by default and slow dependencies cascade.
 
@@ -180,7 +191,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
 
     **Follow-up they'll ask:** Why not run 8 workers per pod with a 2 GB model? Each worker copies the model, multiplying memory; serve the model in a separate server instead.
 
-## Scenarios
+
+## Scenarios: latency & GPU throughput
 
 ??? question "Your FastAPI service's p99 latency jumps to seconds under load while CPU stays low — what do you do?"
     **Short answer:** Suspect a blocked event loop or an exhausted pool: something synchronous is running on the loop, or requests are queuing for DB connections or threadpool slots.
@@ -203,6 +215,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
 
     **Follow-up they'll ask:** What is the trade-off in the batch window size? Larger windows raise throughput but add latency; tune against your p95 SLO.
 
+## Scenarios: rate limiting, observability & testing
+
 ??? question "How would you add rate limiting to a multi-tenant FastAPI API?"
     **Short answer:** Enforce limits per tenant and per key in a shared store like Redis using a token bucket or sliding window, ideally at the gateway, with the API enforcing finer business limits.
 
@@ -223,6 +237,8 @@ The questions below are for someone meeting FastAPI for the first time. The seni
     **In depth:** Dependency overrides let you replace auth, the database session and external clients with fakes per test. Use httpx AsyncClient with ASGI transport for async tests so you exercise the real middleware and lifespan. Testcontainers gives real Postgres or Redis without shared environments. For LLM calls, record and replay responses or use a fake model, and keep a separate eval suite for quality. Add contract tests from the OpenAPI schema to catch breaking changes, and load tests with Locust or k6 for latency regressions before release.
 
     **Follow-up they'll ask:** How do you test streaming endpoints? Consume the stream in the test and assert on event order, final event and disconnect handling.
+
+## Scenarios: versioning, Kubernetes & error handling
 
 ??? question "You need to make a breaking change to a public API used by many clients — how do you version and roll it out?"
     **Short answer:** Introduce a new version (usually a URL prefix such as v2 via separate routers), run both in parallel, communicate a deprecation timeline, and measure usage before removing the old one.

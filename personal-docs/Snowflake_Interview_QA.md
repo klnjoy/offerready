@@ -1,4 +1,5 @@
 ---
+description: "Snowflake interview Q&A with model answers: architecture, SQL, performance, cost, governance, Cortex AI and data engineering scenarios."
 icon: material/snowflake
 ---
 

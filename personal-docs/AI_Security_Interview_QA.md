@@ -1,4 +1,5 @@
 ---
+description: "AI security interview Q&A: prompt injection, agent least privilege, secrets, PII, OWASP LLM Top 10, red teaming and guardrails."
 icon: material/shield-lock
 ---
 
@@ -8,7 +9,8 @@ icon: material/shield-lock
 
 These questions cover securing LLM applications and agents in production. Interviewers want engineers who assume the model can be manipulated, design so that manipulation has limited impact, and can explain how they would detect, contain and audit an incident.
 
-## Core concepts
+
+## Core: prompt injection & agent tool abuse
 
 ??? question "What is prompt injection, and how do direct and indirect injection differ?"
     **Short answer:** Prompt injection is when attacker-controlled text changes the model's behaviour against the developer's intent; direct injection comes from the user, indirect injection hides in content the model reads, such as web pages, emails or documents.
@@ -23,6 +25,8 @@ These questions cover securing LLM applications and agents in production. Interv
     **In depth:** The dangerous combination is access to private data, exposure to untrusted content, and the ability to communicate externally in the same session. Break that combination where possible. Restrict outbound requests with domain allowlists, block automatic rendering of markdown images and links to untrusted domains, and require user approval for sending emails or posting content. Scope tool credentials to the current user and task. Log every tool call with arguments so exfiltration attempts are visible. Red-team specifically for these chains rather than single prompts.
 
     **Follow-up they'll ask:** Why is markdown image rendering a risk? The model can put data into an image URL query string, and the client fetches it automatically.
+
+## Core: least privilege, secrets & data protection
 
 ??? question "How do you apply least privilege to agents and their tools?"
     **Short answer:** Give each agent only the tools and scopes needed for its task, act with the end user's delegated permissions rather than a powerful service account, and gate high-impact actions behind approval.
@@ -53,6 +57,8 @@ These questions cover securing LLM applications and agents in production. Interv
 
     **Follow-up they'll ask:** Is redaction enough? Not always; context can re-identify people, so minimise data and restrict access too.
 
+## Core: jailbreaks, output handling & supply chain
+
 ??? question "What is a jailbreak, and how is it different from prompt injection?"
     **Short answer:** A jailbreak tries to make the model violate its safety policies, such as producing harmful content; prompt injection tries to hijack the application's intended behaviour, often to misuse tools or data.
 
@@ -81,7 +87,8 @@ These questions cover securing LLM applications and agents in production. Interv
 
     **Follow-up they'll ask:** How do you detect a backdoored model? It is hard; rely on provenance, behavioural evals and red-teaming on trigger patterns.
 
-## Scenarios
+
+## Scenarios: OWASP Top 10 & the support-agent attack
 
 ??? question "Walk through the OWASP Top 10 for LLM applications and how you would use it."
     **Short answer:** It is a community list of the most critical LLM application risks, including prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation and unbounded consumption.
@@ -104,6 +111,8 @@ These questions cover securing LLM applications and agents in production. Interv
 
     **Follow-up they'll ask:** Would an injection classifier be enough? No; classifiers miss novel attacks, so they are one layer, not the control.
 
+## Scenarios: red teaming, logging & system prompts
+
 ??? question "How would you run a red-teaming programme for an LLM product?"
     **Short answer:** Define threats and harms per product, combine automated attack suites with expert manual testing, track findings like vulnerabilities, and turn every finding into a regression test.
 
@@ -124,6 +133,8 @@ These questions cover securing LLM applications and agents in production. Interv
     **In depth:** Assume system prompts will leak, because reliable prevention is not currently possible. Review the prompt for credentials, internal URLs, customer data or business rules whose disclosure helps attackers. Move secrets to the backend, and move any authorization or policy enforcement into code rather than instructions. Output filters can catch verbatim leakage, but paraphrases get through. If the prompt is valuable intellectual property, accept the risk or keep the advantage in data, tools and evaluation rather than wording. Document the decision.
 
     **Follow-up they'll ask:** Should you block the user? Only if behaviour shows broader abuse; prompt extraction alone is a common curiosity.
+
+## Scenarios: governance, RAG access & filtering
 
 ??? question "How do you set up AI governance in an organisation that is rapidly adopting LLMs?"
     **Short answer:** Create a lightweight, risk-tiered process: an inventory of AI systems, clear policies on data and approved tools, reviews scaled by risk, and ongoing monitoring with named owners.
@@ -157,6 +168,8 @@ These questions cover securing LLM applications and agents in production. Interv
     **In depth:** Input filters catch what the user typed — disallowed content, personal data that should not be sent to a third-party model, and injected instructions hidden in pasted text. Output filters catch what the model produced — toxicity, leaked PII, secrets from the prompt, or content the policy forbids. Use a small dedicated classifier for the common cases — it is fast and cheap — and reserve a larger model check for ambiguous ones. Decide where filtering runs: in your code, where you control it, rather than relying only on the provider's filter, which you cannot tune or audit. Log what was filtered and why, without storing the harmful content itself.
 
     **Follow-up they'll ask:** What if the provider already filters? Use your own layer as well — providers change their filters, and you need one you can test and explain.
+
+## Scenarios: multimodal guardrails, data minimisation & upkeep
 
 ??? question "How do you guardrail an LLM that takes images as well as text?"
 

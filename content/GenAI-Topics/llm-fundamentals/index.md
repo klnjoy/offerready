@@ -1,4 +1,5 @@
 ---
+description: "How LLMs work for interviews: tokens, sampling, context windows, embeddings, fine-tuning vs RAG, and the trade-offs behind each choice."
 icon: material/school
 ---
 
@@ -27,6 +28,11 @@ text, generate it, and how you adapt them. This underpins every other topic.
 <!-- RELATED-MODULE -->
 
 ## From text to tokens to output
+
+Inside each transformer block, attention mixes information between tokens and
+a [feed-forward network (FFNN)](../ffnn/index.md) then processes each token
+on its own — that page explains neurons, activations and backpropagation from
+first principles.
 
 ```mermaid
 flowchart LR

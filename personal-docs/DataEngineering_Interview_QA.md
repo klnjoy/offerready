@@ -1,4 +1,5 @@
 ---
+description: "Data engineering interview Q&A with model answers: pipelines, modeling, warehousing, streaming, quality and platform trade-offs."
 icon: material/pipe
 ---
 

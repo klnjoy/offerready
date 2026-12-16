@@ -143,9 +143,11 @@ nav:
       - Foundations:
           - Foundations overview: learn/index.md
           - LLM Fundamentals: learn/llm-fundamentals/index.md
+          - Feed-Forward Networks (FFNN): learn/ffnn/index.md
           - Prompt Engineering: learn/prompt-engineering/index.md
           - Context Engineering: learn/context-engineering/index.md
           - RAG: learn/rag/index.md
+          - Chunking for RAG: learn/chunking/index.md
           - Retrieval Tuning: learn/retrieval-tuning/index.md
           - Embedding Models: learn/embeddings/index.md
           - Vector DB: learn/vector-db/index.md
