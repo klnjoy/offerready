@@ -19,8 +19,8 @@ icon: material/snowflake
       `AI_TRANSCRIBE`, `AI_REDACT`, and more). The older `SNOWFLAKE.CORTEX.*`
       functions still work.
     - **Document AI was decommissioned on March 16, 2026.** Use `AI_EXTRACT`
-      instead. **Snowflake Copilot is being replaced by Cortex Code**, the
-      AI coding assistant in Snowsight.
+      instead. **Snowflake Copilot is being replaced by Snowflake CoCo** (formerly
+      Cortex Code, renamed June 2026), the AI coding assistant in Snowsight.
     - **A Snowflake-managed MCP server** (GA November 2025) exposes Cortex
       Analyst, Search, and agents to external MCP clients.
 
@@ -141,12 +141,12 @@ no data movement required.
 flowchart TB
     DATA[(Your Snowflake data)] --> CORTEX
     subgraph CORTEX[Snowflake Cortex]
-      LLM[Cortex LLM Functions]
+      LLM[Cortex AI Functions]
       SEARCH[Cortex Search - RAG retrieval]
       ANALYST[Cortex Analyst - text to SQL]
       AISQL[AI_EXTRACT / AI_PARSE_DOCUMENT]
       AGENTS[Cortex Agents]
-      CODE[Cortex Code]
+      CODE[Snowflake CoCo]
     end
     CORTEX --> APPS[CoWork / Streamlit apps / BI / your app via REST or MCP]
 ```
@@ -158,7 +158,7 @@ flowchart TB
 | **Cortex Analyst** | Natural-language → SQL over a semantic model | "What were Q3 sales by region?" returns governed SQL |
 | **`AI_EXTRACT` / `AI_PARSE_DOCUMENT`** | Extract structured fields or layout-aware text from PDFs/images (replaces Document AI) | Pull totals/dates from invoices into tables |
 | **Cortex Agents** | Managed agents that combine Analyst, Search, code, and custom/MCP tools | "Why did churn rise in EMEA, and what do contracts say?" |
-| **Cortex Code** | AI coding assistant in Snowsight (replacing Snowflake Copilot) | "Write a query for top 10 customers by revenue" |
+| **Snowflake CoCo** | AI coding assistant in Snowsight, formerly Cortex Code (replacing Snowflake Copilot) | "Write a query for top 10 customers by revenue" |
 
 ```sql
 -- LLM functions run right in SQL, on governed data

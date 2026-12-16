@@ -37,20 +37,23 @@ flowchart TB
 
 ## Threat model: OWASP Top 10 for LLM applications
 
-The OWASP list (2025 edition) is the most common shared vocabulary.
+The OWASP list (2026 edition, published August 2026 — the current edition)
+is the most common shared vocabulary. Many tools still cite the 2025
+numbering, so name the edition when you quote an ID. Source:
+[OWASP GenAI LLM Top 10 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/).
 
 | OWASP risk | What it looks like | Primary controls |
 |------------|-------------------|------------------|
 | LLM01 Prompt injection | Direct ("ignore previous instructions") or indirect via retrieved docs, emails, web pages | Treat content as data, least-privilege tools, approvals, output checks |
 | LLM02 Sensitive information disclosure | Model reveals PII, secrets or another tenant's data | Don't put secrets in prompts; ACL-filtered retrieval; output redaction |
-| LLM03 Supply chain | Compromised models, packages, MCP servers, datasets | Pin and verify artefacts, vet third-party tools and servers |
-| LLM04 Data and model poisoning | Malicious content enters the index or fine-tuning data | Source allow-lists, ingestion review, provenance metadata |
-| LLM05 Improper output handling | Model output executed as SQL, shell, HTML | Treat output as untrusted input; parameterise, sandbox, escape |
-| LLM06 Excessive agency | Agent has more tools, permissions or autonomy than needed | Scoped tools, read/write split, human approval |
-| LLM07 System prompt leakage | Prompt reveals internal rules or credentials | Assume the system prompt is public; no secrets in it |
-| LLM08 Vector and embedding weaknesses | Cross-tenant retrieval, embedding inversion | Per-tenant namespaces or enforced filters, access control on the store |
-| LLM09 Misinformation | Confident, wrong answers acted on by users | Grounding, citations, abstention, human review for high stakes |
-| LLM10 Unbounded consumption | Cost or resource exhaustion, model extraction | Rate limits, token quotas, budgets, abuse monitoring |
+| LLM03 Excessive agency | Agent has more tools, permissions or autonomy than needed | Scoped tools, read/write split, human approval |
+| LLM04 Supply chain | Compromised models, packages, MCP servers, datasets | Pin and verify artefacts, vet third-party tools and servers |
+| LLM05 Data and model poisoning | Malicious content enters the index or fine-tuning data | Source allow-lists, ingestion review, provenance metadata |
+| LLM06 Unbounded consumption | Cost or resource exhaustion, model extraction | Rate limits, token quotas, budgets, abuse monitoring |
+| LLM07 Misinformation | Confident, wrong answers acted on by users | Grounding, citations, abstention, human review for high stakes |
+| LLM08 Hidden context exposure | System prompts or hidden instructions reveal internal rules or credentials (2025: System prompt leakage) | Assume hidden context is public; no secrets in it |
+| LLM09 Vector and embedding weaknesses | Cross-tenant retrieval, embedding inversion | Per-tenant namespaces or enforced filters, access control on the store |
+| LLM10 Improper output handling | Model output executed as SQL, shell, HTML | Treat output as untrusted input; parameterise, sandbox, escape |
 
 ## Key controls
 
@@ -175,7 +178,7 @@ evidence (eval results, approvals, logs) that shows you did.
 
 ## Further reading
 
-- [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/)
 - [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)
 - [MITRE ATLAS](https://atlas.mitre.org/)
 - [EU AI Act (Regulation (EU) 2024/1689)](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)

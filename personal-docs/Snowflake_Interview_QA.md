@@ -354,7 +354,7 @@ Crisp framings to sound fluent, not memorized:
     `AI_SUMMARIZE_AGG`, `AI_EXTRACT`; older code uses `SNOWFLAKE.CORTEX.COMPLETE`
     etc.) run in SQL; **Cortex Search** for hybrid retrieval/RAG; **Cortex Analyst**
     for natural-language → governed SQL over a **semantic view**; and **Cortex
-    Agents** / **Snowflake Intelligence** to orchestrate Analyst and Search as tools
+    Agents** / **Snowflake CoWork** (formerly Snowflake Intelligence) to orchestrate Analyst and Search as tools
     for a chat experience. Processing stays inside Snowflake's perimeter under
     existing RBAC, masking, and tags. Check cross-region inference settings if data
     residency matters.

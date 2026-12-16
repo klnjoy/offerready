@@ -12,24 +12,29 @@ The practical consequence is that you **cannot make the model secure, only the s
 
 ## Threat model
 
-Use the OWASP lists as your shared vocabulary with security teams. The **OWASP Top 10 for LLM Applications 2025** covers model-centric risks. The **OWASP Top 10 for Agentic Applications for 2026** (published December 2025, IDs ASI01 to ASI10) covers what changes when the model can plan, remember and act.
+Use the OWASP lists as your shared vocabulary with security teams. The **OWASP Top 10 for LLM Applications 2026** (published August 2026) covers model-centric risks. The **OWASP Top 10 for Agentic Applications for 2026** (published December 2025, IDs ASI01 to ASI10) covers what changes when the model can plan, remember and act.
 
 !!! note "Edition check"
-    OWASP's GenAI Security Project reportedly released a 2026 edition of the LLM Top 10 in August 2026, with reordered entries. Industry write-ups say Excessive Agency moved up and System Prompt Leakage was broadened into "Hidden Context Exposure". The IDs below are from the 2025 edition. Check [genai.owasp.org](https://genai.owasp.org/llm-top-10/) for the current numbering before you quote IDs in a document.
+    The IDs below are from the **2026 edition** (the current edition, published
+    August 2026): Excessive Agency rose to LLM03, Unbounded Consumption to
+    LLM06, Improper Output Handling fell to LLM10, and System Prompt Leakage
+    was broadened into Hidden Context Exposure (LLM08). Many tools still cite
+    the 2025 numbering, so name the edition when you quote an ID. Source:
+    [OWASP GenAI LLM Top 10 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/).
 
 | Risk (OWASP ID) | What it looks like in a GenAI system | Primary control (outside the model) |
 |---|---|---|
 | Prompt injection (LLM01) / Agent goal hijack (ASI01) | Instructions hidden in a retrieved PDF, email or web page redirect the agent | Privilege separation, tool gateway policy, human approval for high-impact actions |
 | Sensitive information disclosure (LLM02) | RAG returns a document the user may not read; the model echoes PII | Permission-aware retrieval, output DLP/PII filters |
-| Supply chain (LLM03) / Agentic supply chain (ASI04) | Unvetted model weights, poisoned fine-tune data, a malicious or drifting MCP server | Model and tool allow-lists, pinned versions, signed artifacts, AI-BOM |
-| Improper output handling (LLM05) | Model output rendered as HTML, run as SQL or passed to a shell | Treat output as untrusted input: encode, parameterize, sandbox |
-| Excessive agency (LLM06) / Tool misuse (ASI02) | Agent has a write-capable tool it never needed | Least-privilege tool scopes, per-action authorization |
-| System prompt leakage (LLM07) | Secrets or business rules placed in the prompt are extracted | Never put secrets in prompts; assume the prompt is public |
-| Vector and embedding weaknesses (LLM08) | Cross-tenant vectors in one index; embeddings inverted to recover text | Per-tenant indexes or mandatory filters, encryption, access control on the store |
+| Supply chain (LLM04) / Agentic supply chain (ASI04) | Unvetted model weights, poisoned fine-tune data, a malicious or drifting MCP server | Model and tool allow-lists, pinned versions, signed artifacts, AI-BOM |
+| Improper output handling (LLM10) | Model output rendered as HTML, run as SQL or passed to a shell | Treat output as untrusted input: encode, parameterize, sandbox |
+| Excessive agency (LLM03) / Tool misuse (ASI02) | Agent has a write-capable tool it never needed | Least-privilege tool scopes, per-action authorization |
+| Hidden context exposure (LLM08) | System prompts, hidden instructions or business rules placed in the prompt are extracted | Never put secrets in prompts; assume the prompt is public |
+| Vector and embedding weaknesses (LLM09) | Cross-tenant vectors in one index; embeddings inverted to recover text | Per-tenant indexes or mandatory filters, encryption, access control on the store |
 | Identity and privilege abuse (ASI03) | Agent runs as a shared service account with admin rights | On-behalf-of identity, short-lived scoped tokens |
 | Unexpected code execution (ASI05) | Code-interpreter tool reaches the network or host | Ephemeral sandbox, no egress, resource limits |
 | Memory and context poisoning (ASI06) | Attacker plants an instruction in long-term memory that fires later | Memory write policies, provenance tags, expiry, review |
-| Unbounded consumption (LLM10) | Agent loops, token floods, denial-of-wallet | Step and token budgets, rate limits, circuit breakers |
+| Unbounded consumption (LLM06) | Agent loops, token floods, denial-of-wallet | Step and token budgets, rate limits, circuit breakers |
 
 ## Reference design
 
@@ -154,7 +159,7 @@ Write policies against the **tool arguments**, not only the tool name. "Can call
 
 ## Further reading
 
-- [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/)
 - [OWASP Top 10 for Agentic Applications for 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/)
 - [NIST AI 600-1: Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence)
 - [MITRE ATLAS](https://atlas.mitre.org/)

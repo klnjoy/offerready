@@ -8,8 +8,8 @@ icon: material/snowflake
 
 !!! info "What's changed recently"
     - **Snowflake Intelligence is now Snowflake CoWork** (renamed June 2026), the
-      end-user surface for Cortex Agents. **Cortex Code** is the AI coding
-      assistant and is replacing Snowflake Copilot.
+      end-user surface for Cortex Agents. **Snowflake CoCo** (formerly Cortex Code, renamed June 2026) is the AI
+      coding assistant and is replacing Snowflake Copilot.
     - **"Cortex AI Functions" is the official name** for the SQL AI surface
       (formerly marketed as Cortex AISQL). It now includes `AI_EXTRACT`,
       `AI_PARSE_DOCUMENT`, `AI_REDACT`, `AI_TRANSCRIBE`, `AI_SUMMARIZE`, and
@@ -26,7 +26,8 @@ LLM/ML layer that runs *next to your data*, inside Snowflake's governance
 perimeter. This section goes beyond the overview on the
 [Snowflake technology page](../Technologies/snowflake/index.md): here we build
 mental models for **Cortex Agents**, **Cortex Analyst** (text-to-SQL over
-semantic views), **Cortex Search** (native RAG retrieval), the AISQL functions,
+semantic views), **Cortex Search** (native RAG retrieval), the Cortex AI
+Functions (formerly AISQL),
 and the security / cost / observability story an interviewer will probe.
 
 !!! info "Currency note"
@@ -76,16 +77,16 @@ flowchart TB
     ANALYST --> AGENT
     SEARCH --> AGENT
     FUNC --> AGENT
-    AGENT --> APPS[Snowflake CoWork / Cortex Code / your app via REST API]
+    AGENT --> APPS[Snowflake CoWork / Snowflake CoCo / your app via REST API]
 ```
 
 | Layer | What it is | When you reach for it |
 |-------|-----------|-----------------------|
-| **Cortex AI Functions (AISQL)** | Call LLMs and embeddings directly in SQL — newer `AI_*` family (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_FILTER`, `AI_AGG`, `AI_EMBED`, `AI_EXTRACT`, …) and legacy `SNOWFLAKE.CORTEX.*` (`COMPLETE`, `SUMMARIZE`, `SENTIMENT`, `EMBED_TEXT_*`). See the [functions & API reference](aisql-functions-api.md). | Batch enrichment, classification, extraction over columns — set-based AI |
+| **Cortex AI Functions** (formerly AISQL) | Call LLMs and embeddings directly in SQL — newer `AI_*` family (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_FILTER`, `AI_AGG`, `AI_EMBED`, `AI_EXTRACT`, …) and legacy `SNOWFLAKE.CORTEX.*` (`COMPLETE`, `SUMMARIZE`, `SENTIMENT`, `EMBED_TEXT_*`). See the [functions & API reference](aisql-functions-api.md). | Batch enrichment, classification, extraction over columns — set-based AI |
 | **Cortex Search** | Managed **hybrid** (vector + keyword) retrieval service over text | The RAG retrieval engine; grounding for chatbots and agents |
 | **Cortex Analyst** | Natural language → governed SQL over a **semantic view/model** | Self-serve analytics, "ask your data" over structured tables |
 | **Cortex Agents** | Fully managed agentic platform: an orchestrator LLM that plans, calls tools, runs code, and responds | Multi-step questions that mix structured + unstructured data and actions |
-| **Snowflake CoWork / Cortex Code** | CoWork (formerly Snowflake Intelligence) is the business-user agent chat; Cortex Code is the developer coding assistant | The UX layer; you also call agents from your own app via REST API or MCP |
+| **Snowflake CoWork / Snowflake CoCo** | CoWork (formerly Snowflake Intelligence) is the business-user agent chat; CoCo (formerly Cortex Code) is the developer coding assistant | The UX layer; you also call agents from your own app via REST API or MCP |
 
 ### The three questions that pick the layer
 
@@ -147,7 +148,7 @@ A senior candidate names the limits, not just the benefits:
     Semantic views, text-to-SQL, hybrid retrieval, Search↔Analyst integration,
     and combining structured + unstructured data.
 
--   :material-function-variant: **[AISQL Functions & the Agents API (technical reference)](aisql-functions-api.md)**
+-   :material-function-variant: **[Cortex AI Functions & the Agents API (technical reference)](aisql-functions-api.md)**
 
     The concrete layer: the `AI_*` vs `SNOWFLAKE.CORTEX.*` function surface,
     `AI_COMPLETE` options + structured outputs, embeddings/vectors/chunking, and

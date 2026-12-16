@@ -91,7 +91,7 @@ These questions cover securing LLM applications and agents in production. Interv
 ## Scenarios: OWASP Top 10 & the support-agent attack
 
 ??? question "Walk through the OWASP Top 10 for LLM applications and how you would use it."
-    **Short answer:** It is a community list of the most critical LLM application risks, including prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation and unbounded consumption.
+    **Short answer:** It is a community list of the most critical LLM application risks. The current **2026 edition** (published August 2026) ranks them: LLM01 prompt injection, LLM02 sensitive information disclosure, LLM03 excessive agency, LLM04 supply chain, LLM05 data and model poisoning, LLM06 unbounded consumption, LLM07 misinformation, LLM08 hidden context exposure (broadened from system prompt leakage), LLM09 vector and embedding weaknesses, and LLM10 improper output handling.
 
     **In depth:** I use it as a checklist in design reviews and threat models rather than a compliance target. For each risk I map the controls in our architecture: permission-filtered retrieval for embedding weaknesses, output encoding for improper output handling, tool scoping and approvals for excessive agency, quotas and budgets for unbounded consumption. Gaps become backlog items with owners. It also gives a shared vocabulary with security teams and auditors. The list is revised periodically, so check the current edition rather than relying on memory of item numbers.
 

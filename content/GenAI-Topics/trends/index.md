@@ -10,7 +10,8 @@ icon: material/trending-up
     GenAI moves fast — model names and numbers below reflect **~mid/late 2026**
     and will age quickly. Treat this as a *pattern* map, not a live feed. Always
     re-verify specific versions/prices against vendor docs before an interview.
-    Sources are linked inline.
+    Figures that could not be tied to a checkable source were removed in
+    December 2026 rather than repeated; verify market claims before quoting.
 
 The point of this page: walk into an interview able to talk about **where the
 field actually is right now**, not where it was in 2023.
@@ -39,8 +40,7 @@ competing on price/performance rather than a single leader.
 | Cost-efficient workhorse | Claude Sonnet / Haiku, Gemini Flash, GPT mini/nano tiers | High-volume, latency-sensitive |
 | Open-weight / self-host | Llama, Qwen 3.x, DeepSeek V4.x, Mistral Large, OpenAI gpt-oss | Private/air-gapped, price-sensitive |
 
-Talking points, grounded in current comparisons
-(industry sources: azumo.com, aimlapi.com):
+Talking points:
 
 - **Pick by workload, not brand.** A frontier model for hard reasoning, a
   cheaper model for classification/extraction, an open model when data can't
@@ -48,77 +48,67 @@ Talking points, grounded in current comparisons
 - **Open-weight caught up** for many tasks — the gap to closed frontier models
   narrowed enough that cost and control often decide.
 - **Multimodality is table stakes** — leading models reason across text, images,
-  documents, audio, and video in one call (source: aimlapi.com).
-
-*Content rephrased and summarized for licensing compliance.*
+  documents, audio, and video in one call.
 
 ## 2. Agents: the protocol stack is real now
 
 The biggest shift since 2024: agents got **open standards**. The default 2026
-enterprise stack is two complementary protocols
-(industry sources: beam.ai, gainam.com):
+enterprise stack is two complementary protocols:
 
 | Protocol | Connects | Role |
 |----------|----------|------|
 | **MCP** (Anthropic → Linux Foundation's Agentic AI Foundation, Dec 2025) | agent → tools/data | "USB-C for tools"; stateless remote servers with OAuth as of the `2026-07-28` spec |
-| **A2A** (Google → Linux Foundation) | agent → agent | cross-vendor agent coordination; v1.0 stable; 150+ orgs |
+| **A2A** (Google → Linux Foundation) | agent → agent | cross-vendor agent coordination; v1.0 stable |
 
 IBM's **ACP** (Agent Communication Protocol) was a third contender in 2025, but
 it **merged into A2A** in August 2025, so treat it as history rather than a
 separate layer.
 
-- **They're layers, not competitors** — a serious deployment runs MCP *and* A2A
-  (source: beam.ai).
-- **The pilot-to-production gap is the story:** reports put ~63% of enterprises
-  piloting agents but **under 25% scaled to production** (source: jangwook.net).
-  Closing that gap — reliability, cost, governance — is where the jobs are.
+- **They're layers, not competitors** — a serious deployment runs MCP *and* A2A.
+- **The pilot-to-production gap is the story:** many agent pilots stall
+  before production scale. Closing that gap — reliability, cost,
+  governance — is where the jobs are.
 - **Supervised multi-agent** patterns win: one plans, one retrieves, one
-  executes, one evaluates before a human approves (source: acecloud.ai).
+  executes, one evaluates before a human approves.
 
 ## 3. RAG fractured into a toolkit
 
 RAG is still the dominant grounding pattern, but "RAG" now means a **family** of
-patterns with very different cost/latency/quality tradeoffs
-(source: starmorph.com):
+patterns with very different cost/latency/quality tradeoffs:
 
 - **Agentic RAG** — the agent decides *whether/what/how many times* to retrieve.
 - **GraphRAG** — retrieve over a knowledge graph for multi-hop questions.
   Microsoft's research showed a large multi-hop accuracy jump by grounding in a
-  graph (source: atolio.com).
-- **Hybrid search + reranking** — BM25 + vector, then a cross-encoder reranker
-  (meaningful accuracy gains for modest latency)
-  (source: atolio.com).
+  graph.
+- **Hybrid search + reranking** — BM25 + vector, then a cross-encoder reranker.
 
 A common 2026 stack: **LangGraph** to orchestrate, a retrieval framework for the
-RAG, and **RAGAS / Phoenix / Langfuse** for evaluation
-(source: marsdevs.com).
+RAG, and **RAGAS / Phoenix / Langfuse** for evaluation.
 
 ## 4. Evaluation is now infrastructure, not an afterthought
 
 The teams shipping reliable systems treat eval like testing — built in, not
-bolted on (source: medium.com):
+bolted on:
 
 - **Offline eval** — RAGAS/TruLens metrics (faithfulness, answer relevancy,
   context precision), **LLM-as-judge** for open-ended output.
 - **Online eval** — tracing (Langfuse, Phoenix, LangSmith), user feedback,
   regression checks per release.
-- **Targets people quote:** faithfulness ≈0.9, answer relevancy ≈0.85
-  (source: marsdevs.com).
+- **Targets are workload-specific:** set faithfulness and answer-relevancy
+  thresholds from your own labelled eval set, not a borrowed number.
 
 ## 5. The job market read
 
-From current interview guides
-(public interview guides and job postings, 2026):
+What to expect, without quoting a salary band — pay varies too much by
+company, level and location to repeat an unsourced range:
 
-- Senior **agentic AI** roles are paying strongly (reports cite ~$140–300k for
-  senior engineers) and the bar rose fast.
+- Senior **agentic AI** roles are in demand and the bar rose fast. Check
+  current postings for the specific company and location before quoting pay.
 - Interviews **prioritize applied production skills** — RAG systems, agent loops,
   evaluation, inference endpoints, cost control — over classic ML theory like
   gradient descent or CNNs.
 - Interviewers want **war stories**: have you actually shipped an autonomous
   loop and dealt with its failure modes? Reciting "ReAct" isn't enough.
-
-*All figures paraphrased from the linked sources; verify before quoting.*
 
 ## Interview deep dive
 

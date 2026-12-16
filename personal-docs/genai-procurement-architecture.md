@@ -263,10 +263,11 @@ flowchart TB
 
 ---
 
-## Snowflake-native version — Cortex + Snowflake Intelligence
+## Snowflake-native version — Cortex + Snowflake CoWork
 
 The same multi-agent idea as **Astra**, but built entirely on Snowflake so the
-data never leaves the platform. **Snowflake Intelligence** is the supervisor,
+data never leaves the platform. **Snowflake CoWork** (formerly Snowflake
+Intelligence, renamed June 2026) is the supervisor,
 **Cortex Analyst** is the Data Agent (structured PO data → SQL), and **Cortex
 Search** is the Document Agent (contracts, attachments, memos → retrieval). The
 LLM reasoning runs inside Snowflake via **Cortex AI functions** (`AI_COMPLETE`;
@@ -275,7 +276,7 @@ RBAC you already use on the tables.
 
 ```mermaid
 flowchart TB
-    U([User / analyst]) --> SI[🧠❄️ Snowflake Intelligence<br/>supervisor agent]
+    U([User / analyst]) --> SI[🧠❄️ Snowflake CoWork<br/>supervisor agent]
 
     SI --> CA[📊 Cortex Analyst<br/>Data Agent]
     SI --> CS[🔎 Cortex Search<br/>Document Agent]
@@ -303,7 +304,7 @@ flowchart TB
 
 | Astra (generic multi-agent) | Snowflake-native equivalent | What it does |
 |-----------------------------|-----------------------------|--------------|
-| **Supervisor Agent** | **Snowflake Intelligence** (Cortex Agents) | Plans, routes to tools, composes the cited answer |
+| **Supervisor Agent** | **Snowflake CoWork** (Cortex Agents) | Plans, routes to tools, composes the cited answer |
 | **Data Agent** (warehouse SQL) | **Cortex Analyst** | Natural language → SQL over a **semantic view** (or legacy YAML semantic model) of the PO tables |
 | **Document Agent** (vector RAG) | **Cortex Search** | Hybrid (vector + keyword) retrieval over chunked contracts/attachments |
 | **Compliance Agent** (rules + LLM) | **Cortex AI functions** (`AI_COMPLETE`) + rules table | Runs the 9 audit checks as structured prompts, in-database |
@@ -401,7 +402,7 @@ WHERE created_date >= DATEADD('day', -1, CURRENT_DATE());   -- only new lines: A
 
 | | Procurement Audit Bot | Astra (multi-agent) | Snowflake-native |
 |-|----------------------|---------------------|------------------|
-| Supervisor | None (fixed pipeline) | Custom supervisor agent | **Snowflake Intelligence** (Cortex Agents) |
+| Supervisor | None (fixed pipeline) | Custom supervisor agent | **Snowflake CoWork** (Cortex Agents) |
 | Structured data | Warehouse query in Lambda | Data Agent + SQL tool | **Cortex Analyst** (semantic view) |
 | Documents | Object storage read | Vector store + RAG | **Cortex Search** service |
 | LLM reasoning | Bedrock (external VPC endpoint) | Bedrock | **Cortex AI functions** (inside Snowflake) |
@@ -410,4 +411,4 @@ WHERE created_date >= DATEADD('day', -1, CURRENT_DATE());   -- only new lines: A
 | Governance | IAM + VPC | IAM + app-level | **Snowflake RBAC + masking + Guard** |
 
 > Illustrative and generalized — feature names follow Snowflake Cortex /
-> Snowflake Intelligence; no internal system or account specifics implied.
+> Snowflake CoWork; no internal system or account specifics implied.
