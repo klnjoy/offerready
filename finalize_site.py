@@ -39,18 +39,36 @@ _OG_IMG = _OG_URL + "assets/logo.svg"
 _META_MARK = "<!--offerready-social-meta-->"
 
 
-def _meta_for(page_url: str) -> str:
+def _page_title_desc(text: str) -> tuple[str, str]:
+    """Per-page OG title/description from the built HTML itself: the <title>
+    Material emitted and the meta description (frontmatter description where
+    the page sets one, else the site description). Falls back to the global
+    OfferReady title/description when either is missing."""
+    title = _OG_TITLE
+    m = re.search(r"<title>(.*?)</title>", text, flags=re.DOTALL)
+    if m and _clean(m.group(1)):
+        title = html.escape(_clean(m.group(1)), quote=True)
+    desc = _OG_DESC
+    m = re.search(
+        r'<meta\s+name="description"\s+content="([^"]*)"', text)
+    if m and _clean(m.group(1)):
+        desc = html.escape(_clean(m.group(1)), quote=True)
+    return title, desc
+
+
+def _meta_for(page_url: str, title: str = _OG_TITLE,
+              desc: str = _OG_DESC) -> str:
     return (
         f'{_META_MARK}'
         f'<meta property="og:type" content="website">'
         f'<meta property="og:site_name" content="OfferReady">'
-        f'<meta property="og:title" content="{_OG_TITLE}">'
-        f'<meta property="og:description" content="{_OG_DESC}">'
+        f'<meta property="og:title" content="{title}">'
+        f'<meta property="og:description" content="{desc}">'
         f'<meta property="og:url" content="{page_url}">'
         f'<meta property="og:image" content="{_OG_IMG}">'
         f'<meta name="twitter:card" content="summary">'
-        f'<meta name="twitter:title" content="{_OG_TITLE}">'
-        f'<meta name="twitter:description" content="{_OG_DESC}">'
+        f'<meta name="twitter:title" content="{title}">'
+        f'<meta name="twitter:description" content="{desc}">'
         f'<meta name="twitter:image" content="{_OG_IMG}">'
     )
 
@@ -73,7 +91,9 @@ def inject_social_meta() -> int:
             continue
         rel = html.relative_to(SITE).as_posix()
         page_url = _OG_URL if rel == "index.html" else _OG_URL + rel
-        new = text.replace("</head>", _meta_for(page_url) + "</head>", 1)
+        title, desc = _page_title_desc(text)
+        new = text.replace(
+            "</head>", _meta_for(page_url, title, desc) + "</head>", 1)
         if new != text:
             try:
                 html.write_text(new, encoding="utf-8")

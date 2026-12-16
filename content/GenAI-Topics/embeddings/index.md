@@ -1,4 +1,5 @@
 ---
+description: "Embedding models explained: dimensions, similarity, truncation and quantization, and how to choose and evaluate a model for retrieval."
 icon: material/dots-hexagon
 ---
 

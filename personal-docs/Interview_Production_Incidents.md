@@ -1,4 +1,5 @@
 ---
+description: "Production incident interview practice: twelve AI incidents covering RAG accuracy, agent loops, cost, latency, security and provider failure."
 icon: material/fire-alert
 ---
 
@@ -23,6 +24,8 @@ prevention → follow-ups.**
     probed.
 
 ---
+
+## Retrieval & agent behaviour
 
 ??? question "Incident 1 — RAG accuracy dropped after a document-ingestion change."
     **Symptoms:** faithfulness fell; more wrong citations / "I don't know", right
@@ -57,6 +60,8 @@ prevention → follow-ups.**
     routing/looping regressions.
     **Follow-ups:** "How stop a loop generally?" → step cap + repeated-action
     detection + cost budget.
+
+## Cost, sensitive data & latency
 
 ??? question "Incident 3 — AI cost increased 3x with no traffic change."
     **Symptoms:** spend alarm; cost/request up, traffic flat.
@@ -109,6 +114,8 @@ prevention → follow-ups.**
     perceived latency.
     **Follow-ups:** "how find the bottleneck?" → per-hop tracing, not guessing.
 
+## Compromised tools, vector search & agent loops
+
 ??? question "Incident 6 — An MCP tool/server was compromised."
     **Symptoms:** anomalous tool behavior/outputs, unexpected egress, or a security
     alert.
@@ -155,6 +162,8 @@ prevention → follow-ups.**
     not afterthoughts.
     **Follow-ups:** "why not just raise the cap?" → treats the symptom; fix the
     failing tool / add loop detection.
+
+## Evaluation, providers, model change & cost
 
 ??? question "Incident 9 — Deploy passes functional tests but fails AI evaluation."
     **Symptoms:** CI unit/integration green, but the **eval gate** blocks (or worse,

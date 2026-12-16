@@ -1,4 +1,5 @@
 ---
+description: "RAG and LLMOps interview Q&A: chunking, embeddings, hybrid search, reranking, evaluation, guardrails, caching, cost and production drift."
 icon: material/database-search
 ---
 
@@ -8,7 +9,8 @@ icon: material/database-search
 
 These questions cover retrieval-augmented generation and the operational discipline around LLM systems. Senior interviewers look for engineers who treat retrieval as a measurable search problem, ship prompts and models like code, and can explain exactly how they would detect and fix a quality regression.
 
-## Core concepts
+
+## Core: chunking, embeddings & complex documents
 
 ??? question "How do you choose a chunking strategy for a RAG system?"
     **Short answer:** Chunk along the document's natural structure, size chunks to hold one coherent idea, and validate the choice with retrieval metrics rather than intuition.
@@ -38,6 +40,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** How do you answer a numeric question over a large table? Retrieve the table, then compute with a tool or query rather than asking the model to do the arithmetic in text.
 
+## Core: hybrid search, reranking & vector indexes
+
 ??? question "What is hybrid search and why does it usually beat pure vector search?"
     **Short answer:** Hybrid search combines lexical retrieval such as BM25 with dense vector retrieval and fuses the results, capturing both exact terms and semantic similarity.
 
@@ -58,6 +62,8 @@ These questions cover retrieval-augmented generation and the operational discipl
     **In depth:** HNSW builds a navigable graph with strong recall and latency, but uses more memory and is slower to build; parameters such as M and ef trade recall for speed. IVF clusters vectors and searches only nearby lists, which is memory-friendlier and pairs with product quantisation for large corpora, at some recall cost. Filtered search is a common trap: restrictive filters can wreck recall in some implementations, so test with real filters. For smaller corpora, pgvector inside an existing Postgres is often enough and simplifies permissions and transactions. Benchmark recall against exact search on your own data.
 
     **Follow-up they'll ask:** When do you need a dedicated vector DB? At large scale, heavy filtered or hybrid workloads, or strict latency SLOs that a general database cannot meet.
+
+## Core: access control, evaluation & prompt management
 
 ??? question "How do you enforce access control in retrieval so users only see what they are allowed to?"
     **Short answer:** Store permissions as metadata on every chunk, resolve the user's identity and groups at query time, and filter inside the search, never only in the prompt.
@@ -80,6 +86,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** Who can edit prompts? Owners via reviewed changes; non-engineers can propose edits in a registry with eval gates.
 
+## Core: similarity, approximate search & embedding cost
+
 ??? question "Cosine similarity, dot product or Euclidean distance: which do you use for embeddings, and does it matter?"
     **Short answer:** Use the metric the embedding model was trained for, usually cosine or dot product on normalized vectors; if vectors are normalized the three give the same ranking.
 
@@ -101,7 +109,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** What would you try first? Deduplication and filtering, because they cost nothing in quality.
 
-## Scenarios
+
+## Scenarios: wrong answers, freshness & new documents
 
 ??? question "Users say the RAG assistant gives confident wrong answers — how do you diagnose it?"
     **Short answer:** Pull traces for failing cases and classify each one: retrieval missed the right content, the content was wrong or stale, or the model ignored or misread good context.
@@ -137,6 +146,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** How do you stop this happening again? Run the evaluation set automatically on every index update and block the swap if quality drops.
 
+## Scenarios: latency, cost & model routing
+
 ??? question "Your RAG endpoint's p95 latency is eight seconds — how do you bring it down?"
     **Short answer:** Break latency down by stage with tracing, then attack the biggest stages: usually generation length, context size, sequential calls and cold retrieval.
 
@@ -167,6 +178,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** How do you prevent routing drift? Re-run routing evals when models or traffic change, and review per-route quality weekly.
 
+## Scenarios: rollout, rollback & quality drift
+
 ??? question "How do you safely roll out a new prompt or model version, and roll it back?"
     **Short answer:** Gate on offline evals, then use shadow traffic or a canary with online metrics, and keep the previous version deployable behind a flag for instant rollback.
 
@@ -186,6 +199,8 @@ These questions cover retrieval-augmented generation and the operational discipl
     Detect earlier by running the golden set on a schedule, sampling production traffic for judged evals, and monitoring embedding distribution and retrieval score trends.
 
     **Follow-up they'll ask:** How do you keep the eval set relevant? Add sampled production queries and failure cases every month.
+
+## Scenarios: guardrails & caching
 
 ??? question "What guardrails do you put around a production RAG or LLM application?"
     **Short answer:** Layer input checks, retrieval controls, output validation and policy filters, and measure guardrails for false positives as well as catches.
@@ -225,6 +240,8 @@ These questions cover retrieval-augmented generation and the operational discipl
     **In depth:** What is stored: prompt caching stores the processed attention / key-value state of a prompt prefix; semantic caching stores a finished answer. What must match: prompt caching needs an exact, token-for-token prefix match; semantic caching needs only similar meaning, so wording can differ. Who provides it: prompt caching is a provider feature (Anthropic, OpenAI); semantic caching is application logic you build and own. When it helps: prompt caching helps long, repeated contexts — big system prompts, documents, chat history; semantic caching helps many different users asking the same question in different words. They combine: semantic cache first for a whole-answer hit, and on a miss prompt caching still makes the LLM call itself cheaper and faster. Example: a document Q&A bot uses prompt caching for the 20-page manual sent every time, and a semantic cache for the ten questions every new user asks in their own words.
 
     **Follow-up they'll ask:** Which saves more? It depends on traffic: repeated long contexts favour prompt caching, repeated questions in different words favour semantic caching — measure both.
+
+## Scenarios: evals, chatbot failures & provider pricing
 
 ??? question "Evals in AI — how do you build and run evals for an LLM feature?"
 
@@ -266,6 +283,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** What if a team says the shared platform should pay? Shared infrastructure costs are shared; the tokens a team's feature consumes are theirs — the tag makes that visible.
 
+## Scenarios: guardrail evaluation & user experience
+
 ??? question "How do you evaluate guardrails? How do you know if they are too strict or too loose?"
 
     **Short answer:** Build a test set with cases that should be blocked and cases that should pass, then measure false positives and false negatives separately — one average score hides both failures.
@@ -290,6 +309,8 @@ These questions cover retrieval-augmented generation and the operational discipl
 
     **Follow-up they'll ask:** When is a second LLM as a guardrail worth it? When the cost of a miss — a harmful answer reaching a customer — is far higher than the extra call.
 
+## Scenarios: LLM-as-judge, metrics & golden test sets
+
 ??? question "How do you write an effective LLM-as-a-judge?"
 
     **Short answer:** A judge needs a written rubric, reference answers or criteria, and calibration against humans — otherwise it just repeats the model's own biases in a confident tone.
@@ -313,6 +334,8 @@ These questions cover retrieval-augmented generation and the operational discipl
     **In depth:** Source the questions from real logs, support tickets, and edge cases users actually hit — not questions you invented, which test what you already know. For each one, store the expected answer, the chunks that should be retrieved, or a rubric — not just a feeling of looks good. Version the set with the prompts and the model, run it in CI on every prompt, model, or retrieval change, and track the pass rate per question so a regression names exactly what broke. Refresh it constantly: retire stale questions and add every real failure from production — each bad answer becomes a test that stops it happening again.
 
     **Follow-up they'll ask:** How many questions does a golden set need before it is useful?
+
+## Scenarios: hallucinations, vector indexes & cache hit rate
 
 ??? question "How do you measure hallucinations in production when there is no ground truth?"
 
@@ -345,6 +368,8 @@ These questions cover retrieval-augmented generation and the operational discipl
     **In depth:** Providers cache by exact prefix match, so anything that varies per request — a user id, a timestamp, the user's question — must come after the stable block: the system prompt, few-shot examples, and retrieved context that is shared. The common killers are a timestamp or session id at the top, per-user instructions before the shared context, and prompts too short for caching to matter. Fix it by reordering (stable first, variable last), caching the retrieved context as a block, reusing the same system prompt across calls, and measuring hit rate per route — a route at 5% hits needs restructuring, not a bigger cache. Note the trade-off: cached prefixes are billed at a discount but still billed, and stale cached context is a correctness risk.
 
     **Follow-up they'll ask:** How do you measure whether caching is actually saving money?
+
+## Scenarios: agentic RAG & combining warehouse metrics with notes
 
 ??? question "An agentic RAG loop keeps rewriting the query. When should it stop, and how do you know it helps?"
 

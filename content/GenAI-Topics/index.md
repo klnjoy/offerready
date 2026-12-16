@@ -1,4 +1,5 @@
 ---
+description: "GenAI foundations in study order: models, prompts, context, RAG, agents, observability and LLMOps, each with trade-offs and interview questions."
 icon: material/robot-outline
 ---
 
@@ -32,7 +33,7 @@ flowchart LR
 
 | Topic | Read |
 |---|---|
-| How LLMs work: tokens, attention, sampling, temperature | [LLM Fundamentals](llm-fundamentals/index.md) |
+| How LLMs work: tokens, attention, sampling, temperature | [LLM Fundamentals](llm-fundamentals/index.md) · [Feed-Forward Networks](ffnn/index.md) |
 | Prompt engineering: few-shot, chain of thought, structured output | [Prompt Engineering](prompt-engineering/index.md) |
 | Context engineering: memory, retrieval, what goes in the window | [Context Engineering](context-engineering/index.md) |
 | Models and model choice: open vs closed, cost, latency, quality | [LLM Fundamentals](llm-fundamentals/index.md) · [AI economics](ai-economics/index.md) |
@@ -43,9 +44,9 @@ flowchart LR
 |---|---|
 | Embeddings and embedding models | [Embedding Models](embeddings/index.md) |
 | Vector databases: indexing, chunking, similarity search | [Vector DB](vector-db/index.md) |
-| RAG: retrieval, re-ranking, hybrid search, RAG vs fine-tuning | [RAG](rag/index.md) · [Retrieval Tuning](retrieval-tuning/index.md) |
+| RAG: chunking, retrieval, re-ranking, hybrid search, RAG vs fine-tuning | [RAG](rag/index.md) · [Chunking](chunking/index.md) · [Retrieval Tuning](retrieval-tuning/index.md) |
 | Knowledge graphs and GraphRAG | [Graph DB](graph-db/index.md) |
-| Agents: tool calling, planning, reflection, memory, multi-agent | [Agent architecture](agent-architecture/index.md) · [Agent Engineering](agent-engineering/index.md) · [Building Agents](agent-principles/index.md) · [7 diagrams](agent-diagrams/index.md) |
+| Agents: tool calling, planning, reflection, memory, multi-agent | [Agent architecture](agent-architecture/index.md) · [Agent Engineering](agent-engineering/index.md) · [Building Agents](agent-principles/index.md) · [7 diagrams](agent-diagrams/index.md) · [Memory architecture](agent-diagrams/index.md#memory-architecture) |
 | Frameworks and platforms | [LangChain](langchain/index.md) · [LangGraph](langgraph/index.md) · [Bedrock](bedrock/index.md) · [AgentCore](agentcore/index.md) |
 
 **Ship**

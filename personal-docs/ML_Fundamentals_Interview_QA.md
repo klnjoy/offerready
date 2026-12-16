@@ -1,4 +1,5 @@
 ---
+description: "ML fundamentals interview Q&A: overfitting, metrics, leakage, regularization, neural networks, gradient descent, CNNs, RNNs and transformers."
 icon: material/chart-bell-curve
 ---
 
@@ -8,7 +9,8 @@ icon: material/chart-bell-curve
 
 AI engineer interviews often start with the basics of machine learning before moving to LLMs. These answers give the short version first, then the reasoning and a follow-up to expect.
 
-## Core concepts
+
+## Core: overfitting, bias-variance & metrics
 
 ??? question "What is overfitting, how do you detect it, and what do you do about it?"
     **Short answer:** Overfitting is when a model learns the training data, noise included, and does worse on new data; you see it as a growing gap between training and validation performance.
@@ -31,6 +33,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** What is the precision-recall curve for? It shows the trade-off at every threshold and is more informative than accuracy on imbalanced data.
 
+## Core: class imbalance, leakage & validation
+
 ??? question "Only 1% of transactions are fraud. Why is 99% accuracy meaningless, and what do you do instead?"
     **Short answer:** A model that always says "not fraud" is 99% accurate and useless; use precision, recall and the precision-recall curve, and handle the imbalance in training or in the threshold.
 
@@ -52,6 +56,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** Do you use it for large datasets? Often a single validation split is enough and far cheaper.
 
+## Core: regularization & deployment gaps
+
 ??? question "What is regularization, and how do L1 and L2 differ?"
     **Short answer:** Regularization adds a penalty on model complexity to reduce overfitting; L2 shrinks all weights smoothly and L1 pushes some weights to exactly zero.
 
@@ -65,6 +71,8 @@ AI engineer interviews often start with the basics of machine learning before mo
     **In depth:** Check these in order. The threshold: AUC does not say where to cut off, and the right cut-off depends on costs. Calibration: a score of 0.8 should mean about 80% of such cases are positive if people or systems use the score as a probability. Data shift: the live inputs may differ from the test data, or the class mix may have changed. Leakage: the test result may have been too optimistic. Finally, measure the metric the business cares about, such as cost saved or cases caught, on live traffic or a shadow run before judging the model.
 
     **Follow-up they'll ask:** How do you fix poor calibration? Recalibrate with a method such as Platt scaling or isotonic regression on held-out data.
+
+## Core: self-supervised & reinforcement learning
 
 ??? question "What is self-supervised learning, and why is it the reason LLMs exist at scale?"
 
@@ -82,7 +90,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** Your RLHF model has become sycophantic — agreeing with the user even when wrong — what happened? The reward model learned that agreement scores well, so the policy optimized for approval; fix the reward signal and check against human evals of correctness, not just preference.
 
-## Neural network basics
+
+## Neural network basics: networks & neurons
 
 ??? question "What is a neural network, in plain words?"
 
@@ -99,6 +108,8 @@ AI engineer interviews often start with the basics of machine learning before mo
     **In depth:** The weighted sum is a straight-line relationship. Two straight lines combined are still one straight line, so ten layers without activations could not learn anything a single layer could not. A non-linear activation, such as ReLU (zero for negatives, the number itself for positives), is what lets layers bend the relationship and learn curves, interactions and thresholds.
 
     **Follow-up they'll ask:** Why is ReLU so common? It is cheap to compute and, for positive inputs, it does not squash the signal the way older S-shaped activations did.
+
+## Neural network basics: loss, gradient descent & backpropagation
 
 ??? question "What is a loss function, and how is it different from the metric you report?"
 
@@ -124,6 +135,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** Why is it efficient? It reuses the values from the forward pass instead of recomputing, so the cost is about the same as one more forward pass.
 
+## Neural network basics: batches, vanishing gradients & explaining learning
+
 ??? question "Epoch, batch and iteration: what is the difference, and why use mini-batches?"
 
     **Short answer:** An epoch is one pass over the whole training set, a batch is the group of examples used for one weight update, and an iteration is one such update. Mini-batches give a good gradient estimate without waiting for all the data.
@@ -148,7 +161,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** Is it really learning like a person? It improves at a task from examples, but it does not understand in the human sense, and it can be confidently wrong.
 
-## Deep learning next steps
+
+## Deep learning next steps: CNNs, pooling & transfer learning
 
 ??? question "What does a convolutional layer do, and why is it good for images?"
 
@@ -174,6 +188,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** What can go wrong? A large learning rate can wipe out what the old layers knew, so the fine-tuning rate is kept small.
 
+## Deep learning next steps: RNNs, LSTMs & transformers
+
 ??? question "What problem do recurrent networks solve, and what goes wrong with a plain one?"
 
     **Short answer:** Recurrent networks read a sequence one step at a time and carry a hidden state forward, so each step can use what came before. A plain one forgets long-range information because the signal fades over many steps.
@@ -190,6 +206,8 @@ AI engineer interviews often start with the basics of machine learning before mo
 
     **Follow-up they'll ask:** When might you still pick one? Small devices, streaming data and small datasets.
 
+## Deep learning next steps: optimizers & batch normalization
+
 ??? question "SGD versus Adam: how do they differ, and which would you choose?"
 
     **Short answer:** SGD moves every weight by the same learning rate times its gradient, often with momentum. Adam keeps a running average of each weight's gradients and their size, and scales each step per weight, so it usually trains faster with less tuning.
@@ -205,6 +223,8 @@ AI engineer interviews often start with the basics of machine learning before mo
     **In depth:** At test time there is no batch to measure, so the layer uses averages collected during training. It behaves poorly with very small batches, where the statistics are noisy, and with sequences of varying length. Layer normalization, which works on each example alone, is the usual choice in transformers for that reason.
 
     **Follow-up they'll ask:** Is it a regularizer? It has a mild one as a side effect, because the batch noise changes what each example sees.
+
+## Deep learning next steps: papers, reproduction & explaining models
 
 ??? question "How do you read a machine-learning paper efficiently when you are short on time?"
 

@@ -1,4 +1,5 @@
 ---
+description: "System design interview Q&A for AI and data: consistency, caching, queues, RAG at scale, LLM gateways, feature stores and failure design."
 icon: material/sitemap
 ---
 
@@ -8,7 +9,8 @@ icon: material/sitemap
 
 These questions cover system design rounds for senior and staff roles where AI and data platforms are central. Interviewers want a clear structure, honest trade-offs, numbers that drive decisions, and a strong sense of how the system fails and how you would know.
 
-## Core concepts
+
+## Core: design framework, consistency & caching
 
 ??? question "What framework do you use to approach a system design interview?"
     **Short answer:** Clarify requirements, estimate scale, define the API and data model, sketch the high-level design, then go deep on bottlenecks, failure modes and trade-offs.
@@ -39,6 +41,8 @@ These questions cover system design rounds for senior and staff roles where AI a
 
     **Follow-up they'll ask:** How do you measure whether a cache is worth it? Hit rate, latency saved, backend load reduced, and the incident cost of staleness.
 
+## Core: queues, idempotency & rate limiting
+
 ??? question "How do queues and backpressure protect a system, and how do you design them?"
     **Short answer:** Queues decouple producers from consumers and absorb bursts; backpressure ensures that when consumers fall behind, the system slows intake or sheds load instead of collapsing.
 
@@ -59,6 +63,8 @@ These questions cover system design rounds for senior and staff roles where AI a
     **In depth:** Token buckets allow bursts while capping sustained rate and are cheap to implement atomically in Redis. Sliding windows are fairer at boundaries. Across regions, either accept approximate global limits with local buckets that sync, or route a tenant to a home region. For AI APIs, limit tokens and concurrency as well as requests, and add spend caps. Return 429 with Retry-After, and expose remaining quota headers. Decide fail-open or fail-closed explicitly when the limiter store is down, and protect internal dependencies with their own limits so a retry storm cannot cascade.
 
     **Follow-up they'll ask:** How do you handle a premium tenant needing bursts? Larger bucket capacity or reserved concurrency, priced accordingly.
+
+## Core: scaling reads & writes, and AI cost control
 
 ??? question "How do you scale reads differently from writes?"
     **Short answer:** Reads scale with replicas, caches, CDNs and denormalised views; writes scale with partitioning, batching, async processing and reducing write amplification.
@@ -82,7 +88,8 @@ These questions cover system design rounds for senior and staff roles where AI a
 
     **Follow-up they'll ask:** How do you know routing did not hurt quality? Run evals on each route and monitor quality signals per model.
 
-## Scenarios
+
+## Scenarios: RAG, LLM gateway & AI control plane
 
 ??? question "Design a RAG assistant for 50,000 employees over internal documents with access control."
     **Short answer:** Build an ingestion pipeline into a hybrid index with per-chunk ACL metadata, a query service that filters by the user's permissions, reranks and generates with citations, plus evals and tracing.
@@ -115,6 +122,8 @@ These questions cover system design rounds for senior and staff roles where AI a
 
     **Follow-up they'll ask:** A team wants to add a new MCP server. What happens? It enters the registry as unapproved, goes through a security review and an eval, then is published to a named set of callers. Until then the gateway blocks any call to it.
 
+## Scenarios: feature store, data platform & multi-tenant AI SaaS
+
 ??? question "Design a feature store that serves both model training and low-latency online inference."
     **Short answer:** Use an offline store for historical features and point-in-time correct training sets, an online key-value store for low-latency serving, and one feature definition that feeds both.
 
@@ -142,6 +151,8 @@ These questions cover system design rounds for senior and staff roles where AI a
 
     **Follow-up they'll ask:** Shared vector index or per-tenant? Shared with mandatory filters scales cheaply; per-tenant gives stronger isolation and simpler deletion, at higher overhead.
 
+## Scenarios: latency incidents & designing for failure
+
 ??? question "Your system's latency doubles every day at 9 a.m. and recovers by 10 — walk through how you investigate."
     **Short answer:** Correlate the spike with load, scheduled jobs and dependencies using metrics and traces, find the saturated resource, then fix the cause rather than just adding capacity.
 
@@ -161,6 +172,8 @@ These questions cover system design rounds for senior and staff roles where AI a
     **In depth:** Common failure modes include provider outages or rate limiting, slow vector search, stale indexes, poison messages, retry storms, regional loss and bad deploys of prompts or models. Bulkheads isolate resources so one failing feature does not exhaust shared pools. Degrade gracefully: fall back to a smaller model, return search results without a generated answer, or serve cached responses. Make deploys reversible with canaries and feature flags. Practise with game days and chaos tests. Define SLOs and error budgets so trade-offs between velocity and reliability are explicit.
 
     **Follow-up they'll ask:** What is the most underrated failure mode? Retry storms; uncoordinated retries can turn a brief blip into a full outage.
+
+## Scenarios: observability, production gaps, ship gates & rollout
 
 ??? question "What observability would you build into a new AI platform before launch?"
     **Short answer:** Traces across every hop including retrieval and model calls, RED and saturation metrics, quality and cost signals, structured logs, and SLO-based alerts.

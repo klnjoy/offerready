@@ -1,4 +1,5 @@
 ---
+description: "AI engineer interview Q&A with model answers: LLM systems, RAG, agents, evaluation, serving and production trade-offs at senior level."
 icon: material/brain
 ---
 

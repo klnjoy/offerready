@@ -1,4 +1,5 @@
 ---
+description: "Forward deployed engineer interview Q&A: customer discovery, scoping, integration, deployment, value measurement and agent delivery."
 icon: material/account-tie
 ---
 

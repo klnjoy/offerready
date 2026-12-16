@@ -1,4 +1,5 @@
 ---
+description: "GenAI interview Q&A with model answers across LLMs, RAG, agents, fine-tuning, evaluation and production deployment decisions."
 icon: material/robot-happy
 ---
 

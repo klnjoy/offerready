@@ -1,4 +1,5 @@
 ---
+description: "OfferReady interview prep hub: role tracks, technical Q&A banks, system-design scenarios, coding, behavioral prep and study plans in one place."
 icon: material/clipboard-list
 ---
 

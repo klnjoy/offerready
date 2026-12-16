@@ -1,4 +1,5 @@
 ---
+description: "ML and AI platform interview Q&A: GPU scheduling, LLM serving, autoscaling, model registry, CI/CD, drift, multi-tenancy and cost."
 icon: material/kubernetes
 ---
 
@@ -8,7 +9,8 @@ icon: material/kubernetes
 
 Senior questions for engineers who build the platform other teams train, serve and monitor models on: Kubernetes for GPUs, model serving, registries and feature stores, MLOps delivery, cost control, multi-tenancy and incident response. Each answer leads with the short version, then the trade-offs and failure modes an interviewer will probe.
 
-## Core concepts
+
+## Core: GPU scheduling, autoscaling & continuous batching
 
 ??? question "How do you schedule GPU workloads on Kubernetes without wasting expensive capacity?"
     **Short answer:** Separate GPU node pools by accelerator type and workload class, use taints and tolerations so only GPU jobs land there, and add a queueing layer so batch jobs wait for capacity instead of fragmenting it.
@@ -37,6 +39,8 @@ Senior questions for engineers who build the platform other teams train, serve a
 
     **Follow-up they'll ask:** What fills up first under load? Usually KV-cache memory, causing preemption or queueing, not raw compute.
 
+## Core: latency vs throughput, registry & feature store
+
 ??? question "How do you think about the latency versus throughput trade-off when serving models?"
     **Short answer:** Decide per use case which SLO is binding, then tune batch size, concurrency, hardware and model size to meet it at the lowest cost per request.
 
@@ -63,6 +67,8 @@ Senior questions for engineers who build the platform other teams train, serve a
     **In depth:** The core problems are training-serving skew, where features are computed differently offline and online, and leakage, where training uses values that were not known at prediction time. A feature store provides shared definitions, an offline store for point-in-time joins and an online low-latency store kept in sync. Costs include another system to operate, freshness pipelines and governance of ownership. For a single model with batch scoring, a well-tested dbt or Spark table is often enough. Measure value by reuse count, reduction in skew incidents and time for a new model to reach production.
 
     **Follow-up they'll ask:** How do you detect skew? Log the features used at serving time and compare their distributions with the offline values for the same entities.
+
+## Core: training pipelines, CI/CD & drift
 
 ??? question "How do you structure training pipelines and orchestration for reproducibility?"
     **Short answer:** Make every step a containerised, versioned task with explicit inputs and outputs, orchestrated by a DAG tool, so any model can be rebuilt from a commit plus a data snapshot.
@@ -97,6 +103,8 @@ Senior questions for engineers who build the platform other teams train, serve a
 
     **Follow-up they'll ask:** What if labels take months? Use proxy metrics and a small human-labelled sample on a fixed cadence until true labels land.
 
+## Core: multi-tenancy, infrastructure as code & golden paths
+
 ??? question "How do you implement multi-tenancy and quotas on a shared ML platform?"
     **Short answer:** Isolate tenants by namespace with resource quotas, priority classes and fair-share queues, and pair hard limits with cost visibility so teams self-regulate.
 
@@ -124,7 +132,8 @@ Senior questions for engineers who build the platform other teams train, serve a
 
     **Follow-up they'll ask:** What if a team refuses to adopt it? Find out why; usually the path is missing a capability, and that is roadmap input.
 
-## Scenarios
+
+## Scenarios: GPU cost & safe model rollout
 
 ??? question "Your GPU bill has doubled in a quarter. How do you bring it under control?"
     **Short answer:** First get attribution so you know who and what is spending, then remove idle capacity, right-size serving, and use cheaper capacity for interruptible work.
@@ -147,6 +156,8 @@ Senior questions for engineers who build the platform other teams train, serve a
 
     **Follow-up they'll ask:** When would you A/B test instead? When the question is business impact, which needs statistically powered comparison over days, not just safety.
 
+## Scenarios: incident response & platform consolidation
+
 ??? question "At 2 a.m. latency on the main LLM inference service spikes and requests time out. Walk me through your response."
     **Short answer:** Stabilise first, diagnose second: declare an incident, protect users with shedding or fallback, then find what changed using metrics and recent deploys.
 
@@ -167,6 +178,8 @@ Senior questions for engineers who build the platform other teams train, serve a
     **In depth:** Start with an inventory: frameworks, latency needs, traffic, cost and on-call burden of each stack. Usually the shared needs are model loading, autoscaling, observability, auth and rollouts, while differences are in runtimes. Offer a standard serving layer that supports several runtimes, such as a vLLM-based path for LLMs and a general model server for classical models, behind one deployment interface. Migrate one team end to end and publish the before and after: reduced on-call load, cost and time to deploy. Set a deprecation timeline for unsupported stacks with leadership backing, but fund migration help rather than issuing a mandate alone.
 
     **Follow-up they'll ask:** What if one team has truly unique needs? Allow an exception with clear ownership, and revisit when the platform can absorb it.
+
+## Scenarios: capacity, regions & GPU choice
 
 ??? question "How do you plan GPU capacity for an inference service — how many GPUs, and which kind?"
 
@@ -191,6 +204,8 @@ Senior questions for engineers who build the platform other teams train, serve a
     **In depth:** The model must fit in GPU memory with room for the KV cache — a 70-billion-parameter model needs roughly 140 GB in half precision before it serves a single token, so memory size decides which models a card can run at all. Memory bandwidth decides speed: serving is mostly moving weights and KV cache, so a card with faster memory serves more tokens per second even with less compute. Training cards such as the H100 and A100 are built for that bandwidth; inference cards such as the T4 and L4 are cheaper and fine for small models and low traffic. TPUs are a different stack — fast for the models they support, but you are tied to one vendor's software. Start from the model and the traffic, pick the cheapest card that fits both, and measure tokens per second per dollar before committing.
 
     **Follow-up they'll ask:** When would you serve on CPU instead? For tiny models or very low traffic, where a GPU would sit idle most of the time.
+
+## Scenarios: spot GPUs, shadow deployments & multi-region serving
 
 ??? question "When would you run inference on spot or preemptible GPUs, and what breaks?"
 

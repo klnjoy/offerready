@@ -1,4 +1,5 @@
 ---
+description: "FDE customer interview Q&A: discovery, proof-of-concept scoping, security review, executive demos, handover and agent ownership."
 icon: material/handshake
 ---
 
@@ -8,7 +9,8 @@ icon: material/handshake
 
 Senior questions for Forward Deployed Engineers and solutions engineers who work inside customer environments: discovery, scoping pilots, messy data, security reviews, failing pilots, scope control, exec demos, proving value and turning field work into product. Interviewers want judgement and structure, not just technical skill, so each answer shows how you would act and what you would measure.
 
-## Core concepts
+
+## Core: discovery, scoping & requirements
 
 ??? question "How do you run a discovery session with a new customer?"
     **Short answer:** Lead with their business problem, not your product: who feels the pain, what it costs today, how they will judge success, and what constraints will block you.
@@ -44,6 +46,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
 
     **Follow-up they'll ask:** How do you handle conflicting stakeholder asks? Make the trade-off visible and have the business owner decide, then document it.
 
+## Core: integration, security review & value
+
 ??? question "How do you integrate with messy customer data and legacy systems?"
     **Short answer:** Profile the data before designing anything, integrate through the least invasive interface available, and build validation and reconciliation in from day one.
 
@@ -71,6 +75,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
 
     **Follow-up they'll ask:** What if the value is qualitative? Use structured user surveys and specific stories, but still tie them to a business outcome the sponsor cares about.
 
+## Core: handover & product feedback
+
 ??? question "How do you hand over a deployment to the customer's own team?"
     **Short answer:** Plan the handover from day one: pair with their engineers during the build, document operations, and transfer ownership in stages with a clear support model after.
 
@@ -91,7 +97,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
 
     **Follow-up they'll ask:** How do you handle a product team that ignores you? Quantify the cost in field hours and lost deals, and bring a customer to talk to them directly.
 
-## Scenarios
+
+## Scenarios: pilot recovery & scope control
 
 ??? question "Three weeks into a six-week pilot, the results are poor and the customer is losing confidence. What do you do?"
     **Short answer:** Diagnose honestly and fast, tell the sponsor the truth with a recovery plan, and narrow scope to something you can win rather than hoping the last weeks fix it.
@@ -113,6 +120,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
 
     **Follow-up they'll ask:** What if a senior executive asks directly? Thank them, explain the trade-off in business terms and confirm the decision with the sponsor in writing.
 
+## Scenarios: executive demo & on-site debugging
+
 ??? question "You have 20 minutes to demo to a customer's executive team. How do you prepare and run it?"
     **Short answer:** Build the demo around their problem and their data, lead with the outcome, keep it short, and have a fallback if anything fails live.
 
@@ -133,6 +142,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
     **In depth:** Start with what changed between your test environment and theirs: proxies, firewalls, TLS inspection, certificates, DNS, service account permissions and data formats are the usual suspects. Reproduce with the smallest possible call, such as a direct request from the same host. Read the logs on both sides and ask their engineers for help; they know the environment. Keep notes of what you tried. If it takes longer than expected, agree a workaround or a follow-up with a clear owner. Afterwards, add the failure to your pre-deployment checklist.
 
     **Follow-up they'll ask:** How do you keep trust in that moment? Being transparent and structured builds more trust than pretending it is fine.
+
+## Scenarios: prioritising, saying no & the first agent workflow
 
 ??? question "You are supporting four accounts and all of them want your time this week. How do you prioritise?"
     **Short answer:** Rank by business impact and urgency using agreed criteria, communicate clearly to the accounts you defer, and escalate to your manager when the trade-off is a business decision.
@@ -172,6 +183,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
 
     **Follow-up they'll ask:** What if the sponsor wants the most visible workflow first? Show them the risk and the measurement gap, and propose a small visible win now with the big one as phase two.
 
+## Scenarios: expert knowledge, autonomy & model change
+
 ??? question "How do you capture what the customer's own experts know so the agent can use it?"
     **Short answer:** Sit with the people who do the work, write down the rules they follow and the exceptions they handle, and turn those into examples, checks and instructions the agent can be tested against.
 
@@ -207,6 +220,8 @@ Senior questions for Forward Deployed Engineers and solutions engineers who work
     - Roll out to a small share of traffic first, with an easy way to go back.
 
     **Follow-up they'll ask:** What if the new model is better overall but worse on one important case? Decide by the cost of that case, and fix or guard it before you switch.
+
+## Scenarios: ownership & readiness after the pilot
 
 ??? question "The pilot ends. Who should own the agent afterwards: the vendor, the IT team, or the business team?"
     **Short answer:** Agree it before the pilot ends. Usually the business team owns the outcome and the rules, IT owns access, security and uptime, and the vendor supports changes for a set period.

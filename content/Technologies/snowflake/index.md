@@ -1,4 +1,5 @@
 ---
+description: "Snowflake deep dive for interviews: warehousing, SQL, Cortex AI, performance, cost control and governance, with scenario questions."
 icon: material/snowflake
 ---
 

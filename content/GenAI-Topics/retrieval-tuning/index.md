@@ -1,4 +1,5 @@
 ---
+description: "Retrieval tuning for RAG: top-K, metadata filtering and reranking, when each lever helps, and how to prove retrieval quality improved."
 icon: material/tune
 ---
 
@@ -6,7 +7,7 @@ icon: material/tune
 
 *Last reviewed: October 2026*
 
-The three levers that most affect RAG quality after chunking/embeddings:
+The three levers that most affect RAG quality after [chunking](../chunking/index.md) and [embeddings](../embeddings/index.md):
 **how many** candidates you fetch (Top-K), **which** you keep (filtering), and
 **in what order** (reranking).
 
@@ -45,7 +46,7 @@ Constrain candidates by **metadata** alongside similarity:
 Filtering is about **correctness and security**, not just relevance — a missing
 tenant filter leaks data.
 
-## Reranking
+## Reranking {#reranking}
 
 The first-stage retriever (bi-encoder / vector similarity) is fast but
 approximate. A **reranker** (cross-encoder) scores each (query, chunk) pair
