@@ -77,7 +77,8 @@ The [readiness score](readiness.md) and ready date update as you go.
 ??? question "Is OfferReady free?"
     Yes. The free plan covers the full prep loop for one job, with no card:
     1 saved job, 3 job analyses a month, 5 AI answer feedbacks a month and
-    1 voice mock a month. One-time passes raise the limits. See
+    1 mock credit a month (one text mock; a voice mock uses 3 credits).
+    One-time passes raise the limits. See
     [Plans and billing](account-billing.md).
 
 ??? question "Does OfferReady help during a live interview?"

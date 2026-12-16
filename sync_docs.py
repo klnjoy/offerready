@@ -90,6 +90,86 @@ COPY_NO_CATALOG: set[str] = {
     "Lab_Hackathon_Builds.md",
 }
 
+# Explicit page registry (Phase 1 organization, Dec 2026): pages whose nav
+# placement is decided here, not by keyword matching. write_nav() places
+# these explicitly; validate_nav_coverage() fails the sync if any built page
+# is in no nav and not allowlisted, so a new page can never silently vanish.
+PAGE_REGISTRY: dict[str, str] = {
+    "Personal-SourceCode/Snowflake_Scenarios.md": "Interview Prep > Technical Deep Dive > Data",
+    "Personal-SourceCode/Path_Data_Platform.md": "Interview Prep > Role tracks > Data Engineer",
+    "Personal-SourceCode/Path_Staff_Principal_Architect.md": "Interview Prep > Role tracks > Architect / Staff",
+    "GenAI-Topics/agent-diagrams/index.md": "Learn > Foundations",
+    "GenAI-Topics/ai-economics/index.md": "Learn > Foundations",
+    "GenAI-Topics/free-courses/index.md": "Learn > Foundations",
+    "Help/step-by-step.md": "Help",
+    "Projects/portfolio/index.md": "Build > Labs & Projects",
+    "Snowflake/index.md": "Learn > Snowflake hub",
+    "For/ai-engineers/index.md": "Interview Prep > Role tracks > AI Engineer",
+    "For/data-engineers/index.md": "Interview Prep > Role tracks > Data Engineer",
+    "For/forward-deployed-engineers/index.md": "Interview Prep > Role tracks > FDE",
+    "For/platform-engineers/index.md": "Interview Prep > Role tracks > AI Platform",
+    "For/architects/index.md": "Interview Prep > Role tracks > Architect / Staff",
+    "For/staff-engineers/index.md": "Interview Prep > Role tracks > Architect / Staff",
+}
+
+# Built pages intentionally NOT in nav: moved-to-app redirect stubs, footer /
+# legal pages, pricing, and the interactive practice pages that live in the
+# app. Anything else missing from nav fails validate_nav_coverage().
+NAV_ALLOWLIST: set[str] = {
+    "Account/index.md", "Analyze/index.md", "Dashboard/index.md",
+    "Gap-Analysis/index.md", "My-Jobs/index.md", "Practice/index.md",
+    "Practice-Scenarios/index.md", "Question-Bank/index.md",
+    "Sample-Walkthrough/index.md", "Start-Here/index.md",
+    "About/index.md", "Compare/index.md", "Security/index.md",
+    "Changelog/index.md", "Contact/index.md", "Privacy/index.md",
+    "Terms/index.md", "Disclaimer/index.md",
+    "Personal-SourceCode/Pricing.md",
+    "Personal-SourceCode/Interview_Practice.md",
+    "Personal-SourceCode/Interview_Master_Simulator.md",
+    "Personal-SourceCode/Interview_Progress.md",
+}
+# Prefixes whose pages are generated/preserved outside nav control.
+NAV_ALLOWLIST_PREFIXES: tuple[str, ...] = ("Course-Modules/", "assets/")
+
+
+def validate_nav_coverage(nav_lines: list[str]) -> None:
+    """Fail if a built page is in no nav and not allowlisted/registered.
+
+    This is the guard against keyword-generated nav silently dropping pages
+    (e.g. Snowflake_Scenarios.md matching no Interview keyword). Register the
+    page in PAGE_REGISTRY and place it in write_nav(), or allowlist it with a
+    reason, instead of letting it vanish.
+    """
+    nav_paths = set()
+    for line in nav_lines:
+        m = re.search(r":\s+(\S+\.md)\s*$", line.strip())
+        if m:
+            nav_paths.add(m.group(1))
+        elif line.strip().startswith("- ") and line.strip().endswith(".md"):
+            nav_paths.add(line.strip()[2:].strip())
+    missing = []
+    for md in sorted(DOCS_DIR.rglob("*.md")):
+        rel = md.relative_to(DOCS_DIR).as_posix()
+        if rel in nav_paths or rel in NAV_ALLOWLIST:
+            continue
+        if rel.startswith(NAV_ALLOWLIST_PREFIXES):
+            continue
+        missing.append(rel)
+    unregistered = [rel for rel in missing if rel not in PAGE_REGISTRY]
+    if missing:
+        raise SystemExit(
+            "NAV GUARD: built pages missing from nav: " + ", ".join(missing)
+            + ". Place them in write_nav() and register in PAGE_REGISTRY, "
+            "or add to NAV_ALLOWLIST with a reason."
+        )
+    # Registered pages must actually be placed, not just listed.
+    absent = [rel for rel in PAGE_REGISTRY
+              if (DOCS_DIR / rel).exists() and rel not in nav_paths]
+    if absent:
+        raise SystemExit(
+            "NAV GUARD: registered pages not placed in nav: " + ", ".join(absent)
+        )
+
 
 # ---------------------------------------------------------------------------
 # Front-page / nav categories for the *readable* personal docs
@@ -199,7 +279,7 @@ TOPICS: list[tuple[str, str, str, str]] = [
      "Chains, tools, memory, and retrievers for LLM apps."),
     ("langgraph", "LangGraph", ":material-graph:",
      "Stateful, multi-step agent workflows as graphs."),
-    ("mcp", "MCP", ":material-connection:",
+    ("mcp", "MCP (learn)", ":material-connection:",
      "Model Context Protocol: connect LLMs to tools and data."),
     ("agent-architecture", "Agent Architecture", ":material-layers-triple:",
      "The seven layers of an agent, from input to feedback, step by step."),
@@ -231,6 +311,12 @@ TOPICS: list[tuple[str, str, str, str]] = [
      "Cut LLM cost: routing, caching, budgeting, right-sizing."),
     ("trends", "Trends & Market (2026)", ":material-trending-up:",
      "Current models, agent protocols, RAG patterns, and the hiring market."),
+    ("agent-diagrams", "Agentic AI in 7 Diagrams", ":material-sitemap:",
+     "The agent stack as seven diagrams, in reading order."),
+    ("ai-economics", "AI Economics", ":material-cash:",
+     "What AI systems cost to run, and where the money goes."),
+    ("free-courses", "Free Courses, in Order", ":material-school-outline:",
+     "Free courses worth taking, sequenced."),
 ]
 
 # Authored project/case-study pages under content/Projects/<slug>/index.md
@@ -267,7 +353,7 @@ DOCUMENTATION: list[tuple[str, str, str, str]] = [
      "Reliable prompting patterns and anti-patterns."),
     ("security-governance", "Security & Governance", ":material-shield-lock:",
      "Guardrails, data protection, and safe GenAI."),
-    ("troubleshooting", "Troubleshooting", ":material-wrench:",
+    ("troubleshooting", "Troubleshooting (reference)", ":material-wrench:",
      "Common failures and how to diagnose them."),
     ("faq", "FAQ", ":material-help-circle:",
      "Quick answers to common questions."),
@@ -307,13 +393,13 @@ ENTERPRISE: list[tuple[str, str, str, str]] = [
 
 # Technology (slug, display, icon, one-line description), in nav order.
 TECHNOLOGIES: list[tuple[str, str, str, str]] = [
-    ("snowflake", "Snowflake", ":material-snowflake:",
+    ("snowflake", "Snowflake (learn)", ":material-snowflake:",
      "Warehousing, SQL, Cortex AI, performance, and governance."),
-    ("databricks", "Databricks", ":material-database:",
+    ("databricks", "Databricks (learn)", ":material-database:",
      "Lakehouse, Spark, Delta, Unity Catalog, Mosaic AI."),
-    ("dbt", "dbt", ":material-cube-outline:",
+    ("dbt", "dbt (learn)", ":material-cube-outline:",
      "Models, tests, sources, macros — analytics engineering."),
-    ("fastapi", "FastAPI", ":material-lightning-bolt:",
+    ("fastapi", "FastAPI (learn)", ":material-lightning-bolt:",
      "Python APIs: async, Pydantic, serving GenAI endpoints."),
 ]
 
@@ -813,7 +899,7 @@ def write_index(md_catalog, modules) -> None:
         "interview guides by role and level.</p>",
         "",
         '<p class="home-cta" markdown>'
-        "[Where to start](Where-To-Start/index.md){ .md-button .md-button--primary }"
+        "[Start by role](Where-To-Start/index.md){ .md-button .md-button--primary }"
         # Plain spaces, not &nbsp;: on phones the buttons stack (flex column)
         # and a &nbsp; becomes a blank full-height row between them.
         " "
@@ -839,11 +925,12 @@ def write_index(md_catalog, modules) -> None:
         "| Section | What you'll find |",
         "| --- | --- |",
         "| **[GenAI topics](GenAI-Topics/index.md)** | LLM fundamentals, prompt and context engineering, RAG, retrieval tuning, embeddings, vector and graph DBs, LangChain, LangGraph, MCP, agents, A2A, Bedrock, AgentCore, observability, LLMOps, cost |",
-        "| **[Data & cloud tech](Technologies/index.md)** | Snowflake, Databricks, dbt, AWS, FastAPI and the rest of the data and serving stack |",
+        "| **[Data & cloud tech](Technologies/index.md)** | Snowflake, Databricks, dbt, FastAPI and the rest of the data and serving stack |",
+        "| **[Snowflake hub](Snowflake/index.md)** | Every Snowflake page in reading order: learn, Cortex, Q&A, scenarios |",
         "| **[Snowflake Cortex](Snowflake-Cortex/index.md)** | Cortex Agents, Analyst, Search, AISQL, security, cost, and a system-design mock |",
         "| **[Enterprise & security](Enterprise/index.md)** | Enterprise architecture, AI security, identity and API security |",
         "| **[Setup guides](Setup-Guides/index.md)** and **[case studies](Case-Studies/index.md)** | Hands-on setup, projects, case studies and labs |",
-        "| **Interview prep** | Guides by role and level, technical Q&A banks, system-design scenarios, coding, behavioral, cheat sheets and a 30-day plan (in the menu) |",
+        "| **[Interview prep](Personal-SourceCode/Interview_Guide_Overview.md)** | Role tracks, technical Q&A banks, system-design scenarios, coding, behavioral, cheat sheets and a 30-day plan |",
         "",
         "## Practice with your own job",
         "",
@@ -912,6 +999,7 @@ APP_URL = "https://getofferready.app/"
 HELP_PAGES = [
     ("index.md", "Help Center"),
     ("getting-started.md", "Getting started"),
+    ("step-by-step.md", "Step by step"),
     ("jobs.md", "Jobs and your resume"),
     ("practice.md", "Practice"),
     ("coach.md", "AI Interview Coach"),
@@ -921,7 +1009,7 @@ HELP_PAGES = [
     ("account-billing.md", "Plans and billing"),
     ("your-data.md", "Your data and sync"),
     ("get-the-app.md", "Get the app"),
-    ("troubleshooting.md", "Troubleshooting"),
+    ("troubleshooting.md", "Troubleshooting (app)"),
 ]
 
 
@@ -937,27 +1025,31 @@ def write_nav(md_catalog, modules) -> None:
     #   "  - Tab:"            (2 spaces)  top-level tab / group
     #   "      - Section:"    (6 spaces)  a section inside a group
     #   "          - Page"    (10 spaces) a page inside a section
-    nav = ["nav:", "  - Home: index.md", "  - Where to start: Where-To-Start/index.md"]
+    nav = ["nav:", "  - Home: index.md", "  - Start by role: Where-To-Start/index.md"]
     # STUDY LIBRARY ONLY. The interactive product (Analyze, My Jobs, Check My
     # Fit, Questions, Defend, Dashboard, Practice, Mock Interview, Account)
     # moved to the OfferReady app (klnjoy/offerready-app). Its old pages here
     # are redirect stubs so existing links keep working; they are not in nav.
-    # Top level reads: Home · Learn · Build · Interview Prep · Study Guide ·
+    # Top level reads: Home · Start by role · Learn · Build · Interview Prep · Help ·
     # Open the app.
     # ----- LEARN --------------------------------------------------------------
     nav.append("  - Learn:")
 
     # Foundations (GenAI Topics)
-    nav.append("      - Foundations (GenAI Topics):")
-    nav.append("          - Overview: GenAI-Topics/index.md")
+    nav.append("      - Foundations:")
+    nav.append("          - Foundations overview: GenAI-Topics/index.md")
     for slug, display, _icon, _desc in TOPICS:
         nav.append(f"          - {nav_label(display)}: GenAI-Topics/{slug}/index.md")
 
     # Data & Cloud Tech (Technologies)
-    nav.append("      - Data & Cloud Tech (Technologies):")
-    nav.append("          - Overview: Technologies/index.md")
+    nav.append("      - Data & Cloud Tech:")
+    nav.append("          - Data & cloud overview: Technologies/index.md")
     for slug, display, _icon, _desc in TECHNOLOGIES:
         nav.append(f"          - {nav_label(display)}: Technologies/{slug}/index.md")
+
+    # Snowflake hub: one entry point linking learn / Cortex / Q&A / scenarios.
+    if (DOCS_DIR / "Snowflake" / "index.md").exists():
+        nav.append("      - Snowflake hub: Snowflake/index.md")
 
     # Snowflake Cortex — deep AI & Agents dive (kept near the data/AI material).
     if (DOCS_DIR / "Snowflake-Cortex" / "index.md").exists():
@@ -975,20 +1067,26 @@ def write_nav(md_catalog, modules) -> None:
              "Snowflake-Cortex/cheat-sheet-30-day.md"),
         ]
         nav.append("      - Snowflake Cortex:")
-        nav.append("          - Snowflake-Cortex/index.md")  # bare = section index
+        nav.append("          - Cortex overview: Snowflake-Cortex/index.md")
         for label, rel in cortex_pages:
             if (DOCS_DIR / rel).exists():
                 nav.append(f"          - {nav_label(label)}: {rel}")
 
-    # Reference Docs (Documentation)
-    nav.append("      - Reference Docs:")
-    nav.append("          - Overview: Documentation/index.md")
+    # Reference (Documentation) folded under Learn as a reference group at the
+    # end of the foundations material; URLs unchanged.
+    nav.append("      - Reference:")
+    nav.append("          - Reference overview: Documentation/index.md")
     for slug, display, _icon, _desc in DOCUMENTATION:
         nav.append(f"          - {nav_label(display)}: Documentation/{slug}/index.md")
 
+    # Complete Study Guide demoted from its own tab into Learn.
+    study_entries = sorted(buckets.get("Study Guide", []), key=lambda e: e[1].lower())
+    for rel_dest, _title in study_entries:
+        nav.append(f"      - Complete Study Guide: {rel_dest}")
+
     # Enterprise & Security (Enterprise section + AI Security dive)
     nav.append("      - Enterprise & Security:")
-    nav.append("          - Overview: Enterprise/index.md")
+    nav.append("          - Enterprise overview: Enterprise/index.md")
     for slug, display, _icon, _desc in ENTERPRISE:
         nav.append(f"          - {nav_label(display)}: Enterprise/{slug}/index.md")
     if (DOCS_DIR / "AI-Security" / "index.md").exists():
@@ -1009,13 +1107,17 @@ def write_nav(md_catalog, modules) -> None:
 
     # Setup Guides
     nav.append("      - Setup Guides:")
-    nav.append("          - Overview: Setup-Guides/index.md")
+    nav.append("          - Setup guides overview: Setup-Guides/index.md")
     for slug, display, _icon, _desc in SETUP_GUIDES:
         nav.append(f"          - {nav_label(display)}: Setup-Guides/{slug}/index.md")
 
     # Projects & POCs (authored + code projects + procurement architecture case)
-    projects_entries = sorted(buckets.get("Projects & POCs", []),
-                              key=lambda e: e[1].lower())
+    # Path_Technical_Program_Manager matches the "Project" keyword but its one
+    # canonical home is Interview Prep > Role tracks; never list it here.
+    projects_entries = sorted(
+        (e for e in buckets.get("Projects & POCs", [])
+         if Path(e[0]).name != "Path_Technical_Program_Manager.md"),
+        key=lambda e: e[1].lower())
     nav.append("      - Projects & POCs:")
     for slug, display, _icon2, _desc in PROJECTS_AUTHORED:
         nav.append(f"          - {nav_label(display)}: Projects/{slug}/index.md")
@@ -1024,16 +1126,15 @@ def write_nav(md_catalog, modules) -> None:
     for rel_dest, title in projects_entries:
         nav.append(f"          - {nav_label(title)}: {rel_dest}")
 
-    # Case Studies dive
+    # Labs & Projects: case studies + hands-on labs + practice labs + portfolio
+    # in one section (was four singleton sections).
+    nav.append("      - Labs & Projects:")
     if (DOCS_DIR / "Case-Studies" / "index.md").exists():
-        nav.append("      - Case Studies:")
-        nav.append("          - Case-Studies/index.md")
-
-    # Hands-on Labs — original runnable notebooks (.ipynb) + editable diagrams
-    # (.drawio) authored for OfferReady; the page renders/links them.
+        nav.append("          - Case Studies: Case-Studies/index.md")
     if (DOCS_DIR / "Labs" / "index.md").exists():
-        nav.append("      - Hands-on Labs:")
-        nav.append("          - Labs/index.md")
+        nav.append("          - Hands-on Labs: Labs/index.md")
+    if (DOCS_DIR / "Projects" / "portfolio" / "index.md").exists():
+        nav.append("          - Portfolio Projects: Projects/portfolio/index.md")
 
     # Practice Labs — hands-on "doing" content (kept out of the auto-catalog via
     # COPY_NO_CATALOG so they aren't double-listed).
@@ -1043,69 +1144,101 @@ def write_nav(md_catalog, modules) -> None:
         ("Hackathon Build Challenges", "Personal-SourceCode/Lab_Hackathon_Builds.md"),
     ]
     existing_labs = [(t, p) for (t, p) in lab_pages if (DOCS_DIR / p).exists()]
-    if existing_labs:
-        nav.append("      - Practice Labs:")
-        nav.append(f"          - {existing_labs[0][1]}")  # bare = section index
-        for title, rel in existing_labs[1:]:
-            nav.append(f"          - {nav_label(title)}: {rel}")
+    for title, rel in existing_labs:
+        nav.append(f"          - {nav_label(title)}: {rel}")
 
     # ----- INTERVIEW PREP -----------------------------------------------------
     # Organized as a career-level experience rather than a flat Q&A list:
     #   Start Here (bare index) · By Level · Technical Deep Dive ·
     #   System Design & Scenarios · Coding · Behavioral · Simulators & Plans
     # Grouping is by filename so it stays robust if titles change. Any interview
-    # page not explicitly placed falls into "More Q&A" so nothing is dropped.
+    # page not explicitly placed fails validate_nav_coverage() (no junk drawer).
     interview_entries = buckets.get("Interview Guide", [])
     if interview_entries:
         P = "Personal-SourceCode/"
         # base filename -> display label (label overrides NAV_LABEL_OVERRIDES here)
-        groups: list[tuple[str, list[tuple[str, str]]]] = [
-            # Role guides: what the role is, the loop by company type, a
-            # senior-vs-staff rubric, likely questions and a 14-day plan.
-            # Filenames keep the Path_ prefix so existing links keep working.
-            ("Role guides", [
-                # The three roles OfferReady prepares for (same as the app's
-                # "Choose your AI role"). Data Platform and Staff / Principal
-                # pages still build, so old links work, but aren't listed.
-                ("Path_AI_Engineer.md", "AI Engineer"),
-                ("Path_FDE.md", "AI FDE (Forward Deployed Engineer)"),
-                ("Path_AI_Platform_Engineer.md", "AIOps · LLMOps · MLOps"),
-                # People who lead teams, programs and products.
-                ("Path_Engineering_Manager.md", "Engineering Manager (AI & Data)"),
-                ("Path_Technical_Program_Manager.md", "Program & Project Manager"),
-                ("Path_Agile_Coach_Scrum_Master.md", "Agile Coach & Scrum Master"),
-                ("Path_AI_Product_Manager.md", "Product Manager (incl. AI & Technical)"),
-            ]),
-            ("By Level & Role", [
-                ("Interview_Level_Comparison.md", "Senior / Staff / Principal / FDE"),
-                ("AI_Engineer_Interview_QA.md", "AI Engineer"),
-                ("Forward_Deployed_Engineer_Interview_QA.md", "Forward Deployed Engineer (FDE)"),
-                ("Interview_Prep_Google_Cloud_Delivery_Lead.md", "Cloud Delivery Lead"),
-                ("Engineering_Manager_Interview_QA.md", "Engineering Manager"),
-                ("TPM_Interview_QA.md", "Program & Project Manager"),
-                ("Agile_Coach_Scrum_Master_Interview_QA.md", "Agile Coach & Scrum Master"),
-                ("AI_Product_Manager_Interview_QA.md", "Product Manager"),
+        # Phase 1 organization: Role tracks (guide -> Q&A -> role landing, one
+        # subsection per role) merge the old Role guides + By Level & Role;
+        # Technical Deep Dive is grouped AI / Data / Platform / Leadership and
+        # absorbs the old "More Q&A" drawer. One canonical home per page.
+        # Entry = (base filename or docs-relative path, label).
+        groups = [
+            ("Role tracks", [
+                ("AI Engineer", [
+                    ("Path_AI_Engineer.md", "AI Engineer guide"),
+                    ("AI_Engineer_Interview_QA.md", "AI Engineer Q&A"),
+                    ("For/ai-engineers/index.md", "For AI Engineers"),
+                ]),
+                ("Data Engineer", [
+                    ("Path_Data_Platform.md", "Data Platform guide"),
+                    ("DataEngineering_Interview_QA.md", "Data Engineering Q&A"),
+                    ("For/data-engineers/index.md", "For Data Engineers"),
+                ]),
+                ("Forward Deployed Engineer", [
+                    ("Path_FDE.md", "FDE guide"),
+                    ("Forward_Deployed_Engineer_Interview_QA.md", "FDE Q&A"),
+                    ("FDE_Customer_Interview_QA.md", "FDE Customer Q&A"),
+                    ("For/forward-deployed-engineers/index.md", "For FDEs"),
+                ]),
+                ("AI Platform", [
+                    ("Path_AI_Platform_Engineer.md", "AI Platform guide"),
+                    ("ML_AI_Platform_Interview_QA.md", "ML / AI Platform Q&A"),
+                    ("For/platform-engineers/index.md", "For Platform Engineers"),
+                ]),
+                ("Architect / Staff", [
+                    ("Path_Staff_Principal_Architect.md", "Staff / Principal Architect guide"),
+                    ("Architecture_Interview_QA.md", "Architecture Q&A"),
+                    ("Interview_Level_Comparison.md", "Senior / Staff / Principal levels"),
+                    ("For/architects/index.md", "For Architects"),
+                    ("For/staff-engineers/index.md", "For Staff Engineers"),
+                ]),
+                ("Engineering Manager", [
+                    ("Path_Engineering_Manager.md", "Engineering Manager guide"),
+                    ("Engineering_Manager_Interview_QA.md", "Engineering Manager Q&A"),
+                ]),
+                ("Program, Agile & Product", [
+                    ("Path_Technical_Program_Manager.md", "Program & Project Manager guide"),
+                    ("TPM_Interview_QA.md", "Program & Project Manager Q&A"),
+                    ("Path_Agile_Coach_Scrum_Master.md", "Agile Coach & Scrum Master guide"),
+                    ("Agile_Coach_Scrum_Master_Interview_QA.md", "Agile Coach & Scrum Master Q&A"),
+                    ("Path_AI_Product_Manager.md", "Product Manager guide"),
+                    ("AI_Product_Manager_Interview_QA.md", "Product Manager Q&A"),
+                    ("Interview_Prep_Google_Cloud_Delivery_Lead.md", "Cloud Delivery Lead Q&A"),
+                ]),
             ]),
             ("Technical Deep Dive", [
-                ("GenAI_Interview_QA.md", "GenAI"),
-                ("Agents_Interview_QA.md", "Agentic AI / Agents"),
-                ("LangChain_LangGraph_Interview_QA.md", "LangChain / LangGraph"),
-                ("MCP_Interview_QA.md", "MCP"),
-                ("SQL_Interview_QA.md", "SQL"),
-                ("DataEngineering_Interview_QA.md", "Data Engineering"),
-                ("Snowflake_Interview_QA.md", "Snowflake"),
-                ("Databricks_Interview_QA.md", "Databricks"),
-                ("dbt_Interview_QA.md", "dbt"),
-                ("Python_Interview_QA.md", "Python"),
-                ("AWS_Interview_QA.md", "AWS"),
-                ("DevOps_Interview_QA.md", "DevOps"),
+                ("AI", [
+                    ("GenAI_Interview_QA.md", "GenAI Q&A"),
+                    ("Agents_Interview_QA.md", "Agentic AI / Agents Q&A"),
+                    ("LangChain_LangGraph_Interview_QA.md", "LangChain / LangGraph Q&A"),
+                    ("MCP_Interview_QA.md", "MCP Q&A"),
+                    ("RAG_LLMOps_Interview_QA.md", "RAG & LLMOps Q&A"),
+                    ("ML_Fundamentals_Interview_QA.md", "ML Fundamentals Q&A"),
+                    ("Fine_Tuning_Model_Internals_Interview_QA.md", "Fine-tuning & LLM Internals Q&A"),
+                    ("AI_Security_Interview_QA.md", "AI Security Q&A"),
+                ]),
+                ("Data", [
+                    ("SQL_Interview_QA.md", "SQL Q&A"),
+                    ("Snowflake_Interview_QA.md", "Snowflake Q&A"),
+                    ("Snowflake_Scenarios.md", "Snowflake Scenarios"),
+                    ("Databricks_Interview_QA.md", "Databricks Q&A"),
+                    ("dbt_Interview_QA.md", "dbt Q&A"),
+                    ("Microsoft_Fabric_Interview_QA.md", "Microsoft Fabric Q&A"),
+                ]),
+                ("Platform", [
+                    ("Python_Interview_QA.md", "Python Q&A"),
+                    ("AWS_Interview_QA.md", "AWS Q&A"),
+                    ("DevOps_Interview_QA.md", "DevOps Q&A"),
+                    ("FastAPI_Interview_QA.md", "FastAPI Q&A"),
+                ]),
+                ("Leadership", [
+                    ("Leadership_Delivery_Interview_QA.md", "Leadership & Delivery Q&A"),
+                ]),
             ]),
-            # Written system-design/scenario reference. The INTERACTIVE
-            # "Keep Asking Why" drill lives in the Practice tab (not here) to
-            # avoid duplicating it across two tabs.
             ("System Design & Scenarios", [
+                ("System_Design_Interview_QA.md", "System Design Q&A"),
                 ("Interview_Why_Interactive.md", "Keep Asking Why (interactive drill)"),
-                ("Interview_Requirements_to_Production.md", "Requirements → Production"),
+                ("Interview_Requirements_to_Production.md", "Requirements \u2192 Production"),
                 ("Interview_Production_Incidents.md", "Production Incident Interviews"),
                 ("Interview_Why_Chains.md", "The Interviewer Keeps Asking Why"),
             ]),
@@ -1113,13 +1246,8 @@ def write_nav(md_catalog, modules) -> None:
                 ("FDE_Coding_Interview_Prep.md", "FDE Coding Prep"),
                 ("FDE_LiveCoding_Scenarios_Prep.md", "Live-Coding & Scenarios"),
             ]),
-            ("Behavioral", [
-                ("Behavioral_STAR_Interview_QA.md", "Behavioral / STAR"),
-            ]),
-            # Reference plans only. The interactive tools (Practice Mode,
-            # Master Interview Simulator, Progress Dashboard) live in the
-            # Practice tab — deliberately NOT duplicated here.
-            ("Plans", [
+            ("Behavioral & Plans", [
+                ("Behavioral_STAR_Interview_QA.md", "Behavioral / STAR Q&A"),
                 ("Interview_Cheat_Sheets.md", "Master Cheat Sheets"),
                 ("Interview_30_Day_Plan.md", "30-Day Prep Plan"),
             ]),
@@ -1134,12 +1262,20 @@ def write_nav(md_catalog, modules) -> None:
         for _pb in ("Path_AI_Engineer.md", "Path_FDE.md",
                     "Path_AI_Platform_Engineer.md", "Path_Engineering_Manager.md",
                     "Path_Technical_Program_Manager.md", "Path_Agile_Coach_Scrum_Master.md",
-                    "Path_AI_Product_Manager.md"):
+                    "Path_AI_Product_Manager.md", "Path_Data_Platform.md",
+                    "Path_Staff_Principal_Architect.md", "Snowflake_Scenarios.md"):
             if (DOCS_DIR / P / _pb).exists():
                 available[_pb] = f"{P}{_pb}"
+        # Role landing pages (content/For/*) absorbed into Role tracks.
+        for _rel in ("For/ai-engineers/index.md", "For/data-engineers/index.md",
+                     "For/forward-deployed-engineers/index.md",
+                     "For/platform-engineers/index.md", "For/architects/index.md",
+                     "For/staff-engineers/index.md"):
+            if (DOCS_DIR / _rel).exists():
+                available[_rel] = _rel
         index_base = "Interview_Guide_Overview.md"
         # Pages that live in the top-level PRACTICE tab must NOT reappear here
-        # (in an explicit group OR the "More Q&A" safety net) — that's what
+        # (in an explicit group) — that's what
         # caused the duplicate nav entries. Pre-seed them as already-placed.
         # Redirect stubs to the app — never listed in the library nav.
         practice_tab_bases = {
@@ -1154,49 +1290,49 @@ def write_nav(md_catalog, modules) -> None:
         if index_base in available:
             nav.append(f"      - {available[index_base]}")
 
+        def emit(pages, indent):
+            for base, lbl in pages:
+                if base in available:
+                    nav.append(f"{indent}- {nav_label(lbl)}: {available[base]}")
+                    placed_bases.add(Path(base).name)
+
         for group_label, pages in groups:
-            present = [(b, lbl) for b, lbl in pages if b in available]
-            if not present:
-                continue
-            nav.append(f"      - {group_label}:")
-            for base, lbl in present:
-                nav.append(f"          - {nav_label(lbl)}: {available[base]}")
-                placed_bases.add(base)
+            # Nested groups: [(sublabel, [(base, label), ...]), ...]
+            if pages and isinstance(pages[0][1], list):
+                nav.append(f"      - {group_label}:")
+                for sub_label, sub_pages in pages:
+                    if any(b in available for b, _l in sub_pages):
+                        nav.append(f"          - {sub_label}:")
+                        emit(sub_pages, "              ")
+            elif any(b in available for b, _l in pages):
+                nav.append(f"      - {group_label}:")
+                emit(pages, "          ")
 
-        # Safety net: any interview page not explicitly grouped.
-        leftovers = [(rel, t) for rel, t in interview_entries
-                     if Path(rel).name not in placed_bases]
-        if leftovers:
-            nav.append("      - More Q&A:")
-            for rel_dest, title in sorted(leftovers, key=lambda e: e[1].lower()):
-                base = Path(rel_dest).name
-                ov = NAV_LABEL_OVERRIDES.get(base)
-                label = nav_label(ov[1]) if ov else nav_label(title)
-                nav.append(f"          - {label}: {rel_dest}")
+        # No "More Q&A" safety net: an ungrouped interview page is left out of
+        # nav on purpose so validate_nav_coverage() fails the sync and forces
+        # an explicit placement decision instead of a junk drawer.
 
-    # ----- STUDY GUIDE --------------------------------------------------------
-    # The long-form study book + course modules (external source; may be absent
-    # on the public CI build). An empty section header would break the nav.
-    study_entries = sorted(buckets.get("Study Guide", []), key=lambda e: e[1].lower())
-    if study_entries or modules:
-        nav.append("  - Study Guide:")
-        study_index = "OfferReady-Complete-Study-Guide.md"
-        emitted_index = False
-        for rel_dest, title in study_entries:
-            if Path(rel_dest).name == study_index and not emitted_index:
-                nav.append(f"      - {rel_dest}")  # bare = section index (icon)
-                emitted_index = True
-                continue
-            nav.append(f"      - {nav_label(title)}: {rel_dest}")
-        for mtitle, rel_dest, _count, _slug in sorted(modules, key=_module_sort_key):
-            nav.append(f"      - {nav_label(mtitle)}: {rel_dest}")
+    # Study Guide tab removed (Phase 1): the Complete Study Guide page lives
+    # under Learn above. Course modules are not published (build_module_pages
+    # returns []), so no tab is emitted for them.
 
     # ----- Any leftover categories (e.g. "More") not placed above -------------
-    placed = {"Study Guide", "Interview Guide", "Projects & POCs"}
+    placed = {"Study Guide", "Interview Guide", "Projects & POCs"}  # Study Guide placed under Learn
+    # Pages already placed explicitly (registry / role tracks / deep dive)
+    # must not reappear via a leftover keyword bucket (e.g. Snowflake
+    # Scenarios and the Path guides categorize as "More").
+    already_in_nav = set()
+    for _line in nav:
+        _m = re.search(r":\s+(\S+\.md)\s*$", _line.strip())
+        if _m:
+            already_in_nav.add(_m.group(1))
+        elif _line.strip().startswith("- ") and _line.strip().endswith(".md"):
+            already_in_nav.add(_line.strip()[2:].strip())
     for name, _icon, _kw in CATEGORIES:
         if name in placed:
             continue
-        entries = buckets.get(name, [])
+        entries = [e for e in buckets.get(name, [])
+                   if e[0] not in already_in_nav and e[0] not in PAGE_REGISTRY]
         if not entries:
             continue
         nav.append(f"  - {name}:")
@@ -1221,6 +1357,7 @@ def write_nav(md_catalog, modules) -> None:
     # built and reachable by URL — MkDocs emits an informational "not in nav" note
     # only (strict mode is off), which is expected here.
 
+    validate_nav_coverage(nav)
     block = "# NAV:BEGIN\n" + "\n".join(nav) + "\n# NAV:END"
     text = MKDOCS_YML.read_text(encoding="utf-8")
     pattern = re.compile(r"# NAV:BEGIN.*?# NAV:END", re.DOTALL)

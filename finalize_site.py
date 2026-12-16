@@ -119,10 +119,43 @@ def write_search_titles() -> int:
     return len(items)
 
 
+# Moved-to-app redirect stubs + pricing: reachable by URL so old links keep
+# working, but they are not content and must not be offered in the sitemap.
+_SITEMAP_EXCLUDE = (
+    "Account/", "Analyze/", "Dashboard/", "Gap-Analysis/", "My-Jobs/",
+    "Practice/", "Practice-Scenarios/", "Question-Bank/",
+    "Sample-Walkthrough/", "Start-Here/", "Personal-SourceCode/Pricing",
+)
+
+
+def prune_sitemap() -> int:
+    """Remove moved-stub and pricing URLs from sitemap.xml. Returns count."""
+    import gzip
+    removed = 0
+    for name, opener in (("sitemap.xml", open), ("sitemap.xml.gz", gzip.open)):
+        path = SITE / name
+        if not path.exists():
+            continue
+        with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        def _drop(m: "re.Match[str]") -> str:
+            nonlocal removed
+            if any(frag in m.group(0) for frag in _SITEMAP_EXCLUDE):
+                removed += 1
+                return ""
+            return m.group(0)
+        new = re.sub(r"<url>.*?</url>", _drop, text, flags=re.DOTALL)
+        if new != text:
+            with opener(path, "wt", encoding="utf-8") as fh:
+                fh.write(new)
+    return removed
+
+
 def main() -> None:
     meta_updated = inject_social_meta()
     print(f"Social meta injected into {meta_updated} pages.")
     print(f"Search titles written: {write_search_titles()} entries.")
+    print(f"Sitemap stub URLs removed: {prune_sitemap()}.")
     if not SRC.exists():
         print(f"No module files to copy (missing {SRC}).")
         return

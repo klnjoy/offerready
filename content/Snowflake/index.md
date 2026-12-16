@@ -1,0 +1,31 @@
+---
+icon: material/snowflake
+description: Every Snowflake page in the library, in reading order — learn, Cortex, interview Q&A and worked scenarios.
+---
+
+# Snowflake hub
+
+All Snowflake material in one place, in the order to read it. Learn the
+platform first, then Cortex AI, then practise with the Q&A bank and the
+worked scenarios.
+
+## 1. Learn the platform
+
+- [Snowflake (learn)](../Technologies/snowflake/index.md) — warehousing, SQL, performance, cost and governance deep dive
+- [Data Migration (Oracle to Snowflake)](../Projects/data-migration/index.md) — DMS to S3 to Snowpipe to CDC merge, secure views, SOX validation
+
+## 2. Snowflake Cortex AI
+
+- [Cortex overview](../Snowflake-Cortex/index.md)
+- [Cortex Agents — Deep Dive](../Snowflake-Cortex/agents.md)
+- [Analyst, Semantic Models & Search (RAG)](../Snowflake-Cortex/analyst-search-rag.md)
+- [AISQL Functions & Agents API (reference)](../Snowflake-Cortex/aisql-functions-api.md)
+- [Security, Cost & Observability](../Snowflake-Cortex/governance-cost-observability.md)
+- [System Design + Mock Interview](../Snowflake-Cortex/system-design-mock.md)
+- [Cheat Sheet + 30-Day Ramp](../Snowflake-Cortex/cheat-sheet-30-day.md)
+
+## 3. Practise for the interview
+
+- [Snowflake Q&A](../Personal-SourceCode/Snowflake_Interview_QA.md) — performance, cost, Cortex
+- [Snowflake Scenarios](../Personal-SourceCode/Snowflake_Scenarios.md) — 10 worked cases, 50 practice prompts with model answers and SQL
+- [SQL Q&A](../Personal-SourceCode/SQL_Interview_QA.md) and [Data Engineering Q&A](../Personal-SourceCode/DataEngineering_Interview_QA.md) — the rounds around Snowflake
