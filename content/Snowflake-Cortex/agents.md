@@ -76,7 +76,7 @@ knowledge — it can't query anything in your account.
 
 ```mermaid
 flowchart TB
-    USER[User] --> APP[CoWork / Cortex Code / your app via REST API]
+    USER[User] --> APP[CoWork / CoCo / your app via REST API]
     APP --> AGENT((Cortex Agent<br/>orchestrator LLM))
     AGENT --> ANALYST[Cortex Analyst]
     AGENT --> SEARCH[Cortex Search]
@@ -126,7 +126,7 @@ selects the best model available to your account (Anthropic, OpenAI, and Google
 models are offered, subject to region and cross-region inference settings).
 For experiments you can also pass a full agent configuration on each
 `agent:run` call without creating an agent object. Users interact via
-**Snowflake CoWork** and **Cortex Code**, or you integrate the agent into your
+**Snowflake CoWork** and **Snowflake CoCo** (formerly Cortex Code), or you integrate the agent into your
 own application through the **REST API**.
 
 ```sql
@@ -245,7 +245,7 @@ Everything the agent does inherits Snowflake's controls:
 | What powers Analyst? | A **semantic view/model** |
 | Who holds conversation state? | **Threads** (server-side, managed) |
 | Ways to create an agent? | Snowsight, Cortex Agents SQL, REST API |
-| Where users chat? | Snowflake CoWork, Cortex Code, or your app via REST API |
+| Where users chat? | Snowflake CoWork, Snowflake CoCo, or your app via REST API |
 | Agent with no tools? | Converses from general model knowledge only — can't query your account |
 | Role can't use a tool? | Run can continue with the accessible tools (inaccessible-tool handling) |
 

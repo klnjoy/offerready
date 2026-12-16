@@ -4,8 +4,14 @@ icon: material/snowflake
 
 # Snowflake Scenarios — 10 Worked Cases, 50 Practice Prompts
 
+*Last reviewed: December 2026*
+
 *Original practice scenarios. Answer each prompt out loud before opening the
-model answer.*
+model answer. Product names follow current Snowflake documentation —
+[Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork)
+(formerly Snowflake Intelligence) and
+[Cortex AI Functions](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql)
+(formerly AISQL); verify feature availability against docs.snowflake.com.*
 
 This page complements [Snowflake Interview Q&A](Snowflake_Interview_QA.md):
 that page teaches the concepts, this page makes you defend decisions under

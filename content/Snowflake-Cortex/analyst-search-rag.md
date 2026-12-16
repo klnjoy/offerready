@@ -121,7 +121,7 @@ flowchart TB
 - **Analyst** computes the governed metric (their revenue).
 - The **agent** stitches them and cites both.
 
-This is also a clean **AISQL** batch pattern without an agent: use Cortex AI
+This is also a clean **Cortex AI Functions** batch pattern without an agent: use Cortex AI
 Functions (`AI_FILTER`, `AI_EXTRACT`, `AI_SENTIMENT`, `AI_CLASSIFY`) to enrich
 unstructured columns into structured signals, then query them with plain SQL.
 
@@ -142,8 +142,8 @@ WHERE s.churn_flag
 GROUP BY r.region;
 ```
 
-!!! note "Agent vs. AISQL — pick deliberately"
-    **AISQL batch** (above) is best for set-based enrichment over many rows,
+!!! note "Agent vs. Cortex AI Functions batch — pick deliberately"
+    **Cortex AI Functions batch** (above) is best for set-based enrichment over many rows,
     scheduled with Streams/Tasks. A **Cortex Agent** is best for interactive,
     multi-step, ad-hoc questions where you don't know the query shape in advance.
     Saying *when not to use an agent* signals maturity.
@@ -166,7 +166,7 @@ GROUP BY r.region;
     filtering. You skip standing up, securing, and syncing a separate vector
     store. Trade-off: less control over the index internals than a DIY stack.
 
-??? question "When would you choose AISQL batch enrichment over a Cortex Agent?"
+??? question "When would you choose Cortex AI Functions batch enrichment over a Cortex Agent?"
     When the work is **set-based and predictable** — enrich or classify many rows
     on a schedule (Streams + Tasks), then query with plain SQL. Agents are for
     **interactive, multi-step, unpredictable** questions. Batch is cheaper and

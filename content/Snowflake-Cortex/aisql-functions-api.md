@@ -2,7 +2,7 @@
 icon: material/function-variant
 ---
 
-# AISQL Functions & the Agents API (technical reference)
+# Cortex AI Functions & the Agents API (technical reference)
 
 *Last reviewed: October 2026*
 
@@ -25,7 +25,7 @@ call from an application.
 
 ---
 
-## The AISQL function surface
+## The Cortex AI Functions surface
 
 Cortex exposes LLM/ML capability as **SQL functions** (also callable from
 Python via Snowpark / Snowflake ML). Group them by job:
@@ -311,8 +311,8 @@ sequenceDiagram
 
 ---
 
-**Sources (verify current):** Snowflake official docs — Cortex AI Functions
-(AISQL) / LLM functions, `AI_COMPLETE` (single string, structured outputs, prompt object),
+**Sources (verify current):** Snowflake official docs — [Snowflake Cortex AI
+Functions (including LLM functions)](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql), `AI_COMPLETE` (single string, structured outputs, prompt object),
 `AGENT_RUN` / `DATA_AGENT_RUN`, and Cortex Agents Run REST API
 (docs.snowflake.com). *Content was rephrased for compliance with licensing
 restrictions.*

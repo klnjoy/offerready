@@ -16,7 +16,7 @@ and [30-Day Prep Plan](../Personal-SourceCode/Interview_30_Day_Plan.md).
 
 ```mermaid
 flowchart LR
-    AISQL[AISQL / LLM functions<br/>enrich columns] --> USE
+    AISQL[Cortex AI Functions<br/>enrich columns] --> USE
     SEARCH[Cortex Search<br/>unstructured RAG] --> AGENT
     ANALYST[Cortex Analyst<br/>text-to-SQL + semantic view] --> AGENT
     AGENT((Cortex Agent<br/>Plan / Use tools / Reflect)) --> USE[Answers in CoWork / app]
@@ -28,7 +28,7 @@ flowchart LR
 - **Structured?** Analyst (needs a semantic view).
 - **Unstructured?** Search (hybrid, managed RAG).
 - **Both + reasoning/actions?** Agent (Analyst + Search as tools).
-- **Many rows, set-based?** AISQL batch, not an agent.
+- **Many rows, set-based?** Cortex AI Functions batch, not an agent.
 
 ---
 
@@ -43,7 +43,7 @@ flowchart LR
 | Document extraction | `AI_EXTRACT` / `AI_PARSE_DOCUMENT` (Document AI decommissioned Mar 2026) |
 | Conversation state | **Threads** (server-side, managed) |
 | Create an agent | Snowsight / Cortex Agents SQL / REST API |
-| User surfaces | Snowflake CoWork, Cortex Code, your app (REST API) |
+| User surfaces | Snowflake CoWork, Snowflake CoCo, your app (REST API) |
 | Analyst runs on | A **semantic view/model** (metrics, joins, synonyms, verified queries) |
 | Search retrieval | **Hybrid** — vector + keyword; managed freshness (target lag) |
 | Search ↔ Analyst | Search resolves fuzzy literals for Analyst's SQL |
@@ -60,7 +60,7 @@ flowchart LR
 ## SQL snippets to recognize
 
 ```sql
--- Cortex AI Functions in SQL (AISQL)
+-- Cortex AI Functions in SQL (formerly AISQL)
 SELECT AI_SUMMARIZE(review)                                    AS summary,
        AI_SENTIMENT(review)                                    AS sentiment,
        AI_COMPLETE('<model>', 'Classify: '||body)              AS label,
@@ -109,7 +109,7 @@ AS
   credits."*
 - *"Retrieved content is data, not instructions — that one rule contains most
   agent attacks."*
-- *"Use an agent for interactive multi-step questions; use AISQL batch for
+- *"Use an agent for interactive multi-step questions; use Cortex AI Functions batch for
   set-based enrichment. Knowing when *not* to use an agent matters."*
 
 ---
@@ -120,7 +120,7 @@ A focused plan assuming you already know core Snowflake (see
 [Snowflake overview](../Technologies/snowflake/index.md) and
 [Snowflake Interview Q&A](../Personal-SourceCode/Snowflake_Interview_QA.md)).
 
-### Week 1 — Foundations & AISQL
+### Week 1 — Foundations & Cortex AI Functions
 
 - [ ] Read this section's [index](index.md); internalize the layer-picking rule.
 - [ ] Learn the Cortex AI Functions: `AI_COMPLETE`, `AI_CLASSIFY`, `AI_FILTER`, `AI_AGG`, `AI_EXTRACT`, `AI_EMBED` (and the legacy `SNOWFLAKE.CORTEX.*` names).

@@ -36,7 +36,7 @@ The components that separate an enterprise design from a demo are the **AI gatew
 ## Platform mappings
 
 !!! note "Names change quickly"
-    All four vendors renamed or restructured their AI platforms during 2025 and 2026. Microsoft renamed Azure AI Foundry to **Microsoft Foundry**. Google introduced the **Gemini Enterprise Agent Platform** at Cloud Next in April 2026 as the evolution of Vertex AI, and many APIs and SDKs still use `vertexai` names. AWS added **Bedrock AgentCore**, and Snowflake added **Cortex Agents** and **Snowflake Intelligence**. Check current documentation for preview and GA status in your region.
+    All four vendors renamed or restructured their AI platforms during 2025 and 2026. Microsoft renamed Azure AI Foundry to **Microsoft Foundry**. Google introduced the **Gemini Enterprise Agent Platform** at Cloud Next in April 2026 as the evolution of Vertex AI, and many APIs and SDKs still use `vertexai` names. AWS added **Bedrock AgentCore**, and Snowflake added **Cortex Agents** and **Snowflake CoWork** (formerly Snowflake Intelligence, renamed June 2026). Check current documentation for preview and GA status in your region.
 
 === "AWS"
 
@@ -127,13 +127,13 @@ The components that separate an enterprise design from a demo are the **AI gatew
 
     ```mermaid
     flowchart LR
-        U([User]) --> SI[Snowflake Intelligence / Streamlit / API]
+        U([User]) --> SI[Snowflake CoWork / Streamlit / API]
         SI --> CAG[Cortex Agents]
         CAG --> CSS[Cortex Search<br/>unstructured RAG]
         CAG --> CAN[Cortex Analyst<br/>semantic views -> SQL]
         CSS --> DATA[(Governed tables + stages)]
         CAN --> DATA
-        CAG --> AISQL[Cortex AISQL functions / LLMs]
+        CAG --> AISQL[Cortex AI Functions / LLMs]
         GRD[Cortex AI Guardrails] -.-> CAG
         HZN[Horizon: RBAC, row access, masking, tags] -.-> DATA
         CAG -.-> OBS[AI observability + account usage]
@@ -141,9 +141,9 @@ The components that separate an enterprise design from a demo are the **AI gatew
 
     | Layer | Service |
     |---|---|
-    | Models | Cortex LLM functions and AISQL (e.g. `AI_COMPLETE`) on models hosted inside Snowflake's boundary |
+    | Models | Cortex AI Functions (formerly AISQL; e.g. `AI_COMPLETE`) on models hosted inside Snowflake's boundary |
     | Retrieval | Cortex Search (hybrid search over text), Cortex Analyst for text-to-SQL over semantic views |
-    | Agents | Cortex Agents orchestrate Search, Analyst and custom tools; Snowflake Intelligence is the end-user surface |
+    | Agents | Cortex Agents orchestrate Search, Analyst and custom tools; Snowflake CoWork is the end-user surface |
     | Guardrails | Cortex AI Guardrails (GA April 2026, run-time prompt-injection and jailbreak protection) |
     | Governance | Existing RBAC, row access and masking policies, tags, access history: the LLM path inherits them when it runs with the caller's rights |
     | Evidence | Account usage views for Cortex consumption, access history, query history |

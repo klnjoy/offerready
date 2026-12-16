@@ -45,7 +45,7 @@ flowchart TB
         RBAC[RBAC roles] --- MASK[Masking + row-access policies] --- TAG[Tags] --- AUDIT[Access History]
     end
     AGENT -.governed by.- GOV
-    ING[Snowpipe + AISQL enrichment] --> DOCS
+    ING[Snowpipe + Cortex AI Functions enrichment] --> DOCS
     ING --> SALES
 ```
 
@@ -105,7 +105,7 @@ Give yourself the time budget; answer aloud, then check.
     already exists around the data.
 
 ??? question "Name the Cortex layers and when you use each."
-    AISQL/LLM functions for set-based enrichment; Cortex Search for unstructured
+    Cortex AI Functions for set-based enrichment; Cortex Search for unstructured
     retrieval (native RAG); Cortex Analyst for text-to-SQL over a semantic view;
     Cortex Agents to orchestrate tools for multi-step, cross-domain questions.
 
@@ -168,7 +168,7 @@ Give yourself the time budget; answer aloud, then check.
 - [ ] Volunteered a cost-control strategy
 - [ ] Named at least two failure modes + mitigations
 - [ ] Stated a trade-off (Cortex vs. DIY, model tier, freshness vs. cost)
-- [ ] Distinguished agent vs. AISQL-batch appropriately
+- [ ] Distinguished agent vs. Cortex AI Functions batch appropriately
 - [ ] Mentioned eval/observability for production readiness
 
 ---
