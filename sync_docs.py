@@ -98,6 +98,12 @@ COPY_NO_CATALOG: set[str] = {
 # is in no nav and not allowlisted, so a new page can never silently vanish.
 PAGE_REGISTRY: dict[str, str] = {
     "Personal-SourceCode/Snowflake_Scenarios.md": "Interview Prep > Technical Deep Dive > Data",
+    "Personal-SourceCode/Snowflake_Cortex_Interview_QA.md": "Interview Prep > Technical Deep Dive > Data",
+    "Personal-SourceCode/Data_Modeling_Interview_QA.md": "Interview Prep > Technical Deep Dive > Data",
+    "Personal-SourceCode/Statistics_Experimentation_Interview_QA.md": "Interview Prep > Technical Deep Dive > Data",
+    "Personal-SourceCode/Azure_GCP_Interview_QA.md": "Interview Prep > Technical Deep Dive > Platform",
+    "Personal-SourceCode/ML_System_Design_Interview_QA.md": "Interview Prep > Technical Deep Dive > AI",
+    "Personal-SourceCode/DSA_Interview_QA.md": "Interview Prep > Coding",
     "Personal-SourceCode/Path_Data_Platform.md": "Interview Prep > Role tracks > Data Engineer",
     "Personal-SourceCode/Path_Staff_Principal_Architect.md": "Interview Prep > Role tracks > Architect / Staff",
     "GenAI-Topics/agent-diagrams/index.md": "Learn > Foundations",
@@ -1216,6 +1222,7 @@ def write_nav(md_catalog, modules) -> None:
                     ("MCP_Interview_QA.md", "MCP Q&A"),
                     ("RAG_LLMOps_Interview_QA.md", "RAG & LLMOps Q&A"),
                     ("ML_Fundamentals_Interview_QA.md", "ML Fundamentals Q&A"),
+                    ("ML_System_Design_Interview_QA.md", "ML System Design Q&A"),
                     ("Fine_Tuning_Model_Internals_Interview_QA.md", "Fine-tuning & LLM Internals Q&A"),
                     ("AI_Security_Interview_QA.md", "AI Security Q&A"),
                 ]),
@@ -1223,6 +1230,9 @@ def write_nav(md_catalog, modules) -> None:
                     ("SQL_Interview_QA.md", "SQL Q&A"),
                     ("Snowflake_Interview_QA.md", "Snowflake Q&A"),
                     ("Snowflake_Scenarios.md", "Snowflake Scenarios"),
+                    ("Snowflake_Cortex_Interview_QA.md", "Snowflake Cortex Q&A"),
+                    ("Data_Modeling_Interview_QA.md", "Data Modeling Q&A"),
+                    ("Statistics_Experimentation_Interview_QA.md", "Statistics & Experimentation Q&A"),
                     ("Databricks_Interview_QA.md", "Databricks Q&A"),
                     ("dbt_Interview_QA.md", "dbt Q&A"),
                     ("Microsoft_Fabric_Interview_QA.md", "Microsoft Fabric Q&A"),
@@ -1230,6 +1240,7 @@ def write_nav(md_catalog, modules) -> None:
                 ("Platform", [
                     ("Python_Interview_QA.md", "Python Q&A"),
                     ("AWS_Interview_QA.md", "AWS Q&A"),
+                    ("Azure_GCP_Interview_QA.md", "Azure & GCP Q&A"),
                     ("DevOps_Interview_QA.md", "DevOps Q&A"),
                     ("FastAPI_Interview_QA.md", "FastAPI Q&A"),
                 ]),
@@ -1247,6 +1258,7 @@ def write_nav(md_catalog, modules) -> None:
             ("Coding", [
                 ("FDE_Coding_Interview_Prep.md", "FDE Coding Prep"),
                 ("FDE_LiveCoding_Scenarios_Prep.md", "Live-Coding & Scenarios"),
+                ("DSA_Interview_QA.md", "Data Structures & Algorithms Q&A"),
             ]),
             ("Behavioral & Plans", [
                 ("Behavioral_STAR_Interview_QA.md", "Behavioral / STAR Q&A"),

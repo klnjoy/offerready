@@ -10,6 +10,13 @@ New features and improvements, newest first.
 
 ## December 2026
 
+### Week of 14 December
+- **A bigger question bank: 708 questions in 36 topics.** The 50 Snowflake
+  scenario prompts and 30 Snowflake Cortex questions are now in the practice
+  bank, with new topics for Azure & GCP, statistics and experimentation, ML
+  system design, data modeling, and data structures and algorithms, plus more
+  SQL and data engineering questions.
+
 ### Week of 30 November
 - **More accurate job data.** Snowflake, Mistral AI, Anyscale and Hebbia
   roles are back on Open roles after those companies moved job boards.

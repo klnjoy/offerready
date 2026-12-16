@@ -1,6 +1,6 @@
 {
  "generated_by": "build_practice_questions.py",
- "count": 576,
+ "count": 708,
  "topics": [
   "AI Engineer",
   "AI Security",
@@ -8,8 +8,11 @@
   "Agents",
   "Agile & Scrum",
   "Architecture",
+  "Azure & GCP",
   "Behavioral",
   "Data Engineering",
+  "Data Modeling",
+  "Data Structures & Algorithms",
   "Databricks",
   "DevOps",
   "Engineering Manager",
@@ -22,6 +25,7 @@
   "MCP & FastMCP",
   "ML / AI Platform",
   "ML Fundamentals",
+  "ML System Design",
   "Microsoft Fabric",
   "Product Management",
   "Program & Project Management",
@@ -29,6 +33,9 @@
   "RAG & LLMOps",
   "SQL",
   "Snowflake",
+  "Snowflake Cortex",
+  "Snowflake Scenarios",
+  "Statistics & Experimentation",
   "System Design",
   "dbt"
  ],
@@ -154,6 +161,66 @@
    "source": "SQL_Interview_QA"
   },
   {
+   "q": "How do you find the median or percentiles in SQL, and why is AVG not enough?",
+   "a": "Averages hide skew: one whale customer or a long tail of slow queries drags the mean away from the typical case, so report median and p90/p95 alongside it. Most warehouses offer percentile functions — PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x) in standard SQL, or APPROX_PERCENTILE in Snowflake and BigQuery when exactness is not worth the scan. Approximate percentiles are usually right for dashboards; exact ones matter for billing or SLO evidence. State which you used, because silently mixing exact and approximate numbers across reports is how two dashboards disagree.",
+   "topic": "SQL",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "SQL_Interview_QA"
+  },
+  {
+   "q": "A join returns more rows than the left table has. How do you diagnose and fix the fan-out?",
+   "a": "Fan-out means the join key is not unique on one side, so each left row matches several right rows and measures multiply. Diagnose by counting rows and distinct keys on both sides before joining, and comparing row counts and measure sums before and after. Fix at the right grain: aggregate or deduplicate the many side to one row per key before the join, join on the full composite key instead of part of it, or accept the many side and stop summing measures from the one side. Add a uniqueness test on the join key so the next fan-out fails a check instead of inflating revenue.",
+   "topic": "SQL",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "SQL_Interview_QA"
+  },
+  {
+   "q": "How do you write a query for users active in each of the last four weeks (retention cohorts)?",
+   "a": "Build cohorts first: one row per user with their signup week, then join activity weeks and pivot the offset between activity week and cohort week into columns or rows. Count distinct users per cohort and offset, divide by cohort size, and you have the retention triangle. The traps are defining active consistently, using the same timezone and week start everywhere, and not letting users who signed up mid-week distort week zero. Keep the cohort definition in one shared model so every retention chart in the company is the same chart.",
+   "topic": "SQL",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "SQL_Interview_QA"
+  },
+  {
+   "q": "What is the difference between COUNT(*), COUNT(col), and COUNT(DISTINCT col), and when does each mislead?",
+   "a": "COUNT(*) counts rows. COUNT(col) counts rows where col is not NULL, which silently drops rows after a LEFT JOIN or when the column is sparse. COUNT(DISTINCT col) counts unique non-NULL values and is the expensive one — on huge tables an approximate distinct count (HyperLogLog) is often the right trade. They mislead when a join has fanned out (row counts inflate while distinct counts stay sane), when NULLs carry meaning, or when approximate and exact counts are compared as if equal. Name which count a metric uses; half of all metric arguments are count-definition arguments.",
+   "topic": "SQL",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "SQL_Interview_QA"
+  },
+  {
+   "q": "How do you handle time zones correctly in analytics SQL?",
+   "a": "Store timestamps in UTC, convert to the reporting timezone at query or presentation time, and never store naive local times from multiple regions in one column. Daily aggregates are where it bites: a UTC day boundary splits a US business day across two reporting days, so bucket by the business timezone explicitly and document it in the metric definition. Watch daylight-saving transitions, which make some local days 23 or 25 hours, and prefer timestamp-with-timezone types so the offset travels with the value. The test: an event near midnight lands in the same reporting day in every dashboard.",
+   "topic": "SQL",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "SQL_Interview_QA"
+  },
+  {
+   "q": "How do you test SQL transformations so a bad deploy cannot silently corrupt a dashboard?",
+   "a": "Layer the checks. Schema tests assert keys are unique and not null and relationships hold. Freshness and volume checks catch a pipeline that stopped or half-loaded. Reconciliation tests compare totals against the source or the previous model version within a tolerance, so a logic change that moves revenue by 20 percent fails loudly. Run them in CI on sample or slim data and again after production builds, and make failures block promotion of the table, not just send an email nobody reads. Tools like dbt tests encode this, but the discipline matters more than the tool.",
+   "topic": "SQL",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "SQL_Interview_QA"
+  },
+  {
    "q": "ETL vs ELT — which and why?",
    "a": "**ELT** by default in modern warehouses: land raw, transform in-warehouse (dbt), keep reprocessable raw data with lineage and tests. **ETL** when you must transform/mask before landing (compliance) or the target can't transform. The shift is driven by cheap storage + elastic compute.",
    "topic": "Data Engineering",
@@ -256,6 +323,66 @@
   {
    "q": "Design the data pipeline behind an enterprise RAG assistant.",
    "a": "1. **Ingest** from sources (SharePoint, Confluence, tickets, PDFs) with incremental sync and **source ACLs captured** alongside content. 2. **Parse** with layout-aware extraction (tables, headings, OCR for scans); keep document IDs, versions and timestamps. 3. **Chunk** on structure, attach metadata (source, section, ACL, effective date), dedupe near-duplicates. 4. **Embed and index** into a vector/hybrid index, versioned by embedding model so you can re-embed without downtime. 5. **Handle deletes and updates** (CDC for documents): a removed or permission-changed document must leave the index quickly. 6. **Quality gates:** parse-failure rates, empty chunks, PII scanning, and a retrieval eval set re-run after every pipeline change. 7. **Serve** with permission filtering at query time, so the assistant never retrieves what the user couldn't open. Treat it like any other data product: freshness SLAs, lineage, owners.",
+   "topic": "Data Engineering",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "DataEngineering_Interview_QA"
+  },
+  {
+   "q": "How do you design late-arriving and out-of-order event handling in a pipeline?",
+   "a": "Decide the watermark: how late data can arrive and still update published results, and what happens after that — restate, append a correction, or drop with an alert. Land raw events append-only with both event time and ingestion time, deduplicate on a stable event ID, and make downstream models rebuild the affected partitions when late data lands inside the window. Publish freshness and completeness alongside the data so consumers know whether today is final or provisional. The design fails when lateness is handled by hope: every source has a real delay distribution, so measure it and set the watermark from evidence.",
+   "topic": "Data Engineering",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "DataEngineering_Interview_QA"
+  },
+  {
+   "q": "What is a data contract, and how do you enforce one between producers and consumers?",
+   "a": "A data contract is the agreed schema, semantics, freshness, and quality guarantees for a dataset, owned by the producing team and versioned like an API. Enforce it in the producer's CI: schema checks that fail on breaking changes such as dropped or retyped columns, compatibility rules for additive changes, and quality tests on keys, nulls, and volumes before publish. Consumers register against the contract so breaking changes need a new version and a migration window. Without enforcement a contract is a wiki page; with it, the 2 a.m. breakage moves to a pull-request comment.",
+   "topic": "Data Engineering",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "DataEngineering_Interview_QA"
+  },
+  {
+   "q": "How do you choose between a warehouse, a lakehouse, and a streaming platform for a new use case?",
+   "a": "Start from access pattern and latency. SQL analytics with many concurrent business users points to a warehouse or lakehouse SQL engine. Large-scale ML training, unstructured data, or multi-engine access to open files points to a lakehouse on object storage. Sub-minute decisions on events — fraud, alerting, live personalisation — justify a streaming platform, with its higher operational cost. Most real platforms combine them: stream for the hot path, lakehouse for history and training, warehouse semantics for serving. Beware choosing streaming for batch-shaped problems; the complexity bill arrives monthly.",
+   "topic": "Data Engineering",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "DataEngineering_Interview_QA"
+  },
+  {
+   "q": "A pipeline's cost doubled while data volume grew only 10 percent. Where do you look?",
+   "a": "Look for work amplification: full-table rescans where incremental loads used to run, a join that lost its partition filter, small files forcing thousands of tiny tasks, or a model rebuilding history every run. Compare bytes scanned, task counts, and runtime per run over time, and attribute cost to the exact job and query rather than the platform total. Then fix the biggest amplifier first — partition pruning, clustering, incremental models, file compaction — and add a cost-per-run alert with a threshold, because cost regressions are silent until Finance finds them.",
+   "topic": "Data Engineering",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "DataEngineering_Interview_QA"
+  },
+  {
+   "q": "How do you handle personally identifiable information (PII) across a data platform?",
+   "a": "Classify columns at ingestion, minimise what you collect, and separate raw PII into a restricted zone with tight, audited access. Tokenise or hash identifiers for analytics joins, mask or aggregate for broad audiences, and enforce purpose-based access through roles rather than per-table grants. Retention and deletion must be designed in: know which tables hold a person's data so an erasure request is a query, not an archaeology project, including backups and derived tables. Prove it with lineage and access logs; regulators and customers ask for evidence, not intentions.",
+   "topic": "Data Engineering",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "DataEngineering_Interview_QA"
+  },
+  {
+   "q": "How do you make a pipeline observable enough that on-call trusts its alerts?",
+   "a": "Instrument the four signals that matter: freshness (how old is the newest data), volume (row counts versus expected range), schema (unexpected changes), and quality (key tests on the output). Emit them as metrics with history, alert on sustained breaches rather than single blips, and attach runbooks and lineage to every alert so the responder knows the blast radius. Track pipeline SLOs the way services do — for example, core tables fresh by 7 a.m. on 99 percent of days — and review misses. Alerts people trust are few, specific, and almost always real.",
    "topic": "Data Engineering",
    "tracks": [
     "data"
@@ -2207,6 +2334,16 @@
    "source": "LangChain_LangGraph_Interview_QA"
   },
   {
+   "q": "Two parallel LangGraph branches return evidence. How do you merge their state without losing results or hiding a failed branch?",
+   "a": "**Short answer:** Define what each branch returns, merge the evidence with an explicit reducer, and route to synthesis only when the required inputs are accounted for. **In depth:** Use typed state with stable evidence IDs and a separate status for each branch. Have nodes return partial updates rather than mutate shared state. A reducer can merge evidence by ID so duplicate results do not accumulate and branch order does not determine the answer. Distinguish an empty successful result from a failure or timeout. Let the join use a bounded retry or produce a clearly labeled partial result if the missing branch is optional. Test reversed completion order, duplicate IDs, and one failed branch. **Follow-up they'll ask:** Both branches return the same source ID with different content. How would you make that conflict visible?",
+   "topic": "LangChain/LangGraph",
+   "tracks": [
+    "ai"
+   ],
+   "themes": [],
+   "source": "LangChain_LangGraph_Interview_QA"
+  },
+  {
    "q": "What problem does MCP actually solve?",
    "a": "Before MCP, every LLM app wired tools/integrations bespoke per model and framework — N×M custom glue. MCP standardizes the interface: a provider implements a **server** once, any **client** can discover and call it. It decouples tool authors from client authors, like an API contract does for services.",
    "topic": "MCP & FastMCP",
@@ -2409,6 +2546,16 @@
   {
    "q": "How do you run the same FastMCP server on a laptop and as a shared company service?",
    "a": "**Short answer:** Keep the tools identical and change only the transport: stdio for a local client that starts your server as a subprocess, Streamable HTTP for a remote one shared by many clients. **In depth:** With stdio the client launches the process and talks over pipes, so there is no network and no login, which suits a developer tool. A shared service needs a web transport: Streamable HTTP is the one FastMCP's docs recommend for production, with SSE kept for older clients. Once it is on the network you also need what stdio never did: authentication on the endpoint, per-user permissions inside tools, rate limits and logging. **Follow-up they'll ask:** What changes in the code? Ideally nothing in the tools, only how the server is started and how it is configured.",
+   "topic": "MCP & FastMCP",
+   "tracks": [
+    "ai"
+   ],
+   "themes": [],
+   "source": "MCP_Interview_QA"
+  },
+  {
+   "q": "An MCP tool is no longer advertised after a reconnect. How should the assistant recover?",
+   "a": "**Short answer:** Rediscover what the current server session offers before choosing a tool. If the intended tool is still unavailable, explain the limitation rather than silently call a different one. **In depth:** Use the current tool list and input schema, not the name or cached schema from a prior session. Validate arguments against the current schema and keep authorization checks on the server. If the previous operation may already have completed, do not blindly repeat it: check for a receipt or use an idempotency key where the tool supports one. Test both a harmless lookup and a write whose response was lost. **Follow-up they'll ask:** A tool with the same name is still listed but now requires a different input. What should the client do before calling it?",
    "topic": "MCP & FastMCP",
    "tracks": [
     "ai"
@@ -3889,6 +4036,28 @@
    "themes": [
     "token-cost"
    ],
+   "source": "RAG_LLMOps_Interview_QA"
+  },
+  {
+   "q": "An agentic RAG loop keeps rewriting the query. When should it stop, and how do you know it helps?",
+   "a": "**Short answer:** Start with one retrieval pass. Retry only when required evidence is missing, cap the number of attempts and the time budget, and abstain if the evidence still does not support an answer. **In depth:** Keep the original intent and access filters fixed while rewriting or decomposing the search. Stop when the retrieved evidence covers the question, the next attempt adds nothing useful, or the budget runs out. Compare the loop with a single-pass baseline on the same labeled queries. Track evidence recall, citation support, correct abstentions, and p95 latency and cost. Slice results by straightforward questions and questions that need evidence from multiple sources so gains on hard cases do not hide regressions on easy ones. **Follow-up they'll ask:** Retrieval recall improves, but citations get worse. Which parts of the trace do you inspect?",
+   "topic": "RAG & LLMOps",
+   "tracks": [
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "RAG_LLMOps_Interview_QA"
+  },
+  {
+   "q": "A customer asks why renewals fell. How would you combine warehouse metrics with account notes without overstating what they prove?",
+   "a": "**Short answer:** Use governed SQL for the numbers and permission-filtered search for account notes. Cite each separately and distinguish observed changes from possible explanations. **In depth:** Get the renewal-rate definition, time window, and comparison cohort from the approved data model. Run the query with the caller's permissions. Use stable account IDs and the matching date range to retrieve relevant notes, then combine aggregate metrics with representative evidence. A note may suggest why a customer did not renew; it does not establish a causal explanation for the overall decline. Show the metric source and note citations separately, call out missing data, and test with mismatched accounts, stale notes, and records the caller cannot access. **Follow-up they'll ask:** The warehouse shows a decline, but the accessible notes do not explain it. What should the answer say?",
+   "topic": "RAG & LLMOps",
+   "tracks": [
+    "ai",
+    "platform"
+   ],
+   "themes": [],
    "source": "RAG_LLMOps_Interview_QA"
   },
   {
@@ -6444,6 +6613,1261 @@
     "token-cost"
    ],
    "source": "AI_Product_Manager_Interview_QA"
+  },
+  {
+   "q": "A Snowflake dashboard filtered by event_date was fast at 200 GB and times out at 2 TB. Where do you look first, and what evidence separates a pruning problem from a warehouse-size problem?",
+   "a": "Start in `QUERY_HISTORY`, then open the Query Profile in Snowsight. `partitions_scanned ≈ partitions_total` means pruning is failing — a data-layout problem. Spill to local or remote storage on sort/join/ aggregate nodes means the warehouse is memory-starved — a sizing problem. They need different fixes, so measure before changing anything.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A 2 TB Snowflake table is filtered by event_date but loaded in arrival order, so queries scan almost everything. What do you change?",
+   "a": "Micro-partitions prune on min/max metadata, and arrival-order loading makes every partition span almost every date, so nothing prunes. Add a cluster key on the selective filter column (often `event_date`, sometimes truncated to month) so automatic clustering reorganises partitions, or fix load order if the pipeline allows it. Verify with `SYSTEM$CLUSTERING_INFORMATION` before and after.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "When would adding a cluster key to a Snowflake table make performance or cost worse instead of better?",
+   "a": "If the table were small, the key low-cardinality, or writes so frequent that reclustering credits exceed read savings. Clustering is a paid background service; it earns its keep on large tables with selective predicates on the cluster key. Always compare reclustering cost against query savings in `ACCOUNT_USAGE`.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A Snowflake query profile shows a join outputting far more rows than either input. How do you prove the cause and fix it?",
+   "a": "Compare input vs output rows on the join node: output far above both inputs means duplicate keys at the wrong grain. Prove it by counting duplicates per key, then deduplicate to the intended grain (for example `QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1`) before joining, and add a uniqueness test so it cannot regress silently.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "After fixing a slow Snowflake dashboard query, what before-and-after evidence do you report back?",
+   "a": "Before/after from `QUERY_HISTORY`: elapsed time, partitions scanned vs total, spill bytes, and credits per dashboard run. State the ongoing cost too — reclustering credits and any warehouse resize — so the team sees net effect, not just speed.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Snowflake credits doubled this month with no new product launch. How do you attribute the increase in the first hour?",
+   "a": "Rank credit burn by warehouse and by query over time. The usual suspects: a warehouse left running with a high `AUTO_SUSPEND`, multi-cluster scaling out under a retry storm, a frequent full-scan report, or a new AI-function backfill. Attribute first; guessing wastes the hour.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A Snowflake BI warehouse burns credits at 3 a.m. with no users. Why is it awake, and what is the fix?",
+   "a": "Something is waking it — a scheduled extract, a BI tool's metadata refresh, or a long `AUTO_SUSPEND` keeping it alive after the last query. Check `QUERY_HISTORY` for the wake-up queries, set `AUTO_SUSPEND = 60`, and separate scheduled jobs onto their own warehouse so they cannot keep the BI cluster warm.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you cap Snowflake spend with resource monitors without killing production workloads?",
+   "a": "Resource monitors with graduated triggers: notify at 75%, suspend non-critical warehouses at quota, notify-only for critical ones so you never kill prod silently. Pair monitors with workload isolation — separate warehouses per team/workload — so one team's runaway query cannot consume everyone's budget or concurrency.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Snowflake storage cost climbs while table sizes look flat. What is consuming the storage?",
+   "a": "Time Travel and Fail-safe retain historical micro-partitions; heavy update/delete churn multiplies retained versions, and clones hold references to shared partitions. Check `TABLE_STORAGE_METRICS` for `time_travel_bytes` and `failsafe_bytes`, shorten retention on high-churn tables, and use transient tables for staging (no Fail-safe).",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "After a Snowflake bill doubles once, what permanent cost guardrails do you leave behind?",
+   "a": "Warehouse-per-workload with resource monitors and alerts, tight auto-suspend defaults, query tagging so cost maps to teams, and a weekly top-queries-by-credits review. The goal is that the next doubling is caught by an alert on day one, not by Finance at month end.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Order changes stream from an operational database into Snowflake staging; events repeat, arrive late, and land out of order. Design a current-state orders table refreshed every five minutes.",
+   "a": "Land raw changes append-only in staging (never update in place), capture changes with a Stream, and run a scheduled Task that MERGEs into the current-state table. Keep an archive/snapshot of prior versions for audit. Raw-first means any bug in the merge can be replayed from staging.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you make a Snowflake CDC merge idempotent against duplicate and late-arriving events?",
+   "a": "Deduplicate staging to one row per key per batch, keeping the latest event timestamp, and only apply a change if it is newer than the stored version. Re-running the same batch then changes nothing — the property you need when tasks retry.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "For a five-minute current-state orders table fed by CDC in Snowflake, Streams plus Tasks or a Dynamic Table — which, and why?",
+   "a": "A Dynamic Table is attractive when the current-state logic is a plain query: declare the target and `TARGET_LAG`, and Snowflake refreshes incrementally. Choose Streams + Tasks when you need imperative control — custom delete handling, multi-step DAGs, side effects, or exact idempotency rules like the timestamp guard above.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How does a source UPDATE appear in a standard Snowflake stream, and why does that matter for your merge logic?",
+   "a": "As a DELETE + INSERT pair flagged with `metadata$isupdate`. If your merge treats the DELETE half as a real deletion, rows flicker or vanish. Handle the pair explicitly: apply the INSERT half as the new version and ignore the paired DELETE, or dedupe by key and timestamp as in 3.2.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you prove to Analytics that a Snowflake CDC pipeline's current-state table is correct?",
+   "a": "Reconciliation counts: staging distinct keys vs current-state rows, checksum/amount totals by day vs source extracts, and a late-event report showing how many events arrived after their event time. Publish freshness (max `event_ts` applied) so consumers know the lag they are reading.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Snowpipe loads partner CSVs from S3 every minute, but row counts are short and some files error. How do you find which files failed and why?",
+   "a": "Query the pipe's load history and `COPY_HISTORY` / `LOAD_HISTORY` in `ACCOUNT_USAGE`, and use `VALIDATE` on the staged files to see row-level errors. Separate file-level failures (bad format, wrong delimiter) from row-level rejects (type casts, nulls in required columns).",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A partner drops thousands of 40 KB files per hour for Snowpipe to load. Why is that a problem, and what do you change?",
+   "a": "Snowpipe has per-file overhead; many tiny files cost more and load slower than fewer, larger files (roughly 100–250 MB compressed is the usual guidance for parallel loading). Ask the partner to batch, or land files and compact them before loading. File sizing is an ingestion design decision, not an afterthought.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "For minute-by-minute partner CSV files landing in S3, COPY INTO vs Snowpipe vs Snowpipe Streaming — which do you pick and why?",
+   "a": "`COPY INTO` suits scheduled bulk batches you control. Snowpipe suits continuous file arrival with minute-level latency. Snowpipe Streaming suits row-level, low-latency ingestion without files. Here, files already exist, so Snowpipe is right — fix file size and error handling rather than re-platforming.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you load the good rows from error-prone files into Snowflake without losing the bad ones?",
+   "a": "Load with an error policy that continues on error into staging, capture rejects (for example via `VALIDATE` or an error table pattern), and alert on reject rate. Never silently skip: quarantined rows with the error message let the partner fix the source while good data flows.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "What monitoring do you add to a Snowpipe ingestion pipeline so failures are caught in minutes?",
+   "a": "Pipe status and pending-file count, load-history error rate, and freshness of the staging table (max load time) with alerts on lag and rejects. Ingestion without a freshness alert is how dashboards quietly go stale.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A product emits JSON clickstream events with drifting schema and nested item arrays into Snowflake. How do you land and query this data?",
+   "a": "Land raw JSON in a `VARIANT` column with load timestamp and source file, then build typed views/tables for stable fields. Raw-first preserves everything for reprocessing when questions change; typed layers give analysts speed and clarity.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you explode a nested items array inside Snowflake VARIANT clickstream events into rows?",
+   "a": "Use `LATERAL FLATTEN` on the array path, keeping the parent event key on every output row so items join back to their event.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "In a Snowflake JSON event pipeline, a new field appears and an old field changes type. What breaks, and what protects you?",
+   "a": "Casts in typed views can start failing or silently nulling. Protect with `TRY_CAST`-style defensive extraction for unstable fields, schema-drift monitoring (new paths appearing in sampled payloads), and contract tests on the fields analysts depend on. Raw VARIANT landing means no data is lost while you adapt.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "When do you promote fields out of a Snowflake VARIANT column into real typed columns?",
+   "a": "When a field is queried constantly, filtered on (pruning needs real columns with metadata), or joined at scale. Semi-structured access is flexible but repeated path extraction on billions of rows costs compute; materialise the hot fields, keep the long tail in VARIANT.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you keep Snowflake JSON clickstream storage and querying affordable at high volume?",
+   "a": "Cluster/partition the raw table by event date so queries prune, avoid `SELECT payload` scans in BI tools, aggregate early into typed marts, and set retention on raw data deliberately. Volume plus `SELECT *` is the classic silent cost driver.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A bad deployment ran an UPDATE without a WHERE clause on a Snowflake customers table 40 minutes ago. You are on call — what is your first move?",
+   "a": "Stop further writes to the table if you can, note the exact time of the bad statement from `QUERY_HISTORY`, and inspect the pre-incident state with Time Travel before changing anything. Diagnosis first: you need the statement ID/timestamp to recover precisely.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you safely restore a Snowflake table after an UPDATE without a WHERE clause overwrote it?",
+   "a": "Clone the table as it was before the incident, validate it, then swap — an atomic cutover with the damaged table preserved for forensics.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Snowflake Time Travel vs Fail-safe vs zero-copy clone — what is each for?",
+   "a": "Time Travel is self-serve historical access within the retention window (1 day by default, up to 90 on Enterprise). Fail-safe is a 7-day, Snowflake-managed disaster-recovery window you cannot query directly. Zero-copy clone is an instant metadata copy for testing, blue/green changes, and safe cutovers. Treating Time Travel as your only backup is a pitfall: retention is finite and account-level mistakes need more.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A production Snowflake table was dropped rather than updated. How do you recover it?",
+   "a": "`UNDROP TABLE` restores it within the retention window, including its data and grants history as of the drop. Then find who/what dropped it in `QUERY_HISTORY` and fix the permission or pipeline that allowed it.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "After an accidental UPDATE overwrote a Snowflake production table, what do you change so it cannot recur?",
+   "a": "Least-privilege roles (pipelines cannot run unscoped DML on prod), safe-deployment patterns (clone → validate → swap), retention set deliberately per table criticality, and alerts on large row-count changes. Recovery speed matters, but prevention is the real fix.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A SaaS platform stores customer PII in hundreds of Snowflake tables. How do you mask it without editing every table?",
+   "a": "Classify once with tags, then attach tag-based masking policies so protection follows the classification as new tables adopt the tag. Privileged roles see cleartext; everyone else sees masked values.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you enforce region-only row access for a support team in Snowflake?",
+   "a": "A row access policy on the tenant/region column that checks the current role against an entitlement mapping table. Policies evaluate at query time, so the same table safely serves every region without copies.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A partner needs a live feed of only their own data from a multi-tenant Snowflake platform, with no copies. How do you share it?",
+   "a": "Secure Data Sharing: create a share, grant the secure view (only their rows/columns), add their account — or a reader account if they are not on Snowflake. They query live micro-partitions; you pay storage, they pay compute. No ETL, no stale extracts.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Describe the RBAC design for a multi-tenant Snowflake platform where analysts need aggregates, support needs regional rows, and a partner needs only their data.",
+   "a": "Privileges go to roles, never users. Functional roles (analyst, support, pipeline) inherit access roles per database/schema; future grants keep new objects governed automatically; `ACCOUNTADMIN` is break-glass only. Ownership is separated from usage so teams cannot grant themselves more.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you audit who saw which PII in Snowflake, and how do you prove it after an incident?",
+   "a": "`ACCOUNT_USAGE.ACCESS_HISTORY` and `QUERY_HISTORY` show which objects and columns each query touched. Combine with masking-policy coverage reports (tagged columns without policies) so governance gaps are visible before an auditor finds them.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Every weekday at 9 a.m., 200 analysts open Snowflake dashboards and queries queue for minutes, while overnight ETL runs fine. Scale up or scale out — which problem is this?",
+   "a": "Queueing under many concurrent queries is a concurrency problem: scale **out** with multi-cluster warehouses so extra clusters absorb the peak, then scale back. Scaling **up** (bigger warehouse) helps one heavy query that spills; it does not add concurrency slots the same way.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Why separate ETL and BI onto different Snowflake warehouses, and what does workload isolation buy you?",
+   "a": "Workload isolation: ETL cannot starve dashboards of concurrency or cache, BI peaks cannot delay pipelines, and cost attributes cleanly per workload. One giant warehouse for everything is a classic pitfall.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How does Snowflake result caching help a 9 a.m. dashboard peak, and what defeats the cache?",
+   "a": "The 24-hour result cache returns identical deterministic queries with zero compute if data is unchanged; the warehouse SSD data cache speeds repeated scans. Non-deterministic functions like `CURRENT_TIMESTAMP()` in dashboard queries defeat result caching — push such logic to the BI layer or accept the compute cost knowingly.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Snowflake multi-cluster STANDARD vs ECONOMY scaling policy — how do you choose?",
+   "a": "STANDARD adds clusters aggressively to minimise queueing; ECONOMY waits longer before adding clusters to save credits, accepting some queueing. Choose per workload: executive dashboards STANDARD, ad-hoc exploration ECONOMY, and measure queue time vs credits either way.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "After fixing Snowflake 9 a.m. query queueing, what evidence shows the fix worked?",
+   "a": "Queue time and elapsed time percentiles from `QUERY_HISTORY` for the 9 a.m. window, cluster count over time, and credits for the peak. Success is queueing near zero at a credit cost Finance accepts — not just \"it feels faster\".",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "A company is moving from an on-premise warehouse to Snowflake with no big-bang cutover. How do you sequence the migration?",
+   "a": "Inventory objects and workloads, land raw data first, rebuild transforms incrementally domain by domain, dual-run with reconciliation, then cut over per domain. Big-bang migrations fail on unknown dependencies; strangler-style migration keeps a working system at every step.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you validate data migrated from an on-premise warehouse to Snowflake before trusting it?",
+   "a": "Row counts, checksums/aggregate totals per table and day, and sampled row-level diffs between source and target. Reconciliation is a gate for cutover, not a report you read afterwards.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Where do Apache Iceberg tables fit in a Snowflake platform that Spark must also read for ML?",
+   "a": "For data both Snowflake and Spark must read: Iceberg tables store Parquet plus Iceberg metadata in your cloud storage, readable via an Iceberg REST catalog. Pick one writer of record per table to avoid catalog conflicts, and accept that some native-table optimisations differ. Native tables remain simpler when only Snowflake touches the data.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you cut over a critical table to Snowflake safely during a warehouse migration?",
+   "a": "Build and validate the new table beside the old, then `ALTER TABLE ... SWAP WITH` for an atomic switch, keeping the old table for instant rollback. Zero-copy clones make rehearsal cheap: practise the whole cutover on a clone first.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "What usually surprises teams after migrating a warehouse to Snowflake?",
+   "a": "Cost shape changes (per-second compute rewards workload isolation and auto-suspend discipline), clustering replaces manual indexing habits, and governance (tags, masking, row policies) should be designed in from the start rather than retrofitted. Also: result-cache and pruning behaviour make some \"slow\" legacy queries fast and expose others.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Support wants ticket summarisation, sentiment and routing classification, and a chat assistant over product docs plus ticket metrics, all inside Snowflake. Which Cortex capability fits each requirement?",
+   "a": "AI functions (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_SUMMARIZE_AGG`, `AI_EXTRACT`) for in-SQL summarisation and classification; Cortex Search for retrieval over unstructured docs; Cortex Analyst for natural-language questions over structured metrics via a semantic view; Cortex Agents to orchestrate Search and Analyst as tools in one assistant.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you stop a Snowflake Cortex AI backfill over support tickets from burning the monthly budget?",
+   "a": "AI functions bill per token in credits, separate from warehouse compute. Estimate with `AI_COUNT_TOKENS` on a sample, filter rows before the LLM sees them, prefer task-specific functions or smaller models where accuracy allows, and attribute spend via the Cortex usage views in `ACCOUNT_USAGE` by function, model, and query.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "What keeps a Snowflake Cortex support-ticket assistant inside the data governance boundary?",
+   "a": "Cortex runs within Snowflake under existing RBAC, masking, and tags, so a role that cannot see PII columns cannot get them through an AI function either. Still check cross-region inference settings if data residency matters, and restrict which roles/models are allowed.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "How do you evaluate a Snowflake Cortex ticket assistant's quality before launch?",
+   "a": "Build a labelled sample of tickets, measure classification accuracy and summary faithfulness against human judgements, and test the assistant on real questions with known answers (including \"should refuse / don't know\" cases). Ship behind a pilot group with feedback capture; GenAI without an eval set is a demo, not a product.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Cortex Analyst vs Cortex Search — when does a support assistant need both?",
+   "a": "Analyst answers structured questions (\"how many billing tickets last week?\") by generating governed SQL from a semantic view. Search answers unstructured ones (\"what does the runbook say about refunds?\") via hybrid retrieval. Real support questions mix both, which is why an agent orchestrating the two tools beats either alone.",
+   "topic": "Snowflake Scenarios",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Snowflake_Scenarios"
+  },
+  {
+   "q": "Walk me through what happens when a user asks a Cortex Agent a multi-part question.",
+   "a": "The orchestrator LLM runs a loop. **Plan:** it parses intent, disambiguates, and splits the question into subtasks (say, one structured metric + one document lookup), choosing a tool per subtask. **Use tools:** it calls Cortex Analyst (which generates SQL over the semantic view) for the metric and Cortex Search for the document part, maybe the code sandbox to combine them. **Reflect and respond:** it evaluates the results, decides whether it needs another tool call or a clarifying question, and only then composes the final answer with citations. The loop repeats until it can answer or gives up.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Cortex Agent vs. building your own agent with LangGraph on top of Snowflake — when each?",
+   "a": "Use **Cortex Agents** when the data lives in Snowflake and governance matters: you inherit RBAC/masking/audit, avoid egress, and don't operate an orchestration runtime or sandbox. Reach for a **custom framework** when you need orchestration logic Cortex doesn't express, heavy non-SQL glue, or a multi-cloud/multi-source topology where Snowflake is just one participant — and even then you can expose Cortex Analyst/Search as tools (including over MCP) rather than reimplementing them.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How does an agent combine structured and unstructured data in one answer?",
+   "a": "Through two tools: **Cortex Analyst** turns natural language into governed SQL over a **semantic view** (structured), and **Cortex Search** does hybrid retrieval over a text corpus (unstructured). The orchestrator calls both, then reflects over the combined results — e.g. \"revenue for accounts whose contracts mention an early-termination clause\" needs Search to find the clause and Analyst to sum the revenue.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "A user says the agent 'can't see' data a colleague can. Why?",
+   "a": "Almost certainly **role-based access**: tools run under the caller's privileges and each tool's execution context, and Snowflake supports continuing a run with only the tools a role can access (inaccessible-tool handling). The colleague's role can use a tool or see rows (via row-access/masking policies) that this user's role cannot. Diagnose by comparing granted roles and policies, not by \"fixing the agent.\"",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How do you stop an agent from taking a destructive action?",
+   "a": "Don't give it unilateral write power. Keep mutating **custom tools** least-privileged, require human approval (human-in-the-loop) for irreversible actions, and separate read tools from write tools. Combine with audit logging so every tool call is traceable. This is *excessive agency* containment from the AI-security threat model.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Where does prompt injection enter a Cortex Agent, and how do you contain it?",
+   "a": "Through any tool that returns attacker-influenceable text — **Cortex Search** over documents, **web search**, or **MCP** tool responses. Contain it by treating all retrieved content as untrusted **data** (never instructions), gating write-capable tools, validating outputs before serving, and reviewing tool/skill definitions (tool poisoning) before enabling them.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "What's the difference between `COMPLETE` and `AI_COMPLETE`?",
+   "a": "Same governed, in-perimeter LLM execution; `AI_COMPLETE` is the newer, consolidated `AI_*` surface with a cleaner signature, multimodal input (images/docs/audio via FILE objects), and structured outputs. The legacy `SNOWFLAKE.CORTEX.COMPLETE` still works. I'd write new code against `AI_COMPLETE` and treat the old name as a supported alias — confirming current availability per region.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How do you get reliable JSON out of a Cortex completion instead of parsing prose?",
+   "a": "Use **structured outputs**: pass a JSON schema (or a SQL `TYPE` literal) so the model must conform, and set `temperature` to 0 and a sufficient `max_tokens` so it isn't truncated. That removes brittle regex parsing and integrates with systems needing deterministic shapes — the Cortex equivalent of a `response_format: json` contract.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "You need retrieval but don't want Cortex Search — how, in Snowflake?",
+   "a": "Chunk the text (e.g. `SPLIT_TEXT_RECURSIVE_CHARACTER` with overlap), embed each chunk with `AI_EMBED` into a `VECTOR(FLOAT, n)` column matching the model's dimensions, and query with `VECTOR_COSINE_SIMILARITY` ordered descending. I'd only DIY this when I need control over the index/scoring; otherwise Cortex Search gives managed hybrid retrieval and freshness for free.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "An app team wants to embed a Cortex Agent in their product. What's the integration?",
+   "a": "`POST /api/v2/cortex/agent:run` with auth (key-pair JWT / OAuth), a body of messages + tools, consuming the **SSE stream** of plan/tool/response events. Pass a **thread id** so Snowflake maintains conversation state. For long jobs set `background: true` and reconnect via the stream endpoint. For a SQL-only path there's `AGENT_RUN`, but it returns a single JSON value and can't stream, so it's for scripts, not interactive apps.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "A batch `AI_COMPLETE` job is returning cut-off JSON. Why, and fix?",
+   "a": "`max_tokens` is too low, so the output is **truncated** mid-JSON and won't parse. Raise `max_tokens`, tighten the prompt/schema so the response is smaller, and use structured outputs so the shape is bounded. Also wrap in `TRY_COMPLETE` so a single bad row returns `NULL` instead of failing the whole statement.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Why not just do naive text-to-SQL against the raw schema?",
+   "a": "Because the model has to guess table names, joins, and business definitions, so it's confidently wrong on anything nontrivial. A **semantic view** encodes metrics, relationships, synonyms, and verified queries, so Analyst generates correct, governed SQL. The semantic model is where you invest; it's the difference between a demo and production.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How is Cortex Search different from rolling your own RAG with a vector DB?",
+   "a": "It's a **managed, governed, hybrid** retrieval service: Snowflake handles embedding, indexing, freshness (target lag), and combines vector + keyword retrieval — inside the perimeter, respecting access controls, with attribute filtering. You skip standing up, securing, and syncing a separate vector store. Trade-off: less control over the index internals than a DIY stack.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "When would you choose AISQL batch enrichment over a Cortex Agent?",
+   "a": "When the work is **set-based and predictable** — enrich or classify many rows on a schedule (Streams + Tasks), then query with plain SQL. Agents are for **interactive, multi-step, unpredictable** questions. Batch is cheaper and more testable when you know the query shape; agents shine when you don't.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How do you improve a Cortex Analyst that keeps getting one metric wrong?",
+   "a": "Fix the **semantic model**, not the prompt: define the metric explicitly (formula, filters), add the correct **relationships/join keys**, add **synonyms** for how users phrase it, and add a **verified query** for the exact question. Then confirm by inspecting the SQL Analyst returns.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "A query fails because a user typed 'Acme' but the data says 'Acme Supplies Inc.' — fix?",
+   "a": "Use the **Search↔Analyst literal-search integration**: a Cortex Search service over that column resolves the fuzzy user term to the exact stored literal, which Analyst then uses in its `WHERE` clause. It turns brittle exact-match filters into robust ones.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "The monthly Cortex bill tripled overnight. What happened and what do you do?",
+   "a": "**Diagnose:** check `CORTEX_AI_FUNCTIONS_USAGE_HISTORY` (token credits by user, model, and query) and warehouse metering — look for a new job calling an LLM function over a large column, a lowered Search target lag causing constant re-indexing, or an agent stuck looping. **Mitigate:** pause the offending task, cancel running queries, switch the call to a smaller model. **Prevent:** alerts on the Cortex usage views, per-user AI limits, resource monitors on the warehouses, pre-inference SQL filters, model routing, and a cost-per-question dashboard so drift is visible before invoice time.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Cortex Analyst started returning wrong numbers after a schema change. Fix?",
+   "a": "**Diagnose:** inspect the SQL Analyst generated — a renamed column, changed join key, or altered metric definition likely broke the semantic view. **Mitigate:** update the semantic view (relationships, metric formulas, synonyms) to match the new schema; add a verified query for the failing question. **Prevent:** treat the semantic view as governed code — version it, run the eval set in CI on schema changes, and alert when generated SQL references dropped objects.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "An agent leaked data one user shouldn't see. How is that possible and how do you contain it?",
+   "a": "**Diagnose:** almost always a **governance gap**, not a model bug — a role with too-broad grants, a missing row-access/masking policy on a column the tool reached, or a custom tool running with elevated privileges. **Mitigate:** revoke the over-broad grant, apply the missing policy, review custom-tool execution context. **Prevent:** least-privilege roles, tag-based masking so PII is protected by classification, and audit review via Access History. Verify tools run under the caller's context, not a service role that sees everything.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Retrieval quality dropped — the agent cites stale/irrelevant docs. Diagnose.",
+   "a": "**Diagnose:** check the Search service freshness (target lag vs. how fast the corpus changes), whether ingestion is failing, and whether attribute filters are too broad/narrow. **Mitigate:** tighten target lag, fix ingestion, add/adjust attribute filters, curate the corpus. **Prevent:** monitor groundedness in the eval set, alert on ingestion failures, and validate source trust to prevent knowledge-base poisoning.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "A retrieved document contained hidden instructions and the agent followed them. Root cause?",
+   "a": "**Indirect prompt injection.** The agent treated retrieved *content* as *instructions*. **Mitigate immediately:** gate/disable any write-capable tools the injection could trigger, quarantine the source. **Prevent:** enforce \"retrieved content is data, not instructions,\" keep write tools least-privileged and human-approved, validate outputs, and vet the ingestion pipeline. This is the flagship AI-security failure mode — see [AI Security](../AI-Security/index.md).",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "In two sentences, what is Snowflake Cortex and why does it matter?",
+   "a": "Cortex runs LLM inference, semantic search, and agentic workflows on governed data inside Snowflake's perimeter. It matters because you inherit RBAC, masking, and audit and avoid data egress — the security/compliance boundary already exists around the data.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Name the Cortex layers and when you use each.",
+   "a": "AISQL/LLM functions for set-based enrichment; Cortex Search for unstructured retrieval (native RAG); Cortex Analyst for text-to-SQL over a semantic view; Cortex Agents to orchestrate tools for multi-step, cross-domain questions.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Design text-to-SQL over our sales data that non-analysts can trust. Walk me through it.",
+   "a": "Cortex Analyst over a curated **semantic view**: define logical tables, metrics (with formulas), relationships/join keys, synonyms, and verified queries. Return the generated SQL for transparency. Iterate from real failing questions by adding verified queries. Emphasize the semantic model is the product; the LLM is the easy part.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How would you add document Q&A without standing up a vector database?",
+   "a": "Create a **Cortex Search service** over the text column — it handles embedding, hybrid (vector + keyword) retrieval, and freshness via target lag, inside the perimeter with attribute filtering. No separate store to secure or sync. Trade-off: less low-level index control than DIY.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "A single question needs both the tickets and the revenue table. How?",
+   "a": "A Cortex **Agent** with Search and Analyst as tools. It plans the split, calls Search to find relevant accounts and Analyst to compute the metric, reflects over both, and answers with citations. Threads keep state so follow-ups work.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "How do you keep this within a monthly credit budget?",
+   "a": "Token volume × model tier is the driver. Filter with cheap SQL before inference, route easy questions to small models, batch enrichment with Streams/Tasks, tune Search target lag to real needs, put resource monitors on the warehouses, and alert on `CORTEX_AI_FUNCTIONS_USAGE_HISTORY` with per-user limits, because resource monitors don't cap AI token credits.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Users report the assistant gives a colleague more data than them. Debug it.",
+   "a": "Governance, not the model: tools run under the caller's role; compare granted roles, row-access policies, and masking. Inaccessible-tool handling means a run continues with only the tools a role can use. Fix grants/policies, verify tools don't run under an elevated service role.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "Where can this system be attacked, and what's your top control?",
+   "a": "The unstructured path (Search/web/MCP) carries indirect prompt injection. Top control: treat all retrieved content as **data, not instructions**, and keep write-capable tools least-privileged and human-gated. Add output validation and ingestion vetting.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "The demo works; what would you fix before production?",
+   "a": "Add an **eval set** in CI (guarding the semantic view and model choice), Cortex usage alerts + cost-per-question dashboard, masking/row-access on every sensitive column, audit review, output validation before serving, and monitoring of tool latency/failure. Then a rollback plan for model/semantic changes.",
+   "topic": "Snowflake Cortex",
+   "tracks": [
+    "data",
+    "ai"
+   ],
+   "themes": [],
+   "source": "Snowflake_Cortex_Interview_QA"
+  },
+  {
+   "q": "On Azure, how do you give a workload access to storage and a database without storing secrets?",
+   "a": "Use a managed identity. Azure issues the workload (a Function, App Service, AKS pod via workload identity federation, or a Data Factory pipeline) an Entra ID identity, and you grant that identity least-privilege RBAC roles on the target resources — for example Storage Blob Data Contributor on one container, not the whole account. The platform rotates the credential for you, so there is no secret in code, config, or a vault to leak or expire. Keep Key Vault for the secrets you truly cannot avoid, and audit role assignments, because over-broad RBAC is the Azure version of an over-privileged IAM policy.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "On GCP, what is the difference between a service account, IAM roles, and VPC Service Controls?",
+   "a": "A service account is the identity a workload runs as; IAM roles are the permission bundles you bind to that identity on a project or resource, and they decide what it may do. VPC Service Controls are a different layer: they draw a perimeter around managed services such as BigQuery and Cloud Storage so data cannot be copied to a project outside the perimeter, even by a caller who holds valid credentials. Strong GCP answers name all three: short-lived service-account credentials (never downloaded keys), predefined roles scoped as narrowly as possible, and a service perimeter when exfiltration is the threat you are designing against.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "A private Azure workload must reach a PaaS database with no public exposure. What do you build?",
+   "a": "Put the workload in a virtual network, give the database a private endpoint so it gets a private IP inside that VNet, and disable its public network access. Private DNS zones make the service hostname resolve to the private address, and network security groups plus Azure Firewall control what else the subnet can reach. The interview trap is stopping at firewall rules with allow-listed IPs: that still leaves a public endpoint. Private endpoint plus public access disabled is the answer that removes the internet path entirely, and you prove it by resolving the hostname from inside and outside the VNet.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "BigQuery or a lakehouse on GCS — how do you choose for a new analytics platform on GCP?",
+   "a": "BigQuery is the default when analysts and SQL are the centre of gravity: serverless compute, storage and compute priced separately, partitioning and clustering for pruning, and no cluster to tune. A lakehouse on Cloud Storage with an open table format earns its place when Spark, ML training, or multi-engine access to the same files matters more than SQL convenience, or when data must stay in open files for portability. The honest trade-off is operational: BigQuery trades file-level control for near-zero platform work, while the lakehouse trades your team's time for openness. Many teams land raw data in GCS and serve curated tables from BigQuery, including external or BigLake tables over the same files.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "On Azure, when do you pick Microsoft Fabric, Databricks, or Synapse-style dedicated SQL pools?",
+   "a": "Fabric fits Microsoft-centric estates that want one SaaS surface — OneLake storage, Power BI, pipelines, and SQL endpoints — with capacity-based pricing and little platform engineering. Azure Databricks fits teams whose centre of gravity is Spark, ML, and code-first engineering, with Unity Catalog for governance across workspaces. Dedicated SQL pools are the legacy warehouse pattern: predictable for large, steady T-SQL workloads, but you size and pause compute yourself. Choose by the team's skills and the BI tool already in place, then check the exit cost: open Delta/Parquet storage keeps options open whichever compute you start with.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "How do you control BigQuery cost when a single analyst query can scan terabytes?",
+   "a": "Attack scan volume first: partition tables by date, cluster on common filter columns, and require partition filters so a missing WHERE clause fails instead of scanning everything. Then set guardrails — project and user quotas, maximum bytes billed per query, and reservations or editions capacity for predictable workloads instead of pure on-demand. Attribute spend with labels and the INFORMATION_SCHEMA job views so teams see their own top queries, and use materialized views or scheduled summary tables for dashboards that rescan the same data. The metric to report is cost per dashboard or per query class, before and after.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "Where do you run a production RAG assistant on Azure, and how do you keep data in-boundary?",
+   "a": "A typical shape: Azure OpenAI for embeddings and chat models inside your subscription and region, Azure AI Search (or a vector store you operate) for retrieval with security trimming, Blob Storage or OneLake for source documents, and the app on Container Apps or AKS behind your identity provider. In-boundary means private endpoints for the model and search services, managed identities instead of API keys, customer-managed keys where required, and content filtering plus logging on prompts and completions. State what leaves the boundary — ideally nothing — and how document-level permissions are enforced at retrieval time, not in the prompt.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "On GCP, Vertex AI managed services or self-hosted models on GKE — how do you decide?",
+   "a": "Start managed: Vertex AI gives hosted foundation models, embeddings, vector search, and evaluation tooling with IAM and VPC controls, so a small team ships without operating GPUs. Self-host on GKE when you need a specific open model, fine-tuned weights, strict data residency the managed endpoint cannot meet, or unit economics that only work at sustained high utilisation — and then you own autoscaling, GPU capacity, and upgrades. Compare total cost per successful request at your real traffic shape, not peak benchmarks, and keep the interface behind your own gateway so the choice stays reversible.",
+   "topic": "Azure & GCP",
+   "tracks": [
+    "data",
+    "ai",
+    "platform"
+   ],
+   "themes": [],
+   "source": "Azure_GCP_Interview_QA"
+  },
+  {
+   "q": "How do you design an A/B test end to end, and what do you write down before it starts?",
+   "a": "Start from the decision: the hypothesis, the primary metric that decides ship or no-ship, and the minimum effect worth detecting. Choose the unit of randomisation (usually the user, sometimes the account or session) so treatment cannot leak between arms, then size the test from baseline variance, power, and significance level to get a runtime you commit to in advance. Pre-register guardrail metrics — latency, errors, revenue, complaints — and the analysis plan, including segments you will and will not look at. Writing it down first is what stops the team from metric-shopping after the data arrives.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "What is statistical power, and why do underpowered tests mislead even when they reach significance?",
+   "a": "Power is the probability a test detects an effect of a given size if it is real; it rises with sample size and effect size and falls with variance. An underpowered test that happens to cross significance usually does so by luck, so the measured effect is inflated — the winner's curse — and the next test or the launch shows a much smaller gain. It also produces false negatives that kill good ideas. The fix is boring and correct: power the test for the smallest effect you would act on, reduce variance with pre-period covariates (CUPED) or better metrics, and report confidence intervals, not just p-values.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "Your A/B test is significant on day two. Why is stopping early a problem, and what do you do instead?",
+   "a": "Checking repeatedly and stopping at the first significant peek inflates the false-positive rate far above the nominal level, because random noise crosses thresholds early and often. Decide the runtime or sample size in advance and analyse once, or use sequential methods (alpha-spending or always-valid p-values) designed for continuous monitoring. If the business needs an early read, report it as directional with wide intervals, check guardrails and sample-ratio mismatch, and keep the test running to the planned end before making the ship decision.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "What is a sample ratio mismatch, and what does it tell you about your experiment?",
+   "a": "A sample ratio mismatch is when the observed split between arms differs from the designed split more than chance allows — say 48/52 when you randomised 50/50 with a million users. It is a data-quality alarm, not a result: something in assignment, logging, filtering, or bot removal is treating the arms differently, so every metric comparison is suspect. Stop, find the cause (a redirect that drops users, an eligibility filter applied after assignment, a logging bug on one variant), fix it, and restart. Never explain away an SRM and ship on the numbers anyway.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "The treatment wins on clicks but loses on revenue per user. How do you decide?",
+   "a": "Go back to the pre-registered primary metric: if revenue per user was the decision metric, clicks are diagnostic, not decisive. Decompose the revenue drop — fewer buyers, smaller baskets, more refunds — and check whether the click gain is low-quality traffic the change attracted. Segment by new versus returning users only if that split was planned, and look at guardrails and longer-term retention before concluding. If the trade-off is real, the decision is a product call with numbers attached: state the size and uncertainty of both effects and what you would test next to keep the clicks without the revenue loss.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "Explain Simpson's paradox with an experiment example, and how you guard against it.",
+   "a": "Simpson's paradox is when a trend holds in every subgroup but reverses in the aggregate, usually because the mix differs between arms. Example: a new checkout wins conversion on both mobile and desktop, but loses overall because the treatment arm happened to get proportionally more mobile traffic, which converts lower. Guard by randomising at the right unit, checking arm balance on key covariates, and pre-specifying the segments that matter. When aggregate and segment results disagree, trust the within-segment comparison and find what shifted the mix.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "When you cannot randomise, how do you estimate the effect of a launch honestly?",
+   "a": "Use the strongest quasi-experiment the setting allows and state its assumptions. Difference-in-differences compares the change in a treated group with the change in a similar untreated group, assuming parallel trends — show the pre-period trends to defend it. Interrupted time series fits when everyone launches at once and you model seasonality from history. Synthetic controls and matching help when one region or customer launches. Whatever you choose, report sensitivity: how big an unmeasured confounder would have to be to erase the effect, and avoid causal language the design cannot support.",
+   "topic": "Statistics & Experimentation",
+   "tracks": [
+    "data",
+    "ai",
+    "pm"
+   ],
+   "themes": [],
+   "source": "Statistics_Experimentation_Interview_QA"
+  },
+  {
+   "q": "How do you structure an ML system design answer in the first five minutes?",
+   "a": "Clarify the product goal and the metric that matters, then translate it into a prediction problem: what is predicted, for whom, at what moment, and what action follows. Pin down scale and latency (requests per second, freshness, online or batch), the data you can actually get and its labels, and the constraints — privacy, fairness, cost, existing platform. Only then sketch the pipeline: data, features, training, serving, feedback. Interviewers score the framing heavily because a precise problem statement makes every later trade-off defensible, while jumping to a model architecture usually designs the wrong system well.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "Design a recommendation system for a content feed. Where do candidate generation and ranking split?",
+   "a": "Split retrieval from ranking. Candidate generation narrows millions of items to hundreds using cheap signals — followed accounts, popularity, embedding nearest-neighbours, topic affinity — optimised for recall. Ranking scores those hundreds with a heavier model using user, item, and context features, optimised for the objective you chose, such as meaningful engagement rather than raw clicks. Add business rules and diversity re-ranking after scoring, log every impression with position so you can correct position bias in training, and close the loop with online experiments, because offline metrics only proxy the feed people experience.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "How do you choose training labels when the true outcome is delayed or only partly observed?",
+   "a": "Name the gap between the label you want and the label you have. Delayed outcomes (a loan defaulting, a churn next quarter) force a trade-off: train on matured cohorts and accept staleness, or use a proxy label that arrives sooner and validate its correlation with the real outcome. Partly observed outcomes — you only see clicks on items you showed — need position-bias correction and some exploration traffic so the model does not just reinforce its own past choices. Document label definition, maturity window, and known biases in the model card; most production ML failures are label failures wearing a modelling costume.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "Batch scoring, online inference, or streaming features — how do you choose for a fraud model?",
+   "a": "Let latency and feature freshness decide. Fraud decisions happen during a transaction, so scoring is online with a strict latency budget; features split into precomputed batch aggregates (account history), streaming features (transactions in the last ten minutes), and request-time features (amount, device). Train-serving skew is the enemy, so compute features once in a feature store that serves both training and inference with point-in-time correctness. Design the fallback too: if the model or a feature times out, the system needs a rules-based decision, not an error, and every decision is logged for later labels and disputes.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "How do you monitor an ML system in production, and what alerts actually matter?",
+   "a": "Monitor four layers. Inputs: feature distributions, missing rates, and schema changes, because silent upstream breakage is the top cause of model decay. Outputs: prediction distribution and score calibration against delayed labels. System: latency, error rate, and cost per prediction. Business: the metric the model exists to move, sliced by segment so a healthy average cannot hide a broken cohort. Alert on changes that need a human — drift beyond a threshold, calibration breaking, a segment collapsing — and route the rest to dashboards, because alert fatigue means the real incident gets ignored.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "Your model performs well offline but degrades after launch. Walk through the causes you check.",
+   "a": "First suspect the data, not the model: training-serving skew from features computed differently online, label leakage that inflated offline scores, or a train/test split that ignored time so the model memorised the future. Then check feedback loops — the model's own decisions shaping the data it now sees — and distribution shift in users, seasonality, or an upstream product change. Compare live feature and prediction distributions with training, replay logged requests through the training pipeline, and segment errors by cohort. Fix the pipeline and evaluation before reaching for a bigger model.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "When is a simple model or even rules better than a complex ML system?",
+   "a": "When data is scarce, labels are noisy, latency or audit requirements are strict, or the cost of a wrong automated decision is high. A logistic regression or gradient-boosted tree with clean features beats a deep model trained on leaky data, and rules win where policy is explicit — sanctions screening, eligibility cut-offs, safety blocks. Start with the simplest baseline that could work, measure it in production, and add complexity only when the measured gain pays for the operational cost: more failure modes, harder debugging, and slower iteration. Interviewers reward this ordering because it mirrors how reliable systems actually get built.",
+   "topic": "ML System Design",
+   "tracks": [
+    "ai",
+    "platform",
+    "architect"
+   ],
+   "themes": [],
+   "source": "ML_System_Design_Interview_QA"
+  },
+  {
+   "q": "What does declaring the grain of a fact table mean, and what breaks when you skip it?",
+   "a": "The grain is the exact meaning of one row: one row per order line, per account per day, per click event. Declaring it before building forces you to decide which measures are additive at that level and which dimensions can join without multiplying rows. Skip it and you get the classic warehouse bugs: joins that fan out and double-count revenue, measures summed at the wrong level, and two teams reporting different totals from the same table. The test is simple — anyone should be able to finish the sentence one row per … and predict what a SUM over the table means.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "How do you model a many-to-many relationship, such as students and courses, for analytics?",
+   "a": "With a bridge (junction) table between the two dimensions, or by making the relationship itself the fact. If the event matters — an enrolment, a claim with multiple diagnoses — model one fact row per pairing with its own measures and dates, joining to both dimensions. If it is purely an attribute grouping, a bridge table with a weighting factor lets measures allocate across members without double-counting, and the weights must sum to one per fact row. The trap is joining dimensions directly to each other in queries, which fans out silently; the model should make the correct join the easy join.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "Conformed dimensions — what are they and why do they matter more as the warehouse grows?",
+   "a": "A conformed dimension is one shared, identically defined dimension table — the same customer, product, and date dimensions, with the same keys and attributes — used by every fact table that needs it. It is what lets you compare sales and support tickets by the same customer segment and get numbers that reconcile. Without conformance each team builds its own customer table, definitions drift, and cross-domain questions become reconciliation projects. The cost is governance: someone owns the shared dimension, changes are versioned, and local needs extend rather than fork it.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "How do you model slowly changing dimensions beyond Type 2 — when are Types 1, 3, or 6 right?",
+   "a": "Type 1 overwrites history and fits corrections or attributes nobody analyses historically, such as a fixed typo. Type 2 keeps full history with effective dates and is the default for attributes that change meaningfully, like a customer's segment or a product's category. Type 3 keeps only current and previous value, enough for before/after comparisons but lossy. Type 6 combines them: Type 2 rows plus a current-value column updated on every row, so analysts can report both as-was and as-is without a self-join. Choose per attribute, not per table, and say which reporting question each choice answers.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "Accumulating snapshot versus periodic snapshot versus transaction fact — when does each fit?",
+   "a": "A transaction fact records each event once — an order placed, a payment taken — and suits volume and revenue questions. A periodic snapshot records state at regular intervals — account balance per day, inventory per week — and suits trend and point-in-time questions where summing across time is meaningless. An accumulating snapshot follows one process through its milestones — order placed, paid, shipped, delivered — updating one row per process, which makes cycle-time and funnel analysis trivial. Pick by the question shape, and expect mature warehouses to use all three over the same underlying events.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "How do you model event data from a product (clicks, page views) so analysts can actually use it?",
+   "a": "Land raw events immutably with event name, timestamp, user and session keys, and a properties payload, then model curated event tables per event type with typed columns for the properties that matter. Keep an identity model that stitches anonymous and logged-in IDs, and a session definition everyone shares. The modelling work is mostly governance: a tracking plan with owned event definitions, schema checks at ingestion so a renamed property fails loudly, and deprecation paths when events change. Analysts abandon event data when definitions drift silently, not when tables are merely wide.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "A source system reuses IDs and deletes rows. How does your model stay correct?",
+   "a": "Never trust the source key alone: build surrogate keys in the warehouse from the natural key plus source system, and keep the natural key as an attribute. Land data append-only with load timestamps so deletes and updates arrive as new versions you can replay, and use change-data-capture or soft-delete flags rather than physical deletes in curated tables. Reused IDs then become distinct surrogate rows separated by effective dates, and any historical report can be reproduced as of a past load. Add reconciliation counts against the source so silent row loss is caught by a test, not by Finance.",
+   "topic": "Data Modeling",
+   "tracks": [
+    "data"
+   ],
+   "themes": [],
+   "source": "Data_Modeling_Interview_QA"
+  },
+  {
+   "q": "How do you analyse time and space complexity, and what do interviewers actually listen for?",
+   "a": "State how runtime and memory grow with input size, in Big-O terms, for your solution and the obvious alternative. They listen for whether you spot the dominant term (the nested loop, the sort), whether extra memory buys speed (a hash set turning O(n²) scans into O(n) lookups), and whether you know the input constraints well enough to say a solution is fast enough. Mention average versus worst case where it matters — hash tables, quicksort — and never claim O(1) for something that scans. A correct complexity argument with slightly imperfect code usually beats silent, perfect code.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
+  },
+  {
+   "q": "When is a hash map the right tool, and what are its failure modes?",
+   "a": "Reach for a hash map when you need fast lookup, counting, grouping, or deduplication by key: frequency counts, two-sum, first non-repeating character, caching results. Average lookup is O(1), but the failure modes are real: worst-case collisions degrade toward O(n) per operation, keys must be hashable and effectively immutable, iteration order is not a contract you should rely on across languages, and the map costs memory proportional to the data. In data work the same idea appears as a hash join — build a hash table on the smaller side, probe with the larger — which is why the concept matters beyond coding rounds.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
+  },
+  {
+   "q": "Array versus linked list versus balanced tree — how do you choose?",
+   "a": "Arrays win on cache locality and random access by index, and lose when you insert or delete in the middle often. Linked lists make insertion and deletion at a known node cheap but access is a linear walk and each node costs pointer memory, so they rarely beat arrays in practice. A balanced binary search tree keeps data sorted with O(log n) search, insert, and delete, which is what you want for ordered data with frequent updates — range queries, leaderboards, scheduling. Choose by the operation mix, and say so: the data structure follows the access pattern, not fashion.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
+  },
+  {
+   "q": "How do you choose between sorting approaches, and when do you avoid sorting altogether?",
+   "a": "Comparison sorts bottom out at O(n log n); use the language's built-in sort (Timsort in Python, introsort variants elsewhere) unless the question is about implementing one. Choose quicksort-style partitioning when you need in-place speed, merge sort when stability or linked data matters, and counting or radix sort when keys are bounded integers. Avoid a full sort when you only need the top k — a heap does that in O(n log k) — or when a hash map answers the question in one pass. In interviews, naming the constraint that makes sorting unnecessary is often the insight being tested.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
+  },
+  {
+   "q": "Binary search beyond sorted arrays — what is the general pattern?",
+   "a": "Binary search works on any monotonic predicate: a function that is false, false, false, then true, true, true over an ordered space. That turns optimisation questions into decision questions — can we ship within D days with this capacity, what is the smallest rate that finishes in time — and you binary-search the answer, checking feasibility in O(n) each step. The craft is in the boundaries: define the invariant, use a mid that cannot overflow, and decide whether you want the first true or last false. Most binary-search bugs are off-by-one boundary bugs, so state the invariant out loud before coding.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
+  },
+  {
+   "q": "BFS versus DFS — how do you pick for graph and tree problems?",
+   "a": "Breadth-first search explores level by level with a queue and finds shortest paths in unweighted graphs, which suits nearest-exit, word-ladder, and level-order problems. Depth-first search dives down one path with a stack or recursion and suits exhaustive exploration: connected components, cycle detection, topological order, backtracking searches like subsets and permutations. Both are O(V + E); the difference is memory shape and what you learn first. Watch recursion depth on deep graphs — convert to an explicit stack — and always track visited nodes, because cycles turn a traversal into an infinite loop.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
+  },
+  {
+   "q": "How do you recognise a dynamic programming problem and structure the solution?",
+   "a": "DP fits when a problem has overlapping subproblems and optimal substructure: the answer builds from answers to smaller versions of itself, as in knapsack, edit distance, coin change, and longest subsequence. Structure it in four steps — define the state in one sentence, write the recurrence, set base cases, then decide evaluation order or memoise the recursion. Start top-down with memoisation to prove correctness, then convert to a table if you need the space or speed. If you cannot state what dp[i] means in plain words, you do not have the solution yet, however much code you write.",
+   "topic": "Data Structures & Algorithms",
+   "tracks": [
+    "ai",
+    "data",
+    "fde",
+    "platform"
+   ],
+   "themes": [],
+   "source": "DSA_Interview_QA"
   }
  ]
 }

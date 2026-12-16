@@ -233,6 +233,74 @@ Can you explain each without notes?
 
 ---
 
+## More scenario questions
+
+??? question "How do you find the median or percentiles in SQL, and why is AVG not enough?"
+    Averages hide skew: one whale customer or a long tail of slow queries
+    drags the mean away from the typical case, so report median and p90/p95
+    alongside it. Most warehouses offer percentile functions —
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x) in standard SQL, or
+    APPROX_PERCENTILE in Snowflake and BigQuery when exactness is not worth
+    the scan. Approximate percentiles are usually right for dashboards;
+    exact ones matter for billing or SLO evidence. State which you used,
+    because silently mixing exact and approximate numbers across reports is
+    how two dashboards disagree.
+
+??? question "A join returns more rows than the left table has. How do you diagnose and fix the fan-out?"
+    Fan-out means the join key is not unique on one side, so each left row
+    matches several right rows and measures multiply. Diagnose by counting
+    rows and distinct keys on both sides before joining, and comparing row
+    counts and measure sums before and after. Fix at the right grain:
+    aggregate or deduplicate the many side to one row per key before the
+    join, join on the full composite key instead of part of it, or accept
+    the many side and stop summing measures from the one side. Add a
+    uniqueness test on the join key so the next fan-out fails a check instead
+    of inflating revenue.
+
+??? question "How do you write a query for users active in each of the last four weeks (retention cohorts)?"
+    Build cohorts first: one row per user with their signup week, then join
+    activity weeks and pivot the offset between activity week and cohort week
+    into columns or rows. Count distinct users per cohort and offset, divide
+    by cohort size, and you have the retention triangle. The traps are
+    defining active consistently, using the same timezone and week start
+    everywhere, and not letting users who signed up mid-week distort week
+    zero. Keep the cohort definition in one shared model so every retention
+    chart in the company is the same chart.
+
+??? question "What is the difference between COUNT(*), COUNT(col), and COUNT(DISTINCT col), and when does each mislead?"
+    COUNT(*) counts rows. COUNT(col) counts rows where col is not NULL, which
+    silently drops rows after a LEFT JOIN or when the column is sparse.
+    COUNT(DISTINCT col) counts unique non-NULL values and is the expensive
+    one — on huge tables an approximate distinct count (HyperLogLog) is often
+    the right trade. They mislead when a join has fanned out (row counts
+    inflate while distinct counts stay sane), when NULLs carry meaning, or
+    when approximate and exact counts are compared as if equal. Name which
+    count a metric uses; half of all metric arguments are count-definition
+    arguments.
+
+??? question "How do you handle time zones correctly in analytics SQL?"
+    Store timestamps in UTC, convert to the reporting timezone at query or
+    presentation time, and never store naive local times from multiple
+    regions in one column. Daily aggregates are where it bites: a UTC day
+    boundary splits a US business day across two reporting days, so bucket by
+    the business timezone explicitly and document it in the metric definition.
+    Watch daylight-saving transitions, which make some local days 23 or 25
+    hours, and prefer timestamp-with-timezone types so the offset travels
+    with the value. The test: an event near midnight lands in the same
+    reporting day in every dashboard.
+
+??? question "How do you test SQL transformations so a bad deploy cannot silently corrupt a dashboard?"
+    Layer the checks. Schema tests assert keys are unique and not null and
+    relationships hold. Freshness and volume checks catch a pipeline that
+    stopped or half-loaded. Reconciliation tests compare totals against the
+    source or the previous model version within a tolerance, so a logic
+    change that moves revenue by 20 percent fails loudly. Run them in CI on
+    sample or slim data and again after production builds, and make failures
+    block promotion of the table, not just send an email nobody reads. Tools
+    like dbt tests encode this, but the discipline matters more than the tool.
+
+---
+
 ## Rapid-fire
 
 | Q | A |

@@ -25,7 +25,7 @@ design, SQL, trade-offs, and what you would measure next.
 The table is now 2 TB, loaded in arrival order from many regions, and the
 dashboard times out every morning.
 
-??? question "1.1 Where do you look first, and what evidence separates a pruning problem from a warehouse-size problem?"
+??? question "A Snowflake dashboard filtered by event_date was fast at 200 GB and times out at 2 TB. Where do you look first, and what evidence separates a pruning problem from a warehouse-size problem?"
     Start in `QUERY_HISTORY`, then open the Query Profile in Snowsight.
     `partitions_scanned ≈ partitions_total` means pruning is failing — a
     data-layout problem. Spill to local or remote storage on sort/join/
@@ -40,7 +40,7 @@ dashboard times out every morning.
     ORDER BY total_elapsed_time DESC LIMIT 20;
     ```
 
-??? question "1.2 The filter is on event_date but data loads in arrival order. What do you change?"
+??? question "A 2 TB Snowflake table is filtered by event_date but loaded in arrival order, so queries scan almost everything. What do you change?"
     Micro-partitions prune on min/max metadata, and arrival-order loading
     makes every partition span almost every date, so nothing prunes. Add a
     cluster key on the selective filter column (often `event_date`, sometimes
@@ -53,21 +53,21 @@ dashboard times out every morning.
     ALTER TABLE sales CLUSTER BY (event_date);
     ```
 
-??? question "1.3 When would clustering make things worse here?"
+??? question "When would adding a cluster key to a Snowflake table make performance or cost worse instead of better?"
     If the table were small, the key low-cardinality, or writes so frequent
     that reclustering credits exceed read savings. Clustering is a paid
     background service; it earns its keep on large tables with selective
     predicates on the cluster key. Always compare reclustering cost against
     query savings in `ACCOUNT_USAGE`.
 
-??? question "1.4 The profile also shows an exploding join. How do you prove and fix it?"
+??? question "A Snowflake query profile shows a join outputting far more rows than either input. How do you prove the cause and fix it?"
     Compare input vs output rows on the join node: output far above both
     inputs means duplicate keys at the wrong grain. Prove it by counting
     duplicates per key, then deduplicate to the intended grain (for example
     `QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1`)
     before joining, and add a uniqueness test so it cannot regress silently.
 
-??? question "1.5 What do you report back after the fix?"
+??? question "After fixing a slow Snowflake dashboard query, what before-and-after evidence do you report back?"
     Before/after from `QUERY_HISTORY`: elapsed time, partitions scanned vs
     total, spill bytes, and credits per dashboard run. State the ongoing
     cost too — reclustering credits and any warehouse resize — so the team
@@ -80,7 +80,7 @@ dashboard times out every morning.
 **Setup:** Finance reports Snowflake credits doubled this month. No new
 product launch. You own the platform and must explain and stop the bleed.
 
-??? question "2.1 How do you attribute the increase in the first hour?"
+??? question "Snowflake credits doubled this month with no new product launch. How do you attribute the increase in the first hour?"
     Rank credit burn by warehouse and by query over time. The usual suspects:
     a warehouse left running with a high `AUTO_SUSPEND`, multi-cluster
     scaling out under a retry storm, a frequent full-scan report, or a new
@@ -93,7 +93,7 @@ product launch. You own the platform and must explain and stop the bleed.
     GROUP BY 1 ORDER BY 2 DESC;
     ```
 
-??? question "2.2 A BI warehouse burns credits at 3 a.m. with no users. Why, and what is the fix?"
+??? question "A Snowflake BI warehouse burns credits at 3 a.m. with no users. Why is it awake, and what is the fix?"
     Something is waking it — a scheduled extract, a BI tool's metadata
     refresh, or a long `AUTO_SUSPEND` keeping it alive after the last query.
     Check `QUERY_HISTORY` for the wake-up queries, set `AUTO_SUSPEND = 60`,
@@ -104,21 +104,21 @@ product launch. You own the platform and must explain and stop the bleed.
     ALTER WAREHOUSE bi_wh SET AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
     ```
 
-??? question "2.3 How do you cap spend without killing production?"
+??? question "How do you cap Snowflake spend with resource monitors without killing production workloads?"
     Resource monitors with graduated triggers: notify at 75%, suspend
     non-critical warehouses at quota, notify-only for critical ones so you
     never kill prod silently. Pair monitors with workload isolation —
     separate warehouses per team/workload — so one team's runaway query
     cannot consume everyone's budget or concurrency.
 
-??? question "2.4 Storage cost climbs while table sizes look flat. Explain."
+??? question "Snowflake storage cost climbs while table sizes look flat. What is consuming the storage?"
     Time Travel and Fail-safe retain historical micro-partitions; heavy
     update/delete churn multiplies retained versions, and clones hold
     references to shared partitions. Check `TABLE_STORAGE_METRICS` for
     `time_travel_bytes` and `failsafe_bytes`, shorten retention on
     high-churn tables, and use transient tables for staging (no Fail-safe).
 
-??? question "2.5 What permanent guardrails do you leave behind?"
+??? question "After a Snowflake bill doubles once, what permanent cost guardrails do you leave behind?"
     Warehouse-per-workload with resource monitors and alerts, tight
     auto-suspend defaults, query tagging so cost maps to teams, and a weekly
     top-queries-by-credits review. The goal is that the next doubling is
@@ -132,13 +132,13 @@ product launch. You own the platform and must explain and stop the bleed.
 table. Events can repeat, arrive late, or land out of order. Analytics needs
 a current-state orders table refreshed every five minutes.
 
-??? question "3.1 Design the pipeline end to end."
+??? question "Order changes stream from an operational database into Snowflake staging; events repeat, arrive late, and land out of order. Design a current-state orders table refreshed every five minutes."
     Land raw changes append-only in staging (never update in place), capture
     changes with a Stream, and run a scheduled Task that MERGEs into the
     current-state table. Keep an archive/snapshot of prior versions for
     audit. Raw-first means any bug in the merge can be replayed from staging.
 
-??? question "3.2 How do you make the merge idempotent against duplicates and late events?"
+??? question "How do you make a Snowflake CDC merge idempotent against duplicate and late-arriving events?"
     Deduplicate staging to one row per key per batch, keeping the latest
     event timestamp, and only apply a change if it is newer than the stored
     version. Re-running the same batch then changes nothing — the property
@@ -158,20 +158,20 @@ a current-state orders table refreshed every five minutes.
       VALUES (src.order_id, src.status, src.amount, src.event_ts);
     ```
 
-??? question "3.3 Streams + Tasks or a Dynamic Table — which, and why?"
+??? question "For a five-minute current-state orders table fed by CDC in Snowflake, Streams plus Tasks or a Dynamic Table — which, and why?"
     A Dynamic Table is attractive when the current-state logic is a plain
     query: declare the target and `TARGET_LAG`, and Snowflake refreshes
     incrementally. Choose Streams + Tasks when you need imperative control —
     custom delete handling, multi-step DAGs, side effects, or exact
     idempotency rules like the timestamp guard above.
 
-??? question "3.4 An UPDATE in the source appears how in a standard stream, and why does it matter?"
+??? question "How does a source UPDATE appear in a standard Snowflake stream, and why does that matter for your merge logic?"
     As a DELETE + INSERT pair flagged with `metadata$isupdate`. If your merge
     treats the DELETE half as a real deletion, rows flicker or vanish.
     Handle the pair explicitly: apply the INSERT half as the new version and
     ignore the paired DELETE, or dedupe by key and timestamp as in 3.2.
 
-??? question "3.5 How do you prove correctness to Analytics?"
+??? question "How do you prove to Analytics that a Snowflake CDC pipeline's current-state table is correct?"
     Reconciliation counts: staging distinct keys vs current-state rows,
     checksum/amount totals by day vs source extracts, and a late-event
     report showing how many events arrived after their event time. Publish
@@ -186,7 +186,7 @@ a current-state orders table refreshed every five minutes.
 staging table, but row counts are short, some files error, and latency is
 growing.
 
-??? question "4.1 How do you find which files failed and why?"
+??? question "Snowpipe loads partner CSVs from S3 every minute, but row counts are short and some files error. How do you find which files failed and why?"
     Query the pipe's load history and `COPY_HISTORY` / `LOAD_HISTORY` in
     `ACCOUNT_USAGE`, and use `VALIDATE` on the staged files to see row-level
     errors. Separate file-level failures (bad format, wrong delimiter) from
@@ -199,21 +199,21 @@ growing.
     ORDER BY last_load_time DESC;
     ```
 
-??? question "4.2 Files are 40 KB each, thousands per hour. Why is that a problem?"
+??? question "A partner drops thousands of 40 KB files per hour for Snowpipe to load. Why is that a problem, and what do you change?"
     Snowpipe has per-file overhead; many tiny files cost more and load slower
     than fewer, larger files (roughly 100–250 MB compressed is the usual
     guidance for parallel loading). Ask the partner to batch, or land files
     and compact them before loading. File sizing is an ingestion design
     decision, not an afterthought.
 
-??? question "4.3 COPY INTO vs Snowpipe vs Snowpipe Streaming — pick for this case."
+??? question "For minute-by-minute partner CSV files landing in S3, COPY INTO vs Snowpipe vs Snowpipe Streaming — which do you pick and why?"
     `COPY INTO` suits scheduled bulk batches you control. Snowpipe suits
     continuous file arrival with minute-level latency. Snowpipe Streaming
     suits row-level, low-latency ingestion without files. Here, files already
     exist, so Snowpipe is right — fix file size and error handling rather
     than re-platforming.
 
-??? question "4.4 How do you load the good rows without losing the bad ones?"
+??? question "How do you load the good rows from error-prone files into Snowflake without losing the bad ones?"
     Load with an error policy that continues on error into staging, capture
     rejects (for example via `VALIDATE` or an error table pattern), and
     alert on reject rate. Never silently skip: quarantined rows with the
@@ -226,7 +226,7 @@ growing.
     ON_ERROR = 'CONTINUE';
     ```
 
-??? question "4.5 What monitoring do you add so this is caught in minutes?"
+??? question "What monitoring do you add to a Snowpipe ingestion pipeline so failures are caught in minutes?"
     Pipe status and pending-file count, load-history error rate, and
     freshness of the staging table (max load time) with alerts on lag and
     rejects. Ingestion without a freshness alert is how dashboards quietly
@@ -240,7 +240,7 @@ growing.
 notice, some events nest arrays of items, and analysts want typed columns
 for the fields that matter.
 
-??? question "5.1 How do you land and query this data?"
+??? question "A product emits JSON clickstream events with drifting schema and nested item arrays into Snowflake. How do you land and query this data?"
     Land raw JSON in a `VARIANT` column with load timestamp and source file,
     then build typed views/tables for stable fields. Raw-first preserves
     everything for reprocessing when questions change; typed layers give
@@ -254,7 +254,7 @@ for the fields that matter.
     FROM raw.events;
     ```
 
-??? question "5.2 How do you explode the nested items array?"
+??? question "How do you explode a nested items array inside Snowflake VARIANT clickstream events into rows?"
     Use `LATERAL FLATTEN` on the array path, keeping the parent event key on
     every output row so items join back to their event.
 
@@ -266,20 +266,20 @@ for the fields that matter.
          LATERAL FLATTEN(input => e.payload:items) item;
     ```
 
-??? question "5.3 A new field appears and an old field changes type. What breaks, and what protects you?"
+??? question "In a Snowflake JSON event pipeline, a new field appears and an old field changes type. What breaks, and what protects you?"
     Casts in typed views can start failing or silently nulling. Protect with
     `TRY_CAST`-style defensive extraction for unstable fields, schema-drift
     monitoring (new paths appearing in sampled payloads), and contract tests
     on the fields analysts depend on. Raw VARIANT landing means no data is
     lost while you adapt.
 
-??? question "5.4 When do you promote fields out of VARIANT into real columns?"
+??? question "When do you promote fields out of a Snowflake VARIANT column into real typed columns?"
     When a field is queried constantly, filtered on (pruning needs real
     columns with metadata), or joined at scale. Semi-structured access is
     flexible but repeated path extraction on billions of rows costs compute;
     materialise the hot fields, keep the long tail in VARIANT.
 
-??? question "5.5 How do you keep this affordable at clickstream volume?"
+??? question "How do you keep Snowflake JSON clickstream storage and querying affordable at high volume?"
     Cluster/partition the raw table by event date so queries prune, avoid
     `SELECT payload` scans in BI tools, aggregate early into typed marts,
     and set retention on raw data deliberately. Volume plus `SELECT *` is
@@ -292,7 +292,7 @@ for the fields that matter.
 **Setup:** A bad deployment ran an `UPDATE` without a `WHERE` clause on the
 customers table 40 minutes ago. Support is getting calls. You are on call.
 
-??? question "6.1 What is your first move?"
+??? question "A bad deployment ran an UPDATE without a WHERE clause on a Snowflake customers table 40 minutes ago. You are on call — what is your first move?"
     Stop further writes to the table if you can, note the exact time of the
     bad statement from `QUERY_HISTORY`, and inspect the pre-incident state
     with Time Travel before changing anything. Diagnosis first: you need the
@@ -302,7 +302,7 @@ customers table 40 minutes ago. Support is getting calls. You are on call.
     SELECT COUNT(*) FROM customers AT (OFFSET => -60 * 45);  -- ~45 minutes ago
     ```
 
-??? question "6.2 How do you restore the table safely?"
+??? question "How do you safely restore a Snowflake table after an UPDATE without a WHERE clause overwrote it?"
     Clone the table as it was before the incident, validate it, then swap —
     an atomic cutover with the damaged table preserved for forensics.
 
@@ -313,7 +313,7 @@ customers table 40 minutes ago. Support is getting calls. You are on call.
     ALTER TABLE customers SWAP WITH customers_restore;
     ```
 
-??? question "6.3 Time Travel vs Fail-safe vs clone — what is each for?"
+??? question "Snowflake Time Travel vs Fail-safe vs zero-copy clone — what is each for?"
     Time Travel is self-serve historical access within the retention window
     (1 day by default, up to 90 on Enterprise). Fail-safe is a 7-day,
     Snowflake-managed disaster-recovery window you cannot query directly.
@@ -321,12 +321,12 @@ customers table 40 minutes ago. Support is getting calls. You are on call.
     changes, and safe cutovers. Treating Time Travel as your only backup is
     a pitfall: retention is finite and account-level mistakes need more.
 
-??? question "6.4 The table was dropped, not updated. Now what?"
+??? question "A production Snowflake table was dropped rather than updated. How do you recover it?"
     `UNDROP TABLE` restores it within the retention window, including its
     data and grants history as of the drop. Then find who/what dropped it in
     `QUERY_HISTORY` and fix the permission or pipeline that allowed it.
 
-??? question "6.5 What do you change so this cannot recur?"
+??? question "After an accidental UPDATE overwrote a Snowflake production table, what do you change so it cannot recur?"
     Least-privilege roles (pipelines cannot run unscoped DML on prod),
     safe-deployment patterns (clone → validate → swap), retention set
     deliberately per table criticality, and alerts on large row-count
@@ -340,7 +340,7 @@ customers table 40 minutes ago. Support is getting calls. You are on call.
 need aggregate access, support needs row-level access for their region only,
 and a partner needs a live feed of their own data.
 
-??? question "7.1 How do you mask PII without editing 500 tables?"
+??? question "A SaaS platform stores customer PII in hundreds of Snowflake tables. How do you mask it without editing every table?"
     Classify once with tags, then attach tag-based masking policies so
     protection follows the classification as new tables adopt the tag.
     Privileged roles see cleartext; everyone else sees masked values.
@@ -352,24 +352,24 @@ and a partner needs a live feed of their own data.
     ALTER TAG governance.pii SET MASKING POLICY mask_email;
     ```
 
-??? question "7.2 How do you enforce region-only row access for support?"
+??? question "How do you enforce region-only row access for a support team in Snowflake?"
     A row access policy on the tenant/region column that checks the current
     role against an entitlement mapping table. Policies evaluate at query
     time, so the same table safely serves every region without copies.
 
-??? question "7.3 How do you share live data with the partner without copies?"
+??? question "A partner needs a live feed of only their own data from a multi-tenant Snowflake platform, with no copies. How do you share it?"
     Secure Data Sharing: create a share, grant the secure view (only their
     rows/columns), add their account — or a reader account if they are not
     on Snowflake. They query live micro-partitions; you pay storage, they
     pay compute. No ETL, no stale extracts.
 
-??? question "7.4 Describe the RBAC design."
+??? question "Describe the RBAC design for a multi-tenant Snowflake platform where analysts need aggregates, support needs regional rows, and a partner needs only their data."
     Privileges go to roles, never users. Functional roles (analyst, support,
     pipeline) inherit access roles per database/schema; future grants keep
     new objects governed automatically; `ACCOUNTADMIN` is break-glass only.
     Ownership is separated from usage so teams cannot grant themselves more.
 
-??? question "7.5 How do you audit who saw what?"
+??? question "How do you audit who saw which PII in Snowflake, and how do you prove it after an incident?"
     `ACCOUNT_USAGE.ACCESS_HISTORY` and `QUERY_HISTORY` show which objects and
     columns each query touched. Combine with masking-policy coverage reports
     (tagged columns without policies) so governance gaps are visible before
@@ -382,7 +382,7 @@ and a partner needs a live feed of their own data.
 **Setup:** Every weekday at 9 a.m., 200 analysts open dashboards and queries
 queue for minutes. Overnight ETL on the same warehouse runs fine.
 
-??? question "8.1 Scale up or scale out — which problem is this?"
+??? question "Every weekday at 9 a.m., 200 analysts open Snowflake dashboards and queries queue for minutes, while overnight ETL runs fine. Scale up or scale out — which problem is this?"
     Queueing under many concurrent queries is a concurrency problem: scale
     **out** with multi-cluster warehouses so extra clusters absorb the peak,
     then scale back. Scaling **up** (bigger warehouse) helps one heavy query
@@ -397,25 +397,25 @@ queue for minutes. Overnight ETL on the same warehouse runs fine.
       AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
     ```
 
-??? question "8.2 Why separate ETL and BI warehouses?"
+??? question "Why separate ETL and BI onto different Snowflake warehouses, and what does workload isolation buy you?"
     Workload isolation: ETL cannot starve dashboards of concurrency or cache,
     BI peaks cannot delay pipelines, and cost attributes cleanly per
     workload. One giant warehouse for everything is a classic pitfall.
 
-??? question "8.3 How does caching help the 9 a.m. peak, and what defeats it?"
+??? question "How does Snowflake result caching help a 9 a.m. dashboard peak, and what defeats the cache?"
     The 24-hour result cache returns identical deterministic queries with
     zero compute if data is unchanged; the warehouse SSD data cache speeds
     repeated scans. Non-deterministic functions like `CURRENT_TIMESTAMP()`
     in dashboard queries defeat result caching — push such logic to the BI
     layer or accept the compute cost knowingly.
 
-??? question "8.4 STANDARD vs ECONOMY scaling policy — how do you choose?"
+??? question "Snowflake multi-cluster STANDARD vs ECONOMY scaling policy — how do you choose?"
     STANDARD adds clusters aggressively to minimise queueing; ECONOMY waits
     longer before adding clusters to save credits, accepting some queueing.
     Choose per workload: executive dashboards STANDARD, ad-hoc exploration
     ECONOMY, and measure queue time vs credits either way.
 
-??? question "8.5 What evidence shows the fix worked?"
+??? question "After fixing Snowflake 9 a.m. query queueing, what evidence shows the fix worked?"
     Queue time and elapsed time percentiles from `QUERY_HISTORY` for the
     9 a.m. window, cluster count over time, and credits for the peak.
     Success is queueing near zero at a credit cost Finance accepts — not
@@ -429,13 +429,13 @@ queue for minutes. Overnight ETL on the same warehouse runs fine.
 Some data must also be readable by Spark for ML. Leadership wants no
 big-bang cutover.
 
-??? question "9.1 How do you sequence the migration?"
+??? question "A company is moving from an on-premise warehouse to Snowflake with no big-bang cutover. How do you sequence the migration?"
     Inventory objects and workloads, land raw data first, rebuild transforms
     incrementally domain by domain, dual-run with reconciliation, then cut
     over per domain. Big-bang migrations fail on unknown dependencies;
     strangler-style migration keeps a working system at every step.
 
-??? question "9.2 How do you validate migrated data?"
+??? question "How do you validate data migrated from an on-premise warehouse to Snowflake before trusting it?"
     Row counts, checksums/aggregate totals per table and day, and sampled
     row-level diffs between source and target. Reconciliation is a gate for
     cutover, not a report you read afterwards.
@@ -446,20 +446,20 @@ big-bang cutover.
     FROM migrated.orders;
     ```
 
-??? question "9.3 Where do Iceberg tables fit?"
+??? question "Where do Apache Iceberg tables fit in a Snowflake platform that Spark must also read for ML?"
     For data both Snowflake and Spark must read: Iceberg tables store Parquet
     plus Iceberg metadata in your cloud storage, readable via an Iceberg REST
     catalog. Pick one writer of record per table to avoid catalog conflicts,
     and accept that some native-table optimisations differ. Native tables
     remain simpler when only Snowflake touches the data.
 
-??? question "9.4 How do you cut over a critical table safely?"
+??? question "How do you cut over a critical table to Snowflake safely during a warehouse migration?"
     Build and validate the new table beside the old, then
     `ALTER TABLE ... SWAP WITH` for an atomic switch, keeping the old table
     for instant rollback. Zero-copy clones make rehearsal cheap: practise
     the whole cutover on a clone first.
 
-??? question "9.5 What usually surprises teams after migration?"
+??? question "What usually surprises teams after migrating a warehouse to Snowflake?"
     Cost shape changes (per-second compute rewards workload isolation and
     auto-suspend discipline), clustering replaces manual indexing habits,
     and governance (tags, masking, row policies) should be designed in from
@@ -474,7 +474,7 @@ big-bang cutover.
 classification, and a chat assistant over product docs plus ticket metrics.
 Data must stay inside the Snowflake governance boundary.
 
-??? question "10.1 Which Cortex capability for each requirement?"
+??? question "Support wants ticket summarisation, sentiment and routing classification, and a chat assistant over product docs plus ticket metrics, all inside Snowflake. Which Cortex capability fits each requirement?"
     AI functions (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_SUMMARIZE_AGG`,
     `AI_EXTRACT`) for in-SQL summarisation and classification; Cortex Search
     for retrieval over unstructured docs; Cortex Analyst for natural-language
@@ -488,27 +488,27 @@ Data must stay inside the Snowflake governance boundary.
     WHERE created_at > DATEADD('day', -1, CURRENT_TIMESTAMP());
     ```
 
-??? question "10.2 How do you stop an AI backfill burning the monthly budget?"
+??? question "How do you stop a Snowflake Cortex AI backfill over support tickets from burning the monthly budget?"
     AI functions bill per token in credits, separate from warehouse compute.
     Estimate with `AI_COUNT_TOKENS` on a sample, filter rows before the LLM
     sees them, prefer task-specific functions or smaller models where
     accuracy allows, and attribute spend via the Cortex usage views in
     `ACCOUNT_USAGE` by function, model, and query.
 
-??? question "10.3 What keeps this inside the governance boundary?"
+??? question "What keeps a Snowflake Cortex support-ticket assistant inside the data governance boundary?"
     Cortex runs within Snowflake under existing RBAC, masking, and tags, so
     a role that cannot see PII columns cannot get them through an AI
     function either. Still check cross-region inference settings if data
     residency matters, and restrict which roles/models are allowed.
 
-??? question "10.4 How do you evaluate quality before launch?"
+??? question "How do you evaluate a Snowflake Cortex ticket assistant's quality before launch?"
     Build a labelled sample of tickets, measure classification accuracy and
     summary faithfulness against human judgements, and test the assistant on
     real questions with known answers (including "should refuse / don't
     know" cases). Ship behind a pilot group with feedback capture; GenAI
     without an eval set is a demo, not a product.
 
-??? question "10.5 Analyst vs Search — when does the assistant need both?"
+??? question "Cortex Analyst vs Cortex Search — when does a support assistant need both?"
     Analyst answers structured questions ("how many billing tickets last
     week?") by generating governed SQL from a semantic view. Search answers
     unstructured ones ("what does the runbook say about refunds?") via hybrid
