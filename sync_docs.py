@@ -22,7 +22,9 @@ Then: python -m mkdocs serve   (or  build --clean)
 
 from __future__ import annotations
 
+import json
 import os
+import posixpath
 import re
 import shutil
 from pathlib import Path
@@ -1366,6 +1368,172 @@ def write_nav(md_catalog, modules) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Phase 2 URL cleanup (Dec 2026): clean public URLs, old URLs redirect.
+#
+# Source folders keep their historical names (content/GenAI-Topics,
+# personal-docs/); only the *built* docs/ paths change, so no source file
+# moves and no content is edited. apply_url_cleanup() runs last in the sync:
+# it renames the generated pages, rewrites every internal link to the new
+# path, rewrites the nav block in mkdocs.yml, and writes docs/redirects.json
+# (old .html -> new .html) which finalize_site.py turns into meta-refresh
+# redirect stubs at the old URLs. Keep the stubs for at least 6 months:
+# app deep links, bookmarks and search results still use the old URLs.
+#
+#   Personal-SourceCode/<Name>.md  -> interview/<kebab-name>.md
+#   Personal-SourceCode/Pricing.md -> pricing.md
+#   GenAI-Topics/<slug>/index.md   -> learn/<slug>/index.md
+#   Technologies/<slug>/index.md   -> learn/data-cloud/<slug>/index.md
+#   Where-To-Start/index.md        -> start/index.md
+# ---------------------------------------------------------------------------
+
+def _kebab(name: str) -> str:
+    s = name.replace("_", "-")
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1-\2", s)
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1-\2", s)
+    s = re.sub(r"-+", "-", s.lower()).strip("-")
+    return s
+
+
+def clean_url_path(rel: str) -> str:
+    """Map a generated docs/-relative .md path to its clean public path."""
+    parts = rel.split("/")
+    head, rest = parts[0], parts[1:]
+    if head == "Personal-SourceCode" and rest:
+        if rest == ["Pricing.md"]:
+            return "pricing.md"
+        stem = rest[-1][:-3] if rest[-1].endswith(".md") else rest[-1]
+        dirs = [_kebab(d) for d in rest[:-1]]
+        return "/".join(["interview", *dirs, _kebab(stem) + ".md"])
+    if head == "GenAI-Topics":
+        return "/".join(["learn", *rest]) if rest else "learn/index.md"
+    if head == "Technologies":
+        return "/".join(["learn", "data-cloud", *rest]) if rest else "learn/data-cloud/index.md"
+    if head == "Where-To-Start":
+        return "/".join(["start", *rest]) if rest else "start/index.md"
+    return rel
+
+
+def _html_of(md_rel: str) -> str:
+    return md_rel[:-3] + ".html" if md_rel.endswith(".md") else md_rel
+
+
+_LINK_RE = re.compile(r"(\]\()([^)\s]+)(\))")
+_ATTR_RE = re.compile(r"((?:href|src)=[\"'])([^\"']+)([\"'])")
+
+
+def apply_url_cleanup() -> dict[str, str]:
+    """Rename generated pages to clean URLs and rewrite internal links.
+
+    Returns the old->new .html redirect map (also written to
+    docs/redirects.json for finalize_site.py). Fails the sync on any
+    collision or nav path that no longer exists.
+    """
+    md_files = [p.relative_to(DOCS_DIR).as_posix()
+                for p in sorted(DOCS_DIR.rglob("*.md"))
+                if "Course-Modules" not in p.parts]
+    renames = {rel: clean_url_path(rel) for rel in md_files
+               if clean_url_path(rel) != rel}
+    unchanged = set(md_files) - set(renames)
+    collisions = [new for new in renames.values() if new in unchanged]
+    dupes = [new for new in set(renames.values())
+             if list(renames.values()).count(new) > 1]
+    if collisions or dupes:
+        raise SystemExit(f"URL CLEANUP collision: {collisions + dupes}")
+
+    # Rewrite links in every generated text file before renaming, resolving
+    # each relative target against the file's OLD location and re-relativising
+    # it from the NEW location (Technologies pages gain one directory level).
+    text_exts = {".md", ".js", ".html", ".json", ".txt", ".css"}
+    old_html = {_html_of(o): _html_of(n) for o, n in renames.items()}
+    old_md = dict(renames)
+
+    def rewrite_target(target: str, old_dir: str, new_dir: str) -> str:
+        if target.startswith(("http://", "https://", "mailto:", "#", "data:")):
+            return target
+        path, sep, anchor = target.partition("#")
+        path, qsep, query = path.partition("?")
+        suffix = (qsep + query if qsep else "") + (sep + anchor if sep else "")
+        if not path:
+            return target
+        if path.startswith("/"):
+            # Site-absolute: /library/<old> or /<old> -> clean equivalent.
+            for prefix in ("/library/", "/"):
+                if path.startswith(prefix) and path[len(prefix):] in old_html:
+                    return prefix + old_html[path[len(prefix):]] + suffix
+            return target
+        resolved = posixpath.normpath(posixpath.join(old_dir, path))
+        if resolved.startswith(".."):
+            return target
+        if resolved in old_md:
+            mapped = old_md[resolved]
+        elif resolved in old_html:
+            mapped = old_html[resolved]
+        elif resolved.endswith(".md") and clean_url_path(resolved) != resolved:
+            mapped = clean_url_path(resolved)
+        else:
+            # Unchanged target: still re-relativise if the linking page moved
+            # to a different depth (e.g. Technologies -> learn/data-cloud).
+            if old_dir == new_dir:
+                return target
+            mapped = resolved
+        return posixpath.relpath(mapped, new_dir or ".") + suffix
+
+    for path in sorted(DOCS_DIR.rglob("*")):
+        if not path.is_file() or path.suffix not in text_exts:
+            continue
+        if "Course-Modules" in path.parts and "files" in path.parts:
+            continue
+        rel = path.relative_to(DOCS_DIR).as_posix()
+        old_dir = posixpath.dirname(rel)
+        new_dir = posixpath.dirname(renames.get(rel, rel))
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        new_text = _LINK_RE.sub(
+            lambda m: m.group(1) + rewrite_target(m.group(2), old_dir, new_dir) + m.group(3),
+            text)
+        new_text = _ATTR_RE.sub(
+            lambda m: m.group(1) + rewrite_target(m.group(2), old_dir, new_dir) + m.group(3),
+            new_text)
+        # Root-relative path strings embedded in JS/config (no ../ prefix to
+        # resolve): exact old .html/.md path -> clean path.
+        for old, new in sorted({**old_html, **old_md}.items(),
+                               key=lambda kv: -len(kv[0])):
+            new_text = new_text.replace(old, new)
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+
+    # Rename the generated pages.
+    for old, new in renames.items():
+        dest = DOCS_DIR / new
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(DOCS_DIR / old), str(dest))
+    for old_dir_name in ("Personal-SourceCode", "GenAI-Topics",
+                         "Technologies", "Where-To-Start"):
+        old_dir = DOCS_DIR / old_dir_name
+        if old_dir.is_dir() and not any(old_dir.rglob("*")):
+            shutil.rmtree(old_dir, ignore_errors=True)
+
+    # Rewrite the nav block write_nav() just generated.
+    yml = MKDOCS_YML.read_text(encoding="utf-8")
+    for old, new in sorted(renames.items(), key=lambda kv: -len(kv[0])):
+        yml = yml.replace(old, new)
+    MKDOCS_YML.write_text(yml, encoding="utf-8")
+    nav_paths = re.findall(r":\s+(\S+\.md)\s*$", yml, flags=re.MULTILINE)
+    missing = [p for p in nav_paths if not (DOCS_DIR / p).exists()]
+    if missing:
+        raise SystemExit(f"URL CLEANUP: nav paths missing after rename: {missing}")
+
+    redirects = {_html_of(o): _html_of(n) for o, n in sorted(renames.items())}
+    (DOCS_DIR / "redirects.json").write_text(
+        json.dumps({"redirects": redirects}, indent=1) + "\n", encoding="utf-8")
+    print(f"URL cleanup: {len(redirects)} pages moved to clean URLs; "
+          f"redirect map written to docs/redirects.json")
+    return redirects
+
+
+# ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
@@ -1378,6 +1546,7 @@ if __name__ == "__main__":
     inject_related_modules(modules)
     write_index(md_catalog, modules)
     write_nav(md_catalog, modules)
+    apply_url_cleanup()
     print(
         f"Authored content + {len(md_catalog)} markdown files + "
         f"{len(modules)} course modules synced into {DOCS_DIR}"

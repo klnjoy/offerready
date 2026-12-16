@@ -138,45 +138,45 @@ markdown_extensions:
 # NAV:BEGIN
 nav:
   - Home: index.md
-  - Start by role: Where-To-Start/index.md
+  - Start by role: start/index.md
   - Learn:
       - Foundations:
-          - Foundations overview: GenAI-Topics/index.md
-          - LLM Fundamentals: GenAI-Topics/llm-fundamentals/index.md
-          - Prompt Engineering: GenAI-Topics/prompt-engineering/index.md
-          - Context Engineering: GenAI-Topics/context-engineering/index.md
-          - RAG: GenAI-Topics/rag/index.md
-          - Retrieval Tuning: GenAI-Topics/retrieval-tuning/index.md
-          - Embedding Models: GenAI-Topics/embeddings/index.md
-          - Vector DB: GenAI-Topics/vector-db/index.md
-          - Graph DB: GenAI-Topics/graph-db/index.md
-          - LangChain: GenAI-Topics/langchain/index.md
-          - LangGraph: GenAI-Topics/langgraph/index.md
-          - MCP (learn): GenAI-Topics/mcp/index.md
-          - Agent Architecture: GenAI-Topics/agent-architecture/index.md
-          - Agent Engineering: GenAI-Topics/agent-engineering/index.md
-          - Building Agents — Deep Dive: GenAI-Topics/agent-principles/index.md
-          - A2A Communication: GenAI-Topics/a2a/index.md
-          - AgentCore: GenAI-Topics/agentcore/index.md
-          - Bedrock: GenAI-Topics/bedrock/index.md
-          - "Observability & Eval": GenAI-Topics/observability/index.md
-          - Tracing in Practice: GenAI-Topics/tracing/index.md
-          - "Reliability & Distributed Systems": GenAI-Topics/reliability/index.md
-          - SDLC vs AI Lifecycle: GenAI-Topics/ai-lifecycle/index.md
-          - LLMOps / Deployment: GenAI-Topics/llmops/index.md
-          - "Kubernetes & Containers": GenAI-Topics/kubernetes/index.md
-          - DevOps for AI: GenAI-Topics/devops-ai/index.md
-          - Cost Optimization: GenAI-Topics/cost-optimization/index.md
-          - "Trends & Market (2026)": GenAI-Topics/trends/index.md
-          - Agentic AI in 7 Diagrams: GenAI-Topics/agent-diagrams/index.md
-          - AI Economics: GenAI-Topics/ai-economics/index.md
-          - Free Courses, in Order: GenAI-Topics/free-courses/index.md
+          - Foundations overview: learn/index.md
+          - LLM Fundamentals: learn/llm-fundamentals/index.md
+          - Prompt Engineering: learn/prompt-engineering/index.md
+          - Context Engineering: learn/context-engineering/index.md
+          - RAG: learn/rag/index.md
+          - Retrieval Tuning: learn/retrieval-tuning/index.md
+          - Embedding Models: learn/embeddings/index.md
+          - Vector DB: learn/vector-db/index.md
+          - Graph DB: learn/graph-db/index.md
+          - LangChain: learn/langchain/index.md
+          - LangGraph: learn/langgraph/index.md
+          - MCP (learn): learn/mcp/index.md
+          - Agent Architecture: learn/agent-architecture/index.md
+          - Agent Engineering: learn/agent-engineering/index.md
+          - Building Agents — Deep Dive: learn/agent-principles/index.md
+          - A2A Communication: learn/a2a/index.md
+          - AgentCore: learn/agentcore/index.md
+          - Bedrock: learn/bedrock/index.md
+          - "Observability & Eval": learn/observability/index.md
+          - Tracing in Practice: learn/tracing/index.md
+          - "Reliability & Distributed Systems": learn/reliability/index.md
+          - SDLC vs AI Lifecycle: learn/ai-lifecycle/index.md
+          - LLMOps / Deployment: learn/llmops/index.md
+          - "Kubernetes & Containers": learn/kubernetes/index.md
+          - DevOps for AI: learn/devops-ai/index.md
+          - Cost Optimization: learn/cost-optimization/index.md
+          - "Trends & Market (2026)": learn/trends/index.md
+          - Agentic AI in 7 Diagrams: learn/agent-diagrams/index.md
+          - AI Economics: learn/ai-economics/index.md
+          - Free Courses, in Order: learn/free-courses/index.md
       - Data & Cloud Tech:
-          - Data & cloud overview: Technologies/index.md
-          - Snowflake (learn): Technologies/snowflake/index.md
-          - Databricks (learn): Technologies/databricks/index.md
-          - dbt (learn): Technologies/dbt/index.md
-          - FastAPI (learn): Technologies/fastapi/index.md
+          - Data & cloud overview: learn/data-cloud/index.md
+          - Snowflake (learn): learn/data-cloud/snowflake/index.md
+          - Databricks (learn): learn/data-cloud/databricks/index.md
+          - dbt (learn): learn/data-cloud/dbt/index.md
+          - FastAPI (learn): learn/data-cloud/fastapi/index.md
       - Snowflake hub: Snowflake/index.md
       - Snowflake Cortex:
           - Cortex overview: Snowflake-Cortex/index.md
@@ -196,7 +196,7 @@ nav:
           - "Security & Governance": Documentation/security-governance/index.md
           - Troubleshooting (reference): Documentation/troubleshooting/index.md
           - FAQ: Documentation/faq/index.md
-      - Complete Study Guide: Personal-SourceCode/OfferReady-Complete-Study-Guide.md
+      - Complete Study Guide: interview/offer-ready-complete-study-guide.md
       - Enterprise & Security:
           - Enterprise overview: Enterprise/index.md
           - Security Architecture: Enterprise/security-architecture/index.md
@@ -220,88 +220,88 @@ nav:
       - Projects & POCs:
           - Data Migration (Oracle to Snowflake): Projects/data-migration/index.md
           - "GenAI POC (LangChain & LangGraph)": Projects/genai-poc/index.md
-          - GenAI Procurement Audit Bot — Architecture: Personal-SourceCode/genai-procurement-architecture.md
+          - GenAI Procurement Audit Bot — Architecture: interview/genai-procurement-architecture.md
       - Labs & Projects:
           - Case Studies: Case-Studies/index.md
           - Hands-on Labs: Labs/index.md
           - Portfolio Projects: Projects/portfolio/index.md
-          - "Scenario Drills (Data & GenAI)": Personal-SourceCode/Lab_Scenario_Drills.md
-          - Live-Coding Drills: Personal-SourceCode/Lab_LiveCoding_Drills.md
-          - Hackathon Build Challenges: Personal-SourceCode/Lab_Hackathon_Builds.md
+          - "Scenario Drills (Data & GenAI)": interview/lab-scenario-drills.md
+          - Live-Coding Drills: interview/lab-live-coding-drills.md
+          - Hackathon Build Challenges: interview/lab-hackathon-builds.md
   - Interview Prep:
-      - Personal-SourceCode/Interview_Guide_Overview.md
+      - interview/interview-guide-overview.md
       - Role tracks:
           - AI Engineer:
-              - AI Engineer guide: Personal-SourceCode/Path_AI_Engineer.md
-              - AI Engineer Q&A: Personal-SourceCode/AI_Engineer_Interview_QA.md
+              - AI Engineer guide: interview/path-ai-engineer.md
+              - AI Engineer Q&A: interview/ai-engineer-interview-qa.md
               - For AI Engineers: For/ai-engineers/index.md
           - Data Engineer:
-              - Data Platform guide: Personal-SourceCode/Path_Data_Platform.md
-              - Data Engineering Q&A: Personal-SourceCode/DataEngineering_Interview_QA.md
+              - Data Platform guide: interview/path-data-platform.md
+              - Data Engineering Q&A: interview/data-engineering-interview-qa.md
               - For Data Engineers: For/data-engineers/index.md
           - Forward Deployed Engineer:
-              - FDE guide: Personal-SourceCode/Path_FDE.md
-              - FDE Q&A: Personal-SourceCode/Forward_Deployed_Engineer_Interview_QA.md
-              - FDE Customer Q&A: Personal-SourceCode/FDE_Customer_Interview_QA.md
+              - FDE guide: interview/path-fde.md
+              - FDE Q&A: interview/forward-deployed-engineer-interview-qa.md
+              - FDE Customer Q&A: interview/fde-customer-interview-qa.md
               - For FDEs: For/forward-deployed-engineers/index.md
           - AI Platform:
-              - AI Platform guide: Personal-SourceCode/Path_AI_Platform_Engineer.md
-              - ML / AI Platform Q&A: Personal-SourceCode/ML_AI_Platform_Interview_QA.md
+              - AI Platform guide: interview/path-ai-platform-engineer.md
+              - ML / AI Platform Q&A: interview/ml-ai-platform-interview-qa.md
               - For Platform Engineers: For/platform-engineers/index.md
           - Architect / Staff:
-              - Staff / Principal Architect guide: Personal-SourceCode/Path_Staff_Principal_Architect.md
-              - Architecture Q&A: Personal-SourceCode/Architecture_Interview_QA.md
-              - Senior / Staff / Principal levels: Personal-SourceCode/Interview_Level_Comparison.md
+              - Staff / Principal Architect guide: interview/path-staff-principal-architect.md
+              - Architecture Q&A: interview/architecture-interview-qa.md
+              - Senior / Staff / Principal levels: interview/interview-level-comparison.md
               - For Architects: For/architects/index.md
               - For Staff Engineers: For/staff-engineers/index.md
           - Engineering Manager:
-              - Engineering Manager guide: Personal-SourceCode/Path_Engineering_Manager.md
-              - Engineering Manager Q&A: Personal-SourceCode/Engineering_Manager_Interview_QA.md
+              - Engineering Manager guide: interview/path-engineering-manager.md
+              - Engineering Manager Q&A: interview/engineering-manager-interview-qa.md
           - Program, Agile & Product:
-              - Program & Project Manager guide: Personal-SourceCode/Path_Technical_Program_Manager.md
-              - Program & Project Manager Q&A: Personal-SourceCode/TPM_Interview_QA.md
-              - Agile Coach & Scrum Master guide: Personal-SourceCode/Path_Agile_Coach_Scrum_Master.md
-              - Agile Coach & Scrum Master Q&A: Personal-SourceCode/Agile_Coach_Scrum_Master_Interview_QA.md
-              - Product Manager guide: Personal-SourceCode/Path_AI_Product_Manager.md
-              - Product Manager Q&A: Personal-SourceCode/AI_Product_Manager_Interview_QA.md
-              - Cloud Delivery Lead Q&A: Personal-SourceCode/Interview_Prep_Google_Cloud_Delivery_Lead.md
+              - Program & Project Manager guide: interview/path-technical-program-manager.md
+              - Program & Project Manager Q&A: interview/tpm-interview-qa.md
+              - Agile Coach & Scrum Master guide: interview/path-agile-coach-scrum-master.md
+              - Agile Coach & Scrum Master Q&A: interview/agile-coach-scrum-master-interview-qa.md
+              - Product Manager guide: interview/path-ai-product-manager.md
+              - Product Manager Q&A: interview/ai-product-manager-interview-qa.md
+              - Cloud Delivery Lead Q&A: interview/interview-prep-google-cloud-delivery-lead.md
       - Technical Deep Dive:
           - AI:
-              - GenAI Q&A: Personal-SourceCode/GenAI_Interview_QA.md
-              - Agentic AI / Agents Q&A: Personal-SourceCode/Agents_Interview_QA.md
-              - LangChain / LangGraph Q&A: Personal-SourceCode/LangChain_LangGraph_Interview_QA.md
-              - MCP Q&A: Personal-SourceCode/MCP_Interview_QA.md
-              - RAG & LLMOps Q&A: Personal-SourceCode/RAG_LLMOps_Interview_QA.md
-              - ML Fundamentals Q&A: Personal-SourceCode/ML_Fundamentals_Interview_QA.md
-              - Fine-tuning & LLM Internals Q&A: Personal-SourceCode/Fine_Tuning_Model_Internals_Interview_QA.md
-              - AI Security Q&A: Personal-SourceCode/AI_Security_Interview_QA.md
+              - GenAI Q&A: interview/gen-ai-interview-qa.md
+              - Agentic AI / Agents Q&A: interview/agents-interview-qa.md
+              - LangChain / LangGraph Q&A: interview/lang-chain-lang-graph-interview-qa.md
+              - MCP Q&A: interview/mcp-interview-qa.md
+              - RAG & LLMOps Q&A: interview/rag-llm-ops-interview-qa.md
+              - ML Fundamentals Q&A: interview/ml-fundamentals-interview-qa.md
+              - Fine-tuning & LLM Internals Q&A: interview/fine-tuning-model-internals-interview-qa.md
+              - AI Security Q&A: interview/ai-security-interview-qa.md
           - Data:
-              - SQL Q&A: Personal-SourceCode/SQL_Interview_QA.md
-              - Snowflake Q&A: Personal-SourceCode/Snowflake_Interview_QA.md
-              - Snowflake Scenarios: Personal-SourceCode/Snowflake_Scenarios.md
-              - Databricks Q&A: Personal-SourceCode/Databricks_Interview_QA.md
-              - dbt Q&A: Personal-SourceCode/dbt_Interview_QA.md
-              - Microsoft Fabric Q&A: Personal-SourceCode/Microsoft_Fabric_Interview_QA.md
+              - SQL Q&A: interview/sql-interview-qa.md
+              - Snowflake Q&A: interview/snowflake-interview-qa.md
+              - Snowflake Scenarios: interview/snowflake-scenarios.md
+              - Databricks Q&A: interview/databricks-interview-qa.md
+              - dbt Q&A: interview/dbt-interview-qa.md
+              - Microsoft Fabric Q&A: interview/microsoft-fabric-interview-qa.md
           - Platform:
-              - Python Q&A: Personal-SourceCode/Python_Interview_QA.md
-              - AWS Q&A: Personal-SourceCode/AWS_Interview_QA.md
-              - DevOps Q&A: Personal-SourceCode/DevOps_Interview_QA.md
-              - FastAPI Q&A: Personal-SourceCode/FastAPI_Interview_QA.md
+              - Python Q&A: interview/python-interview-qa.md
+              - AWS Q&A: interview/aws-interview-qa.md
+              - DevOps Q&A: interview/dev-ops-interview-qa.md
+              - FastAPI Q&A: interview/fast-api-interview-qa.md
           - Leadership:
-              - Leadership & Delivery Q&A: Personal-SourceCode/Leadership_Delivery_Interview_QA.md
+              - Leadership & Delivery Q&A: interview/leadership-delivery-interview-qa.md
       - System Design & Scenarios:
-          - System Design Q&A: Personal-SourceCode/System_Design_Interview_QA.md
-          - Keep Asking Why (interactive drill): Personal-SourceCode/Interview_Why_Interactive.md
-          - Requirements → Production: Personal-SourceCode/Interview_Requirements_to_Production.md
-          - Production Incident Interviews: Personal-SourceCode/Interview_Production_Incidents.md
-          - The Interviewer Keeps Asking Why: Personal-SourceCode/Interview_Why_Chains.md
+          - System Design Q&A: interview/system-design-interview-qa.md
+          - Keep Asking Why (interactive drill): interview/interview-why-interactive.md
+          - Requirements → Production: interview/interview-requirements-to-production.md
+          - Production Incident Interviews: interview/interview-production-incidents.md
+          - The Interviewer Keeps Asking Why: interview/interview-why-chains.md
       - Coding:
-          - FDE Coding Prep: Personal-SourceCode/FDE_Coding_Interview_Prep.md
-          - Live-Coding & Scenarios: Personal-SourceCode/FDE_LiveCoding_Scenarios_Prep.md
+          - FDE Coding Prep: interview/fde-coding-interview-prep.md
+          - Live-Coding & Scenarios: interview/fde-live-coding-scenarios-prep.md
       - Behavioral & Plans:
-          - Behavioral / STAR Q&A: Personal-SourceCode/Behavioral_STAR_Interview_QA.md
-          - Master Cheat Sheets: Personal-SourceCode/Interview_Cheat_Sheets.md
-          - 30-Day Prep Plan: Personal-SourceCode/Interview_30_Day_Plan.md
+          - Behavioral / STAR Q&A: interview/behavioral-star-interview-qa.md
+          - Master Cheat Sheets: interview/interview-cheat-sheets.md
+          - 30-Day Prep Plan: interview/interview-30-day-plan.md
   - Help:
       - Help Center: Help/index.md
       - Getting started: Help/getting-started.md
