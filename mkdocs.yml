@@ -252,6 +252,7 @@ nav:
           - SQL: Personal-SourceCode/SQL_Interview_QA.md
           - Data Engineering: Personal-SourceCode/DataEngineering_Interview_QA.md
           - Snowflake: Personal-SourceCode/Snowflake_Interview_QA.md
+          - Snowflake Scenarios: Personal-SourceCode/Snowflake_Scenarios.md
           - Databricks: Personal-SourceCode/Databricks_Interview_QA.md
           - dbt: Personal-SourceCode/dbt_Interview_QA.md
           - Python: Personal-SourceCode/Python_Interview_QA.md

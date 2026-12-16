@@ -16,6 +16,8 @@ for depth.
     then drill into the collapsible questions. Finish with the **self-quiz** at
     the bottom — if you can answer those out loud, you're interview-ready.
     See the deep-dive: [Technologies → Snowflake](../Technologies/snowflake/index.md).
+    Then practise decisions in [Snowflake Scenarios](Snowflake_Scenarios.md) —
+    10 worked cases, 50 prompts with model answers.
 
 ---
 
