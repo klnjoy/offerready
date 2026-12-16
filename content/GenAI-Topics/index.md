@@ -18,9 +18,11 @@ the [Setup Guides](../Setup-Guides/index.md) and come back here for the theory.
 
 ## Learn → Build → Ship → Grow
 
-Every topic an AI engineer is expected to know, in the order to learn it, and
-the page here that covers it. Learn one topic a week and build something small
-with each one.
+**Study in this order: Step 1 to Step 21.** Every topic an AI engineer is
+expected to know, in the order to learn it, and the page here that covers it.
+Finish one step before the next; learn one topic a week and build something
+small with each one. Short on time? Do Steps 1–10 first, then jump to your
+role track in [Start by role](../Where-To-Start/index.md).
 
 ```mermaid
 flowchart LR
@@ -29,46 +31,46 @@ flowchart LR
     S --> G[Grow<br/>projects, interviews,<br/>economics, trends]
 ```
 
-**Learn**
+**Stage 1 — Learn (Steps 1–4)**
 
-| Topic | Read |
-|---|---|
-| How LLMs work: tokens, attention, sampling, temperature | [LLM Fundamentals](llm-fundamentals/index.md) · [Feed-Forward Networks](ffnn/index.md) |
-| Prompt engineering: few-shot, chain of thought, structured output | [Prompt Engineering](prompt-engineering/index.md) |
-| Context engineering: memory, retrieval, what goes in the window | [Context Engineering](context-engineering/index.md) |
-| Models and model choice: open vs closed, cost, latency, quality | [LLM Fundamentals](llm-fundamentals/index.md) · [AI economics](ai-economics/index.md) |
+| Step | Topic | Read |
+|---|---|---|
+| 1 | How LLMs work: tokens, attention, sampling, temperature | [LLM Fundamentals](llm-fundamentals/index.md) · [Feed-Forward Networks](ffnn/index.md) |
+| 2 | Prompt engineering: few-shot, chain of thought, structured output | [Prompt Engineering](prompt-engineering/index.md) |
+| 3 | Context engineering: memory, retrieval, what goes in the window | [Context Engineering](context-engineering/index.md) |
+| 4 | Models and model choice: open vs closed, cost, latency, quality | [LLM Fundamentals](llm-fundamentals/index.md) · [AI economics](ai-economics/index.md) |
 
-**Build**
+**Stage 2 — Build (Steps 5–10)**
 
-| Topic | Read |
-|---|---|
-| Embeddings and embedding models | [Embedding Models](embeddings/index.md) |
-| Vector databases: indexing, chunking, similarity search | [Vector DB](vector-db/index.md) |
-| RAG: chunking, retrieval, re-ranking, hybrid search, RAG vs fine-tuning | [RAG](rag/index.md) · [Chunking](chunking/index.md) · [Retrieval Tuning](retrieval-tuning/index.md) |
-| Knowledge graphs and GraphRAG | [Graph DB](graph-db/index.md) |
-| Agents: tool calling, planning, reflection, memory, multi-agent | [Agent architecture](agent-architecture/index.md) · [Agent Engineering](agent-engineering/index.md) · [Building Agents](agent-principles/index.md) · [7 diagrams](agent-diagrams/index.md) · [Memory architecture](agent-diagrams/index.md#memory-architecture) |
-| Frameworks and platforms | [LangChain](langchain/index.md) · [LangGraph](langgraph/index.md) · [Bedrock](bedrock/index.md) · [AgentCore](agentcore/index.md) |
+| Step | Topic | Read |
+|---|---|---|
+| 5 | Embeddings and embedding models | [Embedding Models](embeddings/index.md) |
+| 6 | Vector databases: indexing, chunking, similarity search | [Vector DB](vector-db/index.md) |
+| 7 | RAG: chunking, retrieval, re-ranking, hybrid search, RAG vs fine-tuning | [RAG](rag/index.md) · [Chunking](chunking/index.md) · [Retrieval Tuning](retrieval-tuning/index.md) |
+| 8 | Knowledge graphs and GraphRAG | [Graph DB](graph-db/index.md) |
+| 9 | Agents: tool calling, planning, reflection, memory, multi-agent | [Agent architecture](agent-architecture/index.md) · [Agent Engineering](agent-engineering/index.md) · [Building Agents](agent-principles/index.md) · [7 diagrams](agent-diagrams/index.md) · [Memory architecture](agent-diagrams/index.md#memory-architecture) |
+| 10 | Frameworks and platforms | [LangChain](langchain/index.md) · [LangGraph](langgraph/index.md) · [Bedrock](bedrock/index.md) · [AgentCore](agentcore/index.md) |
 
-**Ship**
+**Stage 3 — Ship (Steps 11–17)**
 
-| Topic | Read |
-|---|---|
-| MCP and agent-to-agent protocols | [MCP](mcp/index.md) · [A2A](a2a/index.md) |
-| Safety: prompt injection, guardrails, output validation, access | [AI Security](../AI-Security/index.md) · [Guardrails](agent-diagrams/index.md#5-guardrails-and-permissions) |
-| Evals and observability: tracing, regression tests, LLM judges | [Observability & Eval](observability/index.md) |
-| Debugging with traces: slow, costly and made-up answers | [Tracing in Practice](tracing/index.md) |
-| How AI work differs from normal software: SDLC vs the AI lifecycle | [SDLC vs AI lifecycle](ai-lifecycle/index.md) |
-| Production: rate limits, caching, queues, scaling, incidents | [LLMOps](llmops/index.md) · [Reliability](reliability/index.md) · [Kubernetes](kubernetes/index.md) · [DevOps for AI](devops-ai/index.md) |
-| Cost control | [Cost Optimization](cost-optimization/index.md) |
+| Step | Topic | Read |
+|---|---|---|
+| 11 | MCP and agent-to-agent protocols | [MCP](mcp/index.md) · [A2A](a2a/index.md) |
+| 12 | Safety: prompt injection, guardrails, output validation, access | [AI Security](../AI-Security/index.md) · [Guardrails](agent-diagrams/index.md#5-guardrails-and-permissions) |
+| 13 | Evals and observability: tracing, regression tests, LLM judges | [Observability & Eval](observability/index.md) |
+| 14 | Debugging with traces: slow, costly and made-up answers | [Tracing in Practice](tracing/index.md) |
+| 15 | How AI work differs from normal software: SDLC vs the AI lifecycle | [SDLC vs AI lifecycle](ai-lifecycle/index.md) |
+| 16 | Production: rate limits, caching, queues, scaling, incidents | [LLMOps](llmops/index.md) · [Reliability](reliability/index.md) · [Kubernetes](kubernetes/index.md) · [DevOps for AI](devops-ai/index.md) |
+| 17 | Cost control | [Cost Optimization](cost-optimization/index.md) |
 
-**Grow**
+**Stage 4 — Grow (Steps 18–21)**
 
-| Topic | Read |
-|---|---|
-| Portfolio projects | [7 AI projects](../Projects/portfolio/index.md) |
-| Courses, if you need the basics first | [Free courses, in order](free-courses/index.md) |
-| The business side | [AI economics](ai-economics/index.md) · [Trends & market](trends/index.md) |
-| Interview preparation | [OfferReady app](https://getofferready.app/analyze): plan, practice and mock interviews for your job |
+| Step | Topic | Read |
+|---|---|---|
+| 18 | Portfolio projects | [7 AI projects](../Projects/portfolio/index.md) |
+| 19 | Courses, if you need the basics first | [Free courses, in order](free-courses/index.md) |
+| 20 | The business side | [AI economics](ai-economics/index.md) · [Trends & market](trends/index.md) |
+| 21 | Interview preparation | [OfferReady app](https://getofferready.app/analyze): plan, practice and mock interviews for your job |
 
 Not covered here yet: multimodal AI (vision, speech, image and video
 generation) and AI coding tools. Their official docs are the best place to

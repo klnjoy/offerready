@@ -23,7 +23,10 @@ read the pages **in the order shown**. Each page also has **Next** at the bottom
 
 ## 2. Which role?
 
-Eight role tracks. Each links the role guide, its Q&A bank and the role landing page, in that order.
+Eight role tracks. **Study in this order:** follow your track's numbered
+list from 1 to the end — role guide first, then core pages, then Q&A, then
+the role landing page. One numbered step at a time; items joined by
+"then" or "and" in one step are read together.
 
 Each role has a guide: what the role is, the interview loop, what interviewers
 score, the likely questions and a 14-day plan. Read the guide first, then the
@@ -34,6 +37,8 @@ core pages in order.
 Builds LLM features, RAG and agents into products.
 
 **Minimum experience:** 5+ years.
+
+**Study in this order:**
 
 1. [AI Engineer role guide](../Personal-SourceCode/Path_AI_Engineer.md)
 2. [LLM Fundamentals](../GenAI-Topics/llm-fundamentals/index.md)
@@ -50,6 +55,8 @@ Builds with customers: discovery, prototypes and getting AI into production at t
 
 **Minimum experience:** 10 years.
 
+**Study in this order:**
+
 1. [FDE role guide](../Personal-SourceCode/Path_FDE.md)
 2. [RAG](../GenAI-Topics/rag/index.md) and [Agent Engineering](../GenAI-Topics/agent-engineering/index.md)
 3. [FDE Coding Prep](../Personal-SourceCode/FDE_Coding_Interview_Prep.md) and [Live-Coding & Scenarios](../Personal-SourceCode/FDE_LiveCoding_Scenarios_Prep.md)
@@ -62,6 +69,8 @@ Builds with customers: discovery, prototypes and getting AI into production at t
 Builds model serving, LLM gateways, evaluation and the infrastructure under AI apps.
 
 **Minimum experience:** for DevOps people.
+
+**Study in this order:**
 
 1. [AI Platform Engineer role guide](../Personal-SourceCode/Path_AI_Platform_Engineer.md)
 2. [LLMOps / Deployment](../GenAI-Topics/llmops/index.md)
@@ -76,6 +85,8 @@ Builds model serving, LLM gateways, evaluation and the infrastructure under AI a
 
 Builds pipelines and warehouses that stay correct when data arrives late, twice, or broken.
 
+**Study in this order:**
+
 1. [Data Platform role guide](../Personal-SourceCode/Path_Data_Platform.md)
 2. [SQL Q&A](../Personal-SourceCode/SQL_Interview_QA.md) and [Data Engineering Q&A](../Personal-SourceCode/DataEngineering_Interview_QA.md)
 3. [Snowflake hub](../Snowflake/index.md): [Snowflake Q&A](../Personal-SourceCode/Snowflake_Interview_QA.md) and [Snowflake Scenarios](../Personal-SourceCode/Snowflake_Scenarios.md)
@@ -86,6 +97,8 @@ Builds pipelines and warehouses that stay correct when data arrives late, twice,
 
 Designs systems across teams and defends trade-offs at senior, staff and principal level.
 
+**Study in this order:**
+
 1. [Staff / Principal Architect role guide](../Personal-SourceCode/Path_Staff_Principal_Architect.md)
 2. [Architecture Q&A](../Personal-SourceCode/Architecture_Interview_QA.md) and [System Design Q&A](../Personal-SourceCode/System_Design_Interview_QA.md)
 3. [Senior / Staff / Principal levels](../Personal-SourceCode/Interview_Level_Comparison.md)
@@ -94,6 +107,8 @@ Designs systems across teams and defends trade-offs at senior, staff and princip
 ### Engineering Manager
 
 Leads AI and data teams: hiring, delivery, technical direction and stakeholder trade-offs.
+
+**Study in this order:**
 
 1. [Engineering Manager role guide](../Personal-SourceCode/Path_Engineering_Manager.md)
 2. [Engineering Manager Q&A](../Personal-SourceCode/Engineering_Manager_Interview_QA.md)
@@ -104,6 +119,8 @@ Leads AI and data teams: hiring, delivery, technical direction and stakeholder t
 
 Runs programs, delivery and product decisions around AI and data work.
 
+**Study in this order:**
+
 1. [Program & Project Manager guide](../Personal-SourceCode/Path_Technical_Program_Manager.md) and [Q&A](../Personal-SourceCode/TPM_Interview_QA.md)
 2. [Agile Coach & Scrum Master guide](../Personal-SourceCode/Path_Agile_Coach_Scrum_Master.md) and [Q&A](../Personal-SourceCode/Agile_Coach_Scrum_Master_Interview_QA.md)
 3. [Product Manager guide](../Personal-SourceCode/Path_AI_Product_Manager.md) and [Q&A](../Personal-SourceCode/AI_Product_Manager_Interview_QA.md)
@@ -111,7 +128,7 @@ Runs programs, delivery and product decisions around AI and data work.
 
 ## New to GenAI
 
-Read these in order. Each builds on the one before.
+**Study in this order, 1 to 6.** Each builds on the one before.
 
 1. [LLM Fundamentals](../GenAI-Topics/llm-fundamentals/index.md): what a model is, tokens, context, temperature
 2. [Prompt Engineering](../GenAI-Topics/prompt-engineering/index.md): getting reliable output
