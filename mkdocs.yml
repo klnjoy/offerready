@@ -1,7 +1,7 @@
 site_name: OfferReady
 site_description: OfferReady — production AI engineering interview practice for people who need to defend real engineering decisions. Learn, build, defend, and master the interview across Senior/Staff/Principal AI Engineer, AI Architect, Forward Deployed Engineer, and AI Platform roles.
 site_url: https://getofferready.app/library/
-copyright: © 2026 OfferReady · Built for technical interviews — software engineering, AI, data, cloud, platform, architecture, and technical leadership.
+copyright: © 2026 OfferReady. All rights reserved. · Original OfferReady library and question-bank content may not be copied, redistributed, or used commercially without written permission. See Terms.
 
 # All markdown is copied into docs/ by sync_docs.py before building.
 docs_dir: docs

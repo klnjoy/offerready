@@ -1,0 +1,47 @@
+# OfferReady - https://getofferready.app/library/
+# (c) 2026 OfferReady. All rights reserved.
+#
+# The public study library may be indexed by search engines. That permission
+# is for search indexing only: it is not a licence to copy, scrape, mirror,
+# redistribute, commercially use, or train AI models/datasets on OfferReady's
+# original library or question-bank content. See the Terms:
+# https://getofferready.app/library/Terms/index.html
+# Permissions and copyright/DMCA contact: hello@getofferready.app
+#
+# Note: robots.txt is a voluntary convention for well-behaved crawlers. It is
+# not access control and does not make public content private.
+# Keep this file identical to content/robots.txt (copied into the built
+# library site). For crawlers to apply it to getofferready.app it must also
+# be served from the domain root: https://getofferready.app/robots.txt
+
+User-agent: *
+Allow: /library/
+Disallow: /api/
+Disallow: /library/api/
+Disallow: /private/
+Disallow: /library/private/
+# Full-text search index and the raw question-bank JSON are for the site/app
+# itself, not for crawler ingestion.
+Disallow: /library/search/
+Disallow: /library/assets/interview_questions.json
+
+# AI training / scraping crawlers: no access to OfferReady content.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+Sitemap: https://getofferready.app/library/sitemap.xml
