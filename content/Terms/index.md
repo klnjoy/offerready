@@ -4,7 +4,7 @@ icon: material/file-document-outline
 
 # Terms of Service
 
-*Last updated:* October 27, 2026
+*Last updated:* December 17, 2026
 
 !!! warning "Plain-English terms, not legal advice"
     These terms are written in plain English and are not legal advice. They do
@@ -88,7 +88,9 @@ You agree not to:
 - upload content you don't have the right to use, or other people's personal
   data without their permission;
 - try to get around plan limits, payment, or access controls, or use automated
-  tools to scrape or overload the Service;
+  tools to scrape, bulk-download, mirror, or overload the Service, or to build
+  a dataset from it or train an AI model on its content (other than through
+  OfferReady's own features);
 - reverse engineer, resell, or republish the Service or its content as your
   own;
 - use the Service for anything unlawful, harmful, or deceptive, including
@@ -114,11 +116,43 @@ will tell you first and give you a chance to fix the problem.
   your whole account, email **[hello@getofferready.app](mailto:hello@getofferready.app)** or use the
   [Contact](../Contact/index.md) page.
 
-## 10. Our content
+## 10. Our content, copyright and DMCA
 
-The study library, question banks, scenarios, app design and code belong to
-OfferReady. You may use them for your **own** interview preparation. You may
-not copy, redistribute, or sell them without written permission.
+© 2026 OfferReady. All rights reserved.
+
+The study library, question banks, interview questions and answers, scenarios,
+study guides, diagrams, app design and original code are original OfferReady
+content and belong to OfferReady. Free access, public visibility of our
+repository, or search-engine indexing does not make this content open source
+and does not grant a licence to reuse it.
+
+You may use our content for your **own** personal interview preparation, and
+you are welcome to link to public OfferReady pages. Except where applicable
+law permits otherwise, without our prior written permission you may not:
+
+- copy, reproduce, bulk-download, scrape, mirror or archive our content, in
+  whole or in substantial part;
+- redistribute, republish, sell, sublicense or otherwise commercially use it;
+- create derivative works, competing question banks, courses, datasets or
+  products from it;
+- use it to train, fine-tune, evaluate or build AI models or datasets, other
+  than through OfferReady's own features; or
+- remove or alter copyright, attribution or proprietary notices.
+
+Brief quotation with clear attribution and a link back is permitted where
+applicable law allows it. This section covers **original OfferReady content
+only**: third-party names, trademarks, content and libraries remain their
+owners' property under their own terms, and nothing here relicenses them.
+
+**Permissions, intellectual-property questions and copyright/DMCA contact:**
+email **[hello@getofferready.app](mailto:hello@getofferready.app)**. If you
+believe material on OfferReady infringes your copyright, please include: your
+contact details; identification of the work you say is infringed; the URL of
+the material you want removed; a statement that you have a good-faith belief
+the use is not authorised by the owner, its agent or the law; a statement
+that the information in your notice is accurate and that you are authorised
+to act for the owner; and your physical or electronic signature. We will
+review notices and act as required by applicable law.
 
 ## 11. Third-party services
 
@@ -168,7 +202,8 @@ Continuing to use the Service after that means you accept the new terms.
 
 ## 18. Contact
 
-Questions about these terms: email **[hello@getofferready.app](mailto:hello@getofferready.app)** or see the
+Questions about these terms, permissions, intellectual property or copyright/DMCA
+matters: email **[hello@getofferready.app](mailto:hello@getofferready.app)** or see the
 [Contact](../Contact/index.md) page.
 
 ## Related

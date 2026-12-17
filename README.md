@@ -108,3 +108,16 @@ SOURCE_ROOTS = [
 - `docs/` and `site/` are regenerated; treat them as build output.
 - The nav is built automatically from the folder structure under `docs/`.
 - Search, dark/light toggle, and code-copy buttons come from the Material theme.
+
+## Copyright and licence
+
+© 2026 OfferReady. All rights reserved. This repository is publicly visible
+but **not open source**: no copying, redistribution, scraping, commercial
+use, dataset creation, or AI-model training use of original OfferReady
+library or question-bank content is permitted without prior written
+permission, except for personal interview preparation through OfferReady
+itself and except where applicable law permits otherwise. Third-party
+material remains its owners' property under its own terms; nothing here
+relicenses it. See [LICENSE](LICENSE), [NOTICE](NOTICE), and the
+[Terms](https://getofferready.app/library/Terms/index.html). Permissions
+and copyright/DMCA contact: hello@getofferready.app.
