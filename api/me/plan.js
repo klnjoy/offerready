@@ -5,7 +5,7 @@
  * meters and upgrade prompts. Read-only; enforcement lives in each endpoint
  * via api/_lib/plans.js checkQuota.
  *
- * Auth: Supabase bearer token (same as every other user endpoint) -> 401 without.
+ * Auth: Supabase bearer <redacted> (same as every other user endpoint) -> 401 without.
  *
  * 200 {
  *   plan: 'free' | 'pro',
@@ -33,7 +33,7 @@
  * GET /api/me/plan?op=people&days=30 (admins only) -> { days, since, people: { users, visitors } }
  *   (SQL function admin_people, migration 0021).
  * GET /api/me/plan?op=visits&days=30 (admins only) -> { days, since, capped, visitors: [{ id, release,
- *   visits, events: [{ at, event, route, visit, props: { country, region, ref, src, … } }] }] }:
+ *   visits, events: [{ at, event, route, visit, props: { country, region, city, ref, src, … } }] }] }:
  *   what each not-signed-in browser opened, tapped and how far it scrolled, and when
  *   (product_events). Visitors an admin hid are left out (migration 0024), and so is
  *   every browser a team account has signed in on.
@@ -49,7 +49,7 @@
  *         output_tokens, cost_usd, avg_cost_usd, avg_ms, failed }] }
  *   403 for everyone else; 503 { setup: true } until migration 0017 is applied.
  * Emails (migration 0027, api/_lib/emails.js):
- *   GET /api/cron/emails -> ?op=lifecycle-emails (Vercel cron, Bearer CRON_SECRET): the daily
+ *   GET /api/cron/emails -> ?op=lifecycle-emails (Vercel cron, Bearer <redacted>): the daily
  *     welcome / follow-up / monthly update run; a dry run until LIFECYCLE_EMAILS=on,
  *     RESEND_API_KEY and EMAIL_POSTAL_ADDRESS are set.
  * Daily publish (no migration): GET /api/cron/daily-publish -> ?op=daily-publish-trigger
@@ -162,7 +162,7 @@ async function siteRebuild(fetchImpl) {
   } catch (_e) { return 'failed'; } finally { clearTimeout(t); }
 }
 
-/** Vercel cron (GET /api/cron/daily-question, Bearer CRON_SECRET): one push
+/** Vercel cron (GET /api/cron/daily-question, Bearer <redacted>): one push
  * per device, and first the daily website rebuild (siteRebuild). */
 async function dailyPush(req, res) {
   const secret = process.env.CRON_SECRET;
@@ -530,7 +530,7 @@ function countKinds(list) {
   return c;
 }
 
-/** Vercel cron (GET /api/cron/emails, Bearer CRON_SECRET). Dry run unless fully set up. */
+/** Vercel cron (GET /api/cron/emails, Bearer <redacted>). Dry run unless fully set up. */
 async function emailRun(req, res) {
   const secret = process.env.CRON_SECRET;
   const auth = (req.headers && req.headers.authorization) || '';
@@ -618,12 +618,13 @@ function previewKind(k) {
   return null;
 }
 
-/** Country (ISO code) and region code from Vercel's geo headers; '' when absent. */
+/** Country (ISO code), region code and city from Vercel's geo headers; '' when absent. City arrives URL-encoded. No IP is read or returned. */
 function geoFromHeaders(h) {
   const clean = (v, re) => { let x = String(v || '').trim(); try { x = decodeURIComponent(x); } catch (_e) { /* keep raw */ } return re.test(x) ? x : ''; };
   return {
     country: clean(h['x-vercel-ip-country'], /^[A-Z]{2}$/).toUpperCase(),
     region: clean(h['x-vercel-ip-country-region'], /^[A-Za-z0-9]{1,3}$/).toUpperCase(),
+    city: clean(h['x-vercel-ip-city'], /^[\p{L}][\p{L} .'-]{0,79}$/u),
   };
 }
 
@@ -718,7 +719,7 @@ async function adminPeople(since) { return adminRpcExcludingTeam('admin_people',
  * region, where the visit came from); visitors are keyed by the same 8-char
  * id as admin_people. Capped at 5,000 events, newest periods first if over.
  */
-const VISIT_PROPS = ['country', 'region', 'ref', 'src', 'med', 'camp', 'first_ref', 'first_src', 'label', 'to', 'depth'];
+const VISIT_PROPS = ['country', 'region', 'city', 'ref', 'src', 'med', 'camp', 'first_ref', 'first_src', 'label', 'to', 'depth'];
 async function adminVisits(since) {
   const url = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -1098,9 +1099,9 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // Coarse location for first-party analytics: country and region from the
-  // headers Vercel adds to every request. No IP address or city is returned
-  // or stored, and no sign-in is needed.
+  // Location for first-party analytics: country, region and city from the
+  // headers Vercel adds to every request. No IP address is returned or
+  // stored, and no sign-in is needed.
   if (op === 'geo' && req.method === 'GET') {
     res.setHeader('Cache-Control', 'private, no-store');
     send(res, 200, geoFromHeaders(req.headers || {}));
@@ -1302,3 +1303,4 @@ module.exports._monthsParam = monthsParam;
 module.exports._groupErrors = groupErrors;
 module.exports._sourceBucket = sourceBucket;
 module.exports._periodParam = periodParam;
+module.exports._geoFromHeaders = geoFromHeaders;
