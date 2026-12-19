@@ -33,16 +33,16 @@ function mockRes() {
   };
 }
 
-test('op=geo returns only a country and region, cleaned, without sign-in', async () => {
+test('op=geo returns only country, region and city, cleaned, without sign-in', async () => {
   const plan = require('../me/plan');
   global.fetch = async () => { throw new Error('no network needed'); };
   let res = mockRes();
   await plan({ method: 'GET', headers: { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'ks', 'x-vercel-ip-city': 'Wichita', 'x-forwarded-for': '1.2.3.4' }, query: { op: 'geo' } }, res);
   assert.strictEqual(res.statusCode, 200);
-  assert.deepStrictEqual(res.out, { country: 'US', region: 'KS' });
+  assert.deepStrictEqual(res.out, { country: 'US', region: 'KS', city: 'Wichita' });
   res = mockRes();
   await plan({ method: 'GET', headers: { 'x-vercel-ip-country': '<script>', 'x-vercel-ip-country-region': 'toolongvalue' }, query: { op: 'geo' } }, res);
-  assert.deepStrictEqual(res.out, { country: '', region: '' });
+  assert.deepStrictEqual(res.out, { country: '', region: '', city: '' });
 });
 
 test('op=metrics includes plans and geo when migration 0022 is applied, null when not', async () => {

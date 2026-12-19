@@ -413,7 +413,7 @@ test('grade-answer: failed AI call records nothing', async () => {
 
 test('scenarios/generate: Free -> 403 custom_scenarios upgrade', async () => {
   process.env.OPENAI_API_KEY = 'k';
-  const handler = require('../premium/scenarios/generate');
+  const handler = require('../_lib/handlers/scenariosGenerate');
   const s = stub({ pro: false });
   try {
     const res = fakeRes();

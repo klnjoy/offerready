@@ -15,9 +15,20 @@
     },
     "api/premium/grade-answer.js": {
       "maxDuration": 60
+    },
+    "api/premium/scenarios.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [
+    {
+      "source": "/api/premium/scenarios/generate",
+      "destination": "/api/premium/scenarios?op=generate"
+    },
+    {
+      "source": "/api/premium/scenarios/:slug",
+      "destination": "/api/premium/scenarios?op=slug&slug=:slug"
+    },
     {
       "source": "/api/areas",
       "destination": "/api/ask"
