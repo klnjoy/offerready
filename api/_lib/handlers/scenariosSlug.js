@@ -17,9 +17,9 @@
 
 'use strict';
 
-const { setCors, send } = require('../../_lib/http');
-const { getUser } = require('../../_lib/supabaseAuth');
-const { getPremiumContent, hasEntitlement } = require('../../_lib/entitlements');
+const { setCors, send } = require('../http');
+const { getUser } = require('../supabaseAuth');
+const { getPremiumContent, hasEntitlement } = require('../entitlements');
 
 module.exports = async function handler(req, res) {
   setCors(res, req.headers && req.headers.origin);
@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
 
   // 3) Authorization — must hold the required entitlement (fail closed).
   // The 7-day free trial opens the full library too (plans.inTrial).
-  const ok = (await hasEntitlement(user.id, row.required_entitlement)) || (await require('../../_lib/plans').inTrial(user.id).catch(() => false));
+  const ok = (await hasEntitlement(user.id, row.required_entitlement)) || (await require('../plans').inTrial(user.id).catch(() => false));
   if (!ok) {
     // Return only the teaser + an upgrade signal — never the protected body.
     send(res, 403, {

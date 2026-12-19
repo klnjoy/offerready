@@ -22,16 +22,16 @@
 
 'use strict';
 
-const aiCost = require('../../_lib/aiCost');
+const aiCost = require('../aiCost');
 
-const { setCors, send } = require('../../_lib/http');
-const { getUser } = require('../../_lib/supabaseAuth');
-const { checkQuota, recordUse, quotaError } = require('../../_lib/plans');
-const { getJob } = require('../../_lib/jobs');
-const { getGapAnalysis } = require('../../_lib/readiness');
+const { setCors, send } = require('../http');
+const { getUser } = require('../supabaseAuth');
+const { checkQuota, recordUse, quotaError } = require('../plans');
+const { getJob } = require('../jobs');
+const { getGapAnalysis } = require('../readiness');
 const {
   SYSTEM_PROMPT, buildUserMessage, validateTree,
-} = require('../../_lib/scenarioGen');
+} = require('../scenarioGen');
 
 const DEFAULT_MODEL = 'gpt-4o-mini';
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';

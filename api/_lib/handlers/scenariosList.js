@@ -12,9 +12,9 @@
 
 'use strict';
 
-const { setCors, send } = require('../../_lib/http');
-const { listPremiumTeasers, hasEntitlement } = require('../../_lib/entitlements');
-const { getUser } = require('../../_lib/supabaseAuth');
+const { setCors, send } = require('../http');
+const { listPremiumTeasers, hasEntitlement } = require('../entitlements');
+const { getUser } = require('../supabaseAuth');
 
 module.exports = async function handler(req, res) {
   setCors(res, req.headers && req.headers.origin);

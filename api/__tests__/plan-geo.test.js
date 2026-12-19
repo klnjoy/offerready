@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { _geoFromHeaders } = require('./plan');
+const { _geoFromHeaders } = require('../me/plan');
 
 test('geo returns decoded city, no IP', () => {
   assert.deepEqual(_geoFromHeaders({
