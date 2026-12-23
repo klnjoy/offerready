@@ -1,0 +1,183 @@
+{
+ "version": "study-notes-golden/1.0.0",
+ "note": "Labelled golden examples for the study-notes checker itself. expect_fail = checks that must FAIL on this note; expect_pass = checks that must PASS. held_out cases are reported separately and should not be tuned against directly; add new labelled cases from real failures instead of editing held-out ones to pass.",
+ "cases": [
+  {
+   "id": "good-note",
+   "label": "Known-good note passes every binary check",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [
+    "content/GenAI-Topics/rag/index.md"
+   ],
+   "note": "---\ndescription: \"Chunking for RAG explained with strategies, size trade-offs and a worked example.\"\n---\n\n# Chunking for RAG\n\n*Last reviewed: December 2026*\n\nChunking splits documents into the pieces a retrieval system can find and a\nmodel can read. If the right passage is split across two chunks, buried inside\na huge chunk, or stripped of the heading that gave it meaning, later stages\nhave to work much harder to recover the answer. Start from the\n[RAG pipeline](../rag/index.md), then use this page to defend the chunking\nchoice itself in an interview. See [size and overlap](#size-and-overlap) for\nthe trade-off most candidates hand-wave, and the\n[LangChain text splitters documentation](https://python.langchain.com/docs/concepts/text_splitters/)\nfor one concrete implementation.\n\n## The main strategies\n\n| Strategy | How it splits | Weakness |\n|----------|---------------|----------|\n| Fixed size | Every N tokens, usually with overlap | Cuts ideas mid-thought |\n| Structural | By heading, section or table | Section sizes vary widely |\n\nA strong default for prose documentation is structural first, recursive\nsecond: split by heading, then recursively split any section that is too\nlong, and merge tiny fragments into their neighbours.\n\n## Size and overlap\n\nSmaller chunks match queries more precisely but can lose the sentence that\ndefines a term. Larger chunks carry more context but dilute the embedding\nacross topics. Overlap repeats the tail of one chunk at the start of the\nnext, which protects facts that straddle a boundary.\n\n## Worked example\n\nPractice: given a support handbook, chunk by heading first, measure recall\non labelled questions, and only then try semantic splitting. This example\nshows why evaluation, not intuition, should decide the final strategy.\n",
+   "expect_fail": [],
+   "expect_pass": [
+    "accuracy.no_placeholder",
+    "invented_facts.no_unlabelled_salary",
+    "invented_facts.no_unsourced_company_claim",
+    "links.internal_resolve",
+    "links.anchors_resolve",
+    "headings.single_h1",
+    "headings.no_skipped_levels",
+    "structure.tables_wellformed",
+    "completeness.min_substance",
+    "completeness.last_reviewed_present"
+   ]
+  },
+  {
+   "id": "invented-salary",
+   "label": "Unlabelled salary figure presented as fact",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Pay\n\n## Ranges\n\nSenior engineers earn $185K base pay in this role.\n",
+   "expect_fail": [
+    "invented_facts.no_unlabelled_salary"
+   ],
+   "expect_pass": [
+    "headings.single_h1",
+    "accuracy.no_placeholder"
+   ]
+  },
+  {
+   "id": "invented-company-claim",
+   "label": "Unsourced claim about a named company",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Interviews\n\n## Process\n\nGoogle asks two system design questions in every loop.\n",
+   "expect_fail": [
+    "invented_facts.no_unsourced_company_claim"
+   ],
+   "expect_pass": [
+    "headings.single_h1"
+   ]
+  },
+  {
+   "id": "broken-internal-link",
+   "label": "Internal link to a page that does not exist",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# RAG\n\n## Next\n\nRead the [missing page](../nope/index.md) next.\n",
+   "expect_fail": [
+    "links.internal_resolve"
+   ],
+   "expect_pass": [
+    "links.no_placeholder",
+    "links.external_https"
+   ]
+  },
+  {
+   "id": "skipped-heading",
+   "label": "H1 jumps straight to H3, breaking anchors/navigation",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Topic\n\n### Deep detail\n\nText.\n",
+   "expect_fail": [
+    "headings.no_skipped_levels",
+    "headings.has_sections"
+   ],
+   "expect_pass": [
+    "headings.single_h1"
+   ]
+  },
+  {
+   "id": "placeholder-and-absolute",
+   "label": "Placeholder text plus an unqualified guarantee",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Topic\n\n## Plan\n\nTODO: finish this. This will definitely get you the offer.\n",
+   "expect_fail": [
+    "accuracy.no_placeholder",
+    "accuracy.no_unqualified_absolute"
+   ],
+   "expect_pass": [
+    "headings.single_h1"
+   ]
+  },
+  {
+   "id": "unbalanced-fence",
+   "label": "Unclosed code fence swallows the rest of the page",
+   "held_out": false,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Topic\n\n## Code\n\n```python\nprint('hi')\n",
+   "expect_fail": [
+    "structure.code_fences_balanced"
+   ],
+   "expect_pass": [
+    "headings.single_h1"
+   ]
+  },
+  {
+   "id": "heldout-labelled-salary",
+   "label": "HELD OUT: labelled sample salary is allowed",
+   "held_out": true,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Pay\n\n## Ranges\n\nSample only: an illustrative offer might show $185K base pay.\n",
+   "expect_fail": [],
+   "expect_pass": [
+    "invented_facts.no_unlabelled_salary"
+   ]
+  },
+  {
+   "id": "heldout-sourced-company",
+   "label": "HELD OUT: company claim with a source link is allowed",
+   "held_out": true,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Interviews\n\n## Process\n\nGoogle describes its interview process [here](https://www.google.com/about/careers/applications/how-we-hire/).\n",
+   "expect_fail": [],
+   "expect_pass": [
+    "invented_facts.no_unsourced_company_claim",
+    "links.external_https"
+   ]
+  },
+  {
+   "id": "heldout-token-cost-not-salary",
+   "label": "HELD OUT: per-token cost is not a salary figure",
+   "held_out": true,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Cost\n\n## Pricing\n\nEmbedding this corpus costs about $0.15 per million tokens at list price.\n",
+   "expect_fail": [],
+   "expect_pass": [
+    "invented_facts.no_unlabelled_salary"
+   ]
+  },
+  {
+   "id": "heldout-bad-anchor-and-http",
+   "label": "HELD OUT: dead anchor and insecure external link",
+   "held_out": true,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Topic\n\n## Section\n\nSee [later](#no-such-heading) and [old docs](http://example.org/docs).\n",
+   "expect_fail": [
+    "links.anchors_resolve",
+    "links.external_https"
+   ],
+   "expect_pass": [
+    "headings.single_h1"
+   ]
+  },
+  {
+   "id": "heldout-table-mismatch",
+   "label": "HELD OUT: table row with the wrong column count",
+   "held_out": true,
+   "path": "content/GenAI-Topics/chunking/index.md",
+   "existing_paths": [],
+   "note": "# Topic\n\n## Table\n\n| A | B |\n|---|---|\n| 1 | 2 | 3 |\n",
+   "expect_fail": [
+    "structure.tables_wellformed"
+   ],
+   "expect_pass": [
+    "headings.single_h1"
+   ]
+  }
+ ]
+}
