@@ -162,6 +162,7 @@ nav:
           - AgentCore: learn/agentcore/index.md
           - Bedrock: learn/bedrock/index.md
           - "Observability & Eval": learn/observability/index.md
+          - "AI Evals (Theory)": learn/evals/index.md
           - Tracing in Practice: learn/tracing/index.md
           - "Reliability & Distributed Systems": learn/reliability/index.md
           - SDLC vs AI Lifecycle: learn/ai-lifecycle/index.md
