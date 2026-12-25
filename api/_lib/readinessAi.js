@@ -221,13 +221,12 @@ function validateGap(parsed, resumeText, previousRequirements) {
 // QUESTION GENERATION — JD -> categorized interview questions with difficulty.
 // ===========================================================================
 
-// Target counts per category (spec: 10 technical, 10 behavioral, 5 system
-// design, 5 leadership).
+// Aim for more technical depth in the compact first set, not more questions.
 // A first set of 10 sharp questions for THIS job (owner, Nov 7: fewer, more
 // relevant); "Get more questions" adds another set that doesn't repeat it.
 const QUESTION_TARGETS = {
-  technical: 4,
-  behavioral: 3,
+  technical: 5,
+  behavioral: 2,
   system_design: 2,
   leadership: 1,
 };
@@ -271,18 +270,37 @@ const QUESTIONS_SYSTEM_PROMPT = [
   '  duty of this job.',
   '- Order: the job\'s must-have requirements first, then the gaps listed below.',
   '  One question per core area before any area gets a second.',
-  '- First decide the 4-6 core AREAS this role is tested on (the main duties and',
-  '  stack, e.g. for an AI forward deployed engineer: retrieval and vector search,',
-  '  RAG at scale, agents and tool use, production deployment on the named cloud,',
-  '  coding against APIs, customer discovery). Put the area in "area". Cover every',
-  '  core area; spend most questions on the role\'s CORE, not on side skills.',
+  '- Before writing, privately map the JD to 4-8 essential requirement clusters,',
+  '  including named platforms, specific services/frameworks, deliverables, and',
+  '  operating constraints. Distinguish must-haves from nice-to-haves.',
+  '  Cover the highest-priority clusters across distinct questions. Do not ask',
+  '  a second broad ingestion/architecture question while another explicit core',
+  '  requirement remains untested. Combine tightly related requirements in one',
+  '  scenario rather than increasing the question count. Give each area a short,',
+  '  accurate label; reuse a label only for a genuinely different depth of test.',
+  '- For experienced and senior engineering roles, most technical and system',
+  '  design questions should be concrete work scenarios: a symptom or constraint,',
+  '  the named tools/requirements, the decision to make, and how to verify it.',
+  '  Ask for failure diagnosis, safe recovery, performance/cost, security or',
+  '  operational trade-offs when the JD supports them, not only definitions.',
+  '  Use clearly hypothetical data, failure rates or latency targets if useful;',
+  '  never pretend those numbers describe the actual employer.',
+  '- When a JD explicitly names specific mechanisms (for example dbt incremental',
+  '  models, Snowflake Streams and Tasks, or retrieval recall and cost budgets),',
+  '  test the mechanisms and their application, not merely the umbrella term.',
+  '  These are examples, not a required stack; never inject them into unrelated',
+  '  roles. Scale the depth to the role, including foundation-level jobs.',
   '- Technical questions test knowledge and approach, the way interviewers really',
   '  ask: "How does X work?", "X vs Y: when would you use each?", "How would you',
   '  build / scale / secure X?", "What happens when X fails?", "Write code that…".',
   '  At most ONE technical question may be "describe your experience with…".',
   '- When the JD lists alternatives ("Java or Node.js", "AWS or Azure"), do not',
   '  build questions around the alternatives; ask about the role\'s core instead.',
-  '- System design: a concrete scenario with scale (users, documents, latency).',
+  '- System design: a concrete scenario with scale (users, documents, latency),',
+  '  a failure or business constraint, and a check of whether the design works.',
+  '- Behavioral/leadership: ask about a distinct responsibility the JD supports;',
+  '  allow transferable examples and do not assume the candidate already led a',
+  '  team or experienced a particular incident. Fewer is fine.',
   '- "points": 3-5 short bullets a STRONG answer covers, from general expert',
   '  knowledge (not the candidate\'s resume): the mechanism, the trade-off, the',
   '  numbers or checks that matter, the common mistake. For behavioral and',
@@ -330,7 +348,7 @@ function ctxList(arr, max, itemLen) {
  * the gap-analysis focus (missing skills / keywords / experience). This makes a
  * Data Engineer set materially differ from an AI Engineer set even when the JD
  * prose is similar, and biases questions toward the candidate's actual gaps.
- * It does NOT change the output contract (same 10/10/5/5 categories).
+ * The output schema and maximum ten-question set remain unchanged.
  */
 function buildQuestionsUserMessage(input) {
   const {
@@ -361,7 +379,10 @@ function buildQuestionsUserMessage(input) {
     '',
     'Ground EVERY question in the role above: name its specific technologies,',
     'skills, and gap-focus areas. Technical and system-design questions must be',
-    'specific to this stack (not generic). Behavioral and leadership questions',
+    'specific to this stack (not generic). Before returning, check whether the',
+    'set covers distinct essential JD requirements, includes role-supported failure',
+    'diagnosis/trade-offs, and avoids lightly rephrased questions. Favor concrete',
+    'skills and deliverables over generic breadth. Behavioral and leadership questions',
     'must name a responsibility or situation from THIS job description (not the',
     'generic set every company asks). Generate the question set as JSON now',
     '(at most ' + counts + '; fewer is fine, never pad).',
@@ -377,12 +398,15 @@ function validateQuestions(parsed) {
 
   const clean = [];
   const counts = {};
+  const seenPrompts = new Set();
   for (const q of raw) {
     if (!q || typeof q !== 'object') continue;
     let category = String(q.category || '').toLowerCase().replace(/[\s-]+/g, '_');
     if (VALID_CATEGORIES.indexOf(category) === -1) continue;
-    const prompt = typeof q.prompt === 'string' ? q.prompt.trim() : '';
-    if (!prompt) continue;
+    const prompt = typeof q.prompt === 'string' ? q.prompt.trim().slice(0, 600) : '';
+    const key = questionKey(prompt);
+    if (!key || seenPrompts.has(key)) continue;
+    seenPrompts.add(key);
     // A "tell me about a time" story question is behavioral, whatever the
     // model labelled it (a mislabel steers the weakest-area advice wrong).
     if (category === 'technical' && /\b(tell me about a time|(?:give|share|describe|walk me through)\s+(?:me\s+)?(?:an?\s+)?(?:example|time|situation)\b|an example of a time|a time when you)/i.test(prompt)) category = 'behavioral';
