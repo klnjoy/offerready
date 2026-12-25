@@ -59,6 +59,7 @@ const { TYPE_KEYS: INTERVIEWER_TYPES, buildInterviewerMessages, parseInterviewer
 const DEFAULT_MODEL = 'gpt-4o-mini';
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const REQUEST_TIMEOUT_MS = 30000; // time allowed for OpenAI to start answering
+const HARD_DEADLINE_MS = 35000; // Promise.race ceiling: reply 504 even if fetch/abort hangs
 const STREAM_MAX_MS = 55000; // total budget for a streamed answer, from handler start (maxDuration 60)
 const MAX_OUTPUT_TOKENS = 600; // answers are capped at ~220 words; 900 let the model ramble to the 60 s function cap
 const Q_MAX = 800;
@@ -144,6 +145,56 @@ function setCors(res, origin) {
 function send(res, status, payload) {
   res.status(status).setHeader('Content-Type', 'application/json');
   res.end(JSON.stringify(payload));
+}
+
+/** Stage timing only — never log content, prompts or keys. */
+function stageLog(label, stage, t0) {
+  console.log(`ask ${label} stage=${stage} ms=${Date.now() - t0}`);
+}
+
+/**
+ * Hard deadline around an OpenAI call. AbortController alone proved not
+ * enough live (Dec 25: POST hung 60s, 0 bytes, Vercel maxDuration kill), so
+ * race the work: on expiry abort AND reject with AbortError, so callers
+ * answer 504 even if fetch/abort never settles. Work must not send the
+ * response itself (a late settle must not double-send).
+ */
+async function withDeadline(label, ms, controller, work) {
+  const t0 = Date.now();
+  stageLog(label, 'start', t0);
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      try { if (controller) controller.abort(); } catch (_) { /* ignore */ }
+      const e = new Error(label + ' deadline exceeded');
+      e.name = 'AbortError';
+      e.deadline = true;
+      reject(e);
+    }, ms);
+  });
+  try {
+    const r = await Promise.race([Promise.resolve().then(work), deadline]);
+    stageLog(label, 'done', t0);
+    return r;
+  } catch (e) {
+    stageLog(label, e && e.deadline ? 'deadline' : 'error', t0);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** fetch + JSON body under one deadline; returns {status, data|null}. */
+async function fetchJsonDeadline(label, ms, controller, payload) {
+  return withDeadline(label, ms, controller, async () => {
+    const resp = await fetch(OPENAI_URL, {
+      method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) return { status: resp.status, data: null };
+    return { status: resp.status, data: await resp.json() };
+  });
 }
 
 // eslint-disable-next-line no-control-regex
@@ -509,19 +560,19 @@ async function handler(req, res) {
   if (typeof res.on === 'function') res.on('close', onClose);
 
   try {
-    const resp = await fetch(OPENAI_URL, {
+    const resp = await withDeadline('ask_fetch', HARD_DEADLINE_MS, controller, () => fetch(OPENAI_URL, {
       method: 'POST', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify({
         model, temperature: 0.3, max_tokens: MAX_OUTPUT_TOKENS, messages,
         ...(wantStream ? { stream: true, stream_options: { include_usage: true } } : {}),
       }),
-    });
+    }));
     if (resp.status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
     if (!resp.ok) { console.error(`ask OpenAI status ${resp.status}`); send(res, 502, { error: 'The assistant had an error. Please try again.' }); return; }
 
     if (!wantStream) {
-      const data = await resp.json();
+      const data = await withDeadline('ask_json', Math.max(1000, HARD_DEADLINE_MS - (Date.now() - t0)), controller, () => resp.json());
       await aiCost.track(costFeature, data, t0, meteredUser && meteredUser.id);
       const raw = data && data.choices && data.choices[0] && data.choices[0].message
         ? data.choices[0].message.content : '';
@@ -551,10 +602,11 @@ async function handler(req, res) {
     const filter = createFollowupFilter();
     let streamUsage = null;
     try {
-      ({ usage: streamUsage } = await readOpenAIStream(resp.body, (t) => {
+      ({ usage: streamUsage } = await withDeadline('ask_stream', Math.max(1000, STREAM_MAX_MS - (Date.now() - t0)), controller, () => readOpenAIStream(resp.body, (t) => {
+        if (res.writableEnded) return; // deadline already answered; drop late deltas
         const out = filter.push(t);
         if (out) sse(res, 'delta', { t: out });
-      }));
+      })));
     } catch (err) {
       if (!res.writableEnded) {
         const msg = err && err.name === 'AbortError'
@@ -594,7 +646,7 @@ module.exports = handler;
 module.exports._internal = {
   sanitizeHistory, sanitizeContext, buildSystemPrompt, buildMessages,
   createFollowupFilter, splitFollowups, parseFollowups, pickCitations,
-  readOpenAIStream, HISTORY_TURNS, HISTORY_CHARS,
+  readOpenAIStream, withDeadline, fetchJsonDeadline, HARD_DEADLINE_MS, HISTORY_TURNS, HISTORY_CHARS,
 };
 
 
@@ -616,14 +668,10 @@ async function storyDraft(req, res, body) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const t0 = Date.now();
-    const resp = await fetch(OPENAI_URL, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 700, messages, response_format: { type: 'json_object' } }),
-    });
-    if (resp.status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
-    if (!resp.ok) { console.error(`story_draft OpenAI status ${resp.status}`); send(res, 502, { error: 'Couldn’t draft the story. Please try again.' }); return; }
-    const data = await resp.json();
+    const { status, data } = await fetchJsonDeadline('story_draft', HARD_DEADLINE_MS, controller,
+      { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 700, messages, response_format: { type: 'json_object' } });
+    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (!data) { console.error(`story_draft OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t draft the story. Please try again.' }); return; }
     await aiCost.track('story_draft', data, t0, user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
     const draft = parseDraft(raw);
@@ -658,14 +706,10 @@ async function interviewerQuestions(req, res, body) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const t0 = Date.now();
-    const resp = await fetch(OPENAI_URL, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.4, max_tokens: 1400, messages, response_format: { type: 'json_object' } }),
-    });
-    if (resp.status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
-    if (!resp.ok) { console.error(`interviewer_questions OpenAI status ${resp.status}`); send(res, 502, { error: 'Couldn’t write the questions. Please try again.' }); return; }
-    const data = await resp.json();
+    const { status, data } = await fetchJsonDeadline('interviewer_questions', HARD_DEADLINE_MS, controller,
+      { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.4, max_tokens: 1400, messages, response_format: { type: 'json_object' } });
+    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (!data) { console.error(`interviewer_questions OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t write the questions. Please try again.' }); return; }
     await aiCost.track('interviewer_qs', data, t0, user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
     const result = parseInterviewer(raw);
@@ -697,14 +741,10 @@ async function debriefFill(req, res, body) {
   const timer = setTimeout(() => controller.abort(), transcript ? 50000 : REQUEST_TIMEOUT_MS);
   try {
     const t0 = Date.now();
-    const resp = await fetch(OPENAI_URL, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.2, max_tokens: transcript ? 2400 : 900, messages, response_format: { type: 'json_object' } }),
-    });
-    if (resp.status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
-    if (!resp.ok) { console.error(`debrief_fill OpenAI status ${resp.status}`); send(res, 502, { error: 'Couldn’t fill in the debrief. Please try again.' }); return; }
-    const data = await resp.json();
+    const { status, data } = await fetchJsonDeadline('debrief_fill', transcript ? 55000 : HARD_DEADLINE_MS, controller,
+      { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.2, max_tokens: transcript ? 2400 : 900, messages, response_format: { type: 'json_object' } });
+    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (!data) { console.error(`debrief_fill OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t fill in the debrief. Please try again.' }); return; }
     await aiCost.track('debrief_fill', data, t0, user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
     const fill = parseFill(raw);
@@ -736,14 +776,10 @@ async function storyBatch(req, res, body) {
   const timer = setTimeout(() => controller.abort(), 45000);
   try {
     const t0 = Date.now();
-    const resp = await fetch(OPENAI_URL, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 2200, messages, response_format: { type: 'json_object' } }),
-    });
-    if (resp.status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
-    if (!resp.ok) { console.error(`story_batch OpenAI status ${resp.status}`); send(res, 502, { error: 'Couldn’t draft stories. Please try again.' }); return; }
-    const data = await resp.json();
+    const { status, data } = await fetchJsonDeadline('story_batch', 50000, controller,
+      { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 2200, messages, response_format: { type: 'json_object' } });
+    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (!data) { console.error(`story_batch OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t draft stories. Please try again.' }); return; }
     await aiCost.track('story_batch', data, t0, user && user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
     const stories = parseBatch(raw);
