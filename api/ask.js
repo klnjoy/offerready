@@ -30,7 +30,8 @@
  * Bearer token (401 {signin:true} without), checks the monthly `story_ai`
  * quota (403 quotaError shape when over) and records one use only after a
  * successful answer (stream: before the done frame; JSON: before the reply).
- * Every other request is the anonymous help assistant, unchanged.
+ * The unmetered public help assistant now requires one shared daily
+ * reservation before the provider call. Other signed-in purposes are unchanged.
  *
  * Security/cost: key server-side only, CORS restricted, input capped, one LLM
  * call, no storage, no content logging, no-key -> 503.
@@ -39,6 +40,7 @@
 'use strict';
 
 const aiCost = require('./_lib/aiCost');
+const publicHelpBudget = require('./_lib/publicHelpBudget');
 
 const { AREAS } = require('./_lib/areas');
 
@@ -545,6 +547,20 @@ async function handler(req, res) {
   const wantStream = body.stream === true;
   const messages = buildMessages(question, history, context, area);
   const costFeature = body.purpose === STORY_COACH ? 'story_coach' : 'help_chat';
+  if (costFeature === 'help_chat') {
+    const reservation = await publicHelpBudget.reserve(req);
+    if (reservation !== 'allowed') {
+      res.setHeader('Cache-Control', 'no-store');
+      if (reservation === 'limited') {
+        res.setHeader('Retry-After', String(publicHelpBudget.retryAfterUtcDay()));
+        send(res, 429, { error: 'Free Help has reached its daily limit. You can still use the study library and job preparation. Please try Help again tomorrow.', code: 'help_daily_limit' });
+      } else {
+        send(res, 503, { error: 'Help is temporarily unavailable. You can still use the study library and job preparation.', code: 'help_temporarily_unavailable' });
+      }
+      return;
+    }
+  }
+
 
   const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
   // Vercel kills the function at 60 s, so the stream cap is budgeted from the

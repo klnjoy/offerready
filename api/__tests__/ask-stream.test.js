@@ -57,6 +57,7 @@ let lastFetchBody = null;
 function stubFetch(impl) {
   const orig = global.fetch;
   global.fetch = async (url, opts) => {
+    if (String(url).endsWith('/rest/v1/rpc/take_ai_help')) return { ok: true, json: async () => true };
     lastFetchBody = JSON.parse(opts.body);
     return impl(url, opts);
   };
@@ -78,8 +79,8 @@ const ANSWER_PIECES = [
   ' weighted? | What counts as a keyword? | ', 'How do I raise it fast?',
 ];
 
-test.beforeEach(() => { process.env.OPENAI_API_KEY = 'test-key'; lastFetchBody = null; });
-test.afterEach(() => { delete process.env.OPENAI_API_KEY; });
+test.beforeEach(() => { process.env.OPENAI_API_KEY = 'test-key'; process.env.SUPABASE_URL = 'https://fixture.supabase.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-key'; lastFetchBody = null; });
+test.afterEach(() => { delete process.env.OPENAI_API_KEY; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; });
 
 // ---- streaming ----------------------------------------------------------------
 
