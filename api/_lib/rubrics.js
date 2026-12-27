@@ -19,6 +19,8 @@
 
 'use strict';
 
+const { explicitSecurityQuestion } = require('./securityFeedback');
+
 const RUBRIC_VERSION = '2026-10-1';
 
 /** @typedef {{ id: string, label: string, weight: number, looks_for: string, staff: string, required?: boolean }} Criterion */
@@ -231,6 +233,10 @@ function selectRubric(question, hint) {
   if (/\btell me about a time\b|\bdescribe a (time|situation)\b|\bgive (me )?an example of a time\b/i.test(q)) {
     return /lead|manag|mentor|team|stakeholder|priorit/i.test(q) ? BY_ID.get('leadership') : BY_ID.get('behavioral');
   }
+  // A security objective in the actual question must not be hidden by a
+  // broader topic alias such as "prompt injection prevention" -> RAG. Preserve
+  // behavioral precedence and all non-security hint behavior.
+  if (explicitSecurityQuestion(q)) return BY_ID.get('ai_security');
   if (h) {
     for (const [re, id] of HINT_ALIASES) if (re.test(h)) return BY_ID.get(id);
   }
