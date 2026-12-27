@@ -153,6 +153,7 @@ function stub(world) {
       for (const r of w.ledger) bal[r.feature] = (bal[r.feature] || 0) + r.delta;
       return resp(200, Object.keys(bal).map((f) => ({ feature: f, balance: bal[f] })));
     }
+    if (u.startsWith(SB + '/rest/v1/rpc/take_ai_help')) return resp(200, true);
     if (u.startsWith(SB + '/rest/v1/rpc/usage_counts')) {
       return resp(200, Object.keys(w.counts).map((f) => ({ feature: f, used: w.counts[f] })));
     }
@@ -824,7 +825,7 @@ test('ask story_coach: a failed answer is not recorded', async () => {
   } finally { s.restore(); }
 });
 
-test('ask help assistant (no purpose): still anonymous and unmetered; CORS allows Authorization', async () => {
+test('ask help assistant (no purpose): still anonymous and has only the shared abuse guard; CORS allows Authorization', async () => {
   process.env.OPENAI_API_KEY = 'k';
   const handler = require('../ask');
   const s = stub();
@@ -832,7 +833,7 @@ test('ask help assistant (no purpose): still anonymous and unmetered; CORS allow
     const res = fakeRes();
     await handler(req('POST', { question: 'What is RAG?' }), res);
     assert.equal(res.statusCode, 200);
-    assert.ok(!s.calls.some((c) => c.url.startsWith(SB)), 'no Supabase calls');
+    assert.deepEqual(s.calls.filter((c) => c.url.startsWith(SB)).map(c=>c.url), [SB+'/rest/v1/rpc/take_ai_help'], 'one shared reservation, no account or plan lookup');
     assert.match(res.headers['Access-Control-Allow-Headers'], /Authorization/);
   } finally { s.restore(); }
 });

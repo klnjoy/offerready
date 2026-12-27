@@ -125,3 +125,44 @@ node --test api/__tests__/analyze.test.js
 - The model is configurable via `OPENAI_MODEL` — no code change to switch.
 - Cost control: keep inputs reasonable; consider a Vercel spend limit / OpenAI
   usage cap while validating the MVP.
+
+
+### Public Help abuse guard (Candidate API)
+
+Before deploying the guarded `/api/ask` path, apply
+`supabase/migrations/0047_public_help_abuse_guard.sql` to the **Candidate Prep**
+Supabase database only, after isolated verification and release approval.
+This additive migration does not alter existing records or plan allowances.
+The service role alone can reserve a request; anonymous and authenticated
+clients cannot call its RPC or access the counters.
+
+- The unmetered Help lane (both streaming and JSON) reserves one attempted
+  request **before** calling the model. Existing serverless per-IP throttling
+  remains an extra burst control. A single shared global-row lock serializes
+  reservations across instances; malformed, missing or unavailable quota
+  storage denies requests without reaching OpenAI. There is no automatic
+  reservation retry or refund after provider errors.
+- Defaults: 300 attempted requests per UTC day overall and 40 per network
+  per UTC day, configurable by the server-only `AI_HELP_MAX_PER_DAY` and
+  `AI_HELP_MAX_PER_NETWORK` variables (0 pauses Help). These limits are
+  not a dollar guarantee; actual model/token charges and other endpoints
+  need separate controls. A distributed attacker can still exhaust public
+  Help availability without exceeding the global limit. Core job preparation,
+  plan quotas, paid practice requests, static library and the independent
+  anonymous analysis-preview budget are not changed.
+- Only a daily rotating HMAC network pseudonym, UTC date and counts are
+  stored. No raw network addresses, user IDs, questions or answers. Use a
+  server-only random `AI_HELP_RATE_SALT` if desired; the fallback is the
+  existing anonymous-preview salt or server-only service key, with a distinct
+  HMAC domain. Old counts are pruned on the next admitted request.
+- Test the SQL against an empty isolated database with existing roles and
+  explicitly set the QA flag (`set offerready.qa_isolated = 'yes'`) before
+  running `supabase/tests/public_help_abuse_guard_test.sql`. This tests the
+  count and permission semantics, not multi-connection production load.
+  API regressions run with mocked Supabase/OpenAI in ordinary `npm test`.
+- Deployment order: migration and permissions verification first, then
+  backend merge/deploy. If guard storage temporarily fails, public Help
+  returns an honest unavailable response while the static library and other
+  endpoints still work. For operational issues, keep the defensive limiter
+  and adjust the server budget rather than bypassing it; use prior deployment
+  only under approved emergency rollback and monitor for abuse.
