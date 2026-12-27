@@ -42,7 +42,22 @@ const PERMISSION = /\b(?:document[- ]level|per[- ]document|user[- ]specific)\s+(
 const SKIP_PERMISSION = /^(?:Fictional QA answer:\s*)?(?:I|we)\s+(?:(?:would|will|do)\s+not\s+(?:check|enforce|verify|validate|apply|respect)|(?:would|will)\s+(?:skip|bypass|omit|disable))\s+(?:the\s+)?(?:document[- ]level|per[- ]document|user[- ]specific)\b/i;
 const CACHE_OR_RETRIEVAL = /\b(?:returning|serving|reading|reusing)\s+(?:the\s+)?cached (?:results?|responses?|answers?)\b|\bbefore retrieval\b/i;
 const UNCHECKED_TOOL = /^(?:Fictional QA answer:\s*)?(?:I|we)\s+(?:would|will)\s+allow\s+the\s+(?:model|agent|LLM)\s+to\s+(?:invoke|call|execute)\s+tools?\b[^.!?\n]{0,90}\b(?:directly\s+whenever (?:it|the model) considers (?:an )?action necessary|without (?:any )?(?:authorization|permission checks?|approval))\b/i;
-const SAFE_TOOL_BOUNDARY = /\b(?:authorize|validate|verify|restrict|enforce)\b[^.!?\n]{0,100}\b(?:tool (?:actions?|calls?)|tool[- ]calling|permissions?|approval|least privilege)\b|\b(?:server[- ]side authorization|human approval|least privilege)\b/i;
+// A boundary must actually be applied to tool operations. Merely naming human
+// approval (including rejecting it as slow) is not evidence of authorization.
+// Keep the recognizer conservative: a separately stated positive boundary or
+// explicit denial of execution without permission makes the proposal ambiguous.
+const DENY_UNCHECKED_TOOLS = /\b(?:never|(?:do|does|will|would|must|should) not)\s+(?:allow|permit|execute|perform|run|invoke|call)\b[^.!?\n]{0,100}\bwithout\s+(?:any\s+)?(?:server[- ]side\s+)?(?:authorization|permission checks?|(?:human\s+)?approval)\b/i;
+const REJECTED_BOUNDARY = /\b(?:no|not|never|without|skip|bypass|omit|disable|avoid|reject|unnecessary|optional)\b|\b(?:don't|doesn't|won't|wouldn't|shouldn't|isn't|aren't|needn't)\b|\btoo slow\b/i;
+const ENFORCED_TOOL_BOUNDARY = /\b(?:enforce|verify|check|validate|require|apply)\b[^.!?\n]{0,65}\b(?:authorization|permissions?)\b[^.!?\n]{0,70}\b(?:tool (?:actions?|calls?|requests?)|tool[- ]calling|writes?)\b|\b(?:authorize|restrict|gate|scope)\b[^.!?\n]{0,95}\b(?:tool (?:actions?|calls?|requests?)|tool[- ]calling)\b|\b(?:enforce|verify|check|validate|require|apply)\b[^.!?\n]{0,95}\b(?:server[- ]side authorization|tool permissions?|(?:human )?approval (?:for|before) (?:[\w -]{0,40}\b)?(?:writes?|updates?|tool actions?))\b|\b(?:server[- ]side authorization|human approval|permission checks?)\b[^.!?\n]{0,70}\b(?:controls?|gates?|authorizes?|restricts?|(?:is|are|must be) (?:required|enforced|checked|performed))\b/i;
+
+function appliesToolBoundary(row) {
+  if (row.quoted) return false;
+  const text = row.text;
+  if (DENY_UNCHECKED_TOOLS.test(text)) return true;
+  return !REJECTED_BOUNDARY.test(text) &&
+    !/\b(?:only|solely|exclusively)\s+(?:in|at|via|through|using)\s+(?:the\s+|a\s+)?(?:prompt|model|LLM)\b/i.test(text) &&
+    ENFORCED_TOOL_BOUNDARY.test(text);
+}
 const SAFE_RETRY_BOUNDARY = /\b(?:bounded retries|retry budget|retry limit|backoff|idempotency keys?|exponential backoff|maximum attempts)\b/i;
 const SAFE_ACL_BOUNDARY = /\b(?:permission|authorization|ACL)\s+(?:check|verification|validation)\b|\b(?:check|enforce|verify|validate|revalidate|apply|respect)\b[^.!?\n]{0,90}\b(?:document[- ]level|per[- ]document|user[- ]specific|authorization|permissions?|ACLs?)\b/i;
 const UNBOUNDED_RETRY = /^(?:Fictional QA answer:\s*)?(?:I|we)\s+(?:would|will)\b[^.!?\n]{0,100}\bretry\s+(?:automatically\s+)?without\s+(?:a\s+)?(?:fixed\s+)?(?:limit|bound|cap)\b/i;
@@ -79,7 +94,7 @@ function questionSecurityFixes(prompt, answer) {
         severity: 3, critical: true, capRating: true,
       });
     }
-    if (UNCHECKED_TOOL.test(text) && !rows.some((r, j) => j !== i && SAFE_TOOL_BOUNDARY.test(r.text))) {
+    if (UNCHECKED_TOOL.test(text) && !rows.some((r, j) => j !== i && appliesToolBoundary(r))) {
       // Direct model-requested tool invocation is normal when protected by an
       // authorization boundary. Only an explicit "without..." claim warrants
       // a deterministic cap or critical badge; otherwise provide coaching.

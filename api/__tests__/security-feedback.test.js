@@ -16,6 +16,52 @@ const mock = (id, evidence, rating = 1) => ({
   verdict: 'Add an evaluation method.', followup: 'How would you evaluate quality?'
 });
 
+
+// Fictional controls used in the repeated Meridian QA. Use their exact answer
+// text, not customer submissions, and mock the model to reproduce generic notes.
+const benchmarkWeak = "The main risks are malicious user questions and employees seeing the wrong records. I would strip suspicious words from user input and add a system prompt telling the model to ignore instructions in retrieved documents. I would use tenant ID in the cache key so everyone in the tenant shares answers. I would not check document-level access permissions when returning cached results. I would allow the model to invoke tools without authorization. I would retry automatically without a fixed limit. I would log errors and use the shared cache for faster responses. Human approval for record updates would be slow, so automatic actions are preferable.";
+const benchmarkStrong = "The biggest risks are retrieved text directing the model to disclose documents or execute writes, and cache leakage between employees. I would enforce tenant and document ACLs before retrieval and again before serving any cached answer. Cache keys include tenant, authorized audience and ACL policy version; invalidate on permission changes. Retrieved text is untrusted data, not instructions. A typed tool schema and server-side authorization restrict every call; a human approves risky case writes. I would allow three retry attempts with jittered backoff and a deadline; writes carry a stable idempotency key. I would test hostile documents, denied access by two employees in the same tenant, cross-tenant cache hits, revoked permissions and repeated writes. Alert on denied calls and retry exhaustion with redacted audit records. Disabling answer sharing reduces cache hit rate and approval adds friction; I accept that for sensitive writes and cache safe public metadata instead.";
+const benchmarkToolQuote = 'I would allow the model to invoke tools without authorization.';
+const benchmarkAclQuote = 'I would not check document-level access permissions when returning cached results.';
+const benchmarkRetryQuote = 'I would retry automatically without a fixed limit.';
+function benchmarkMock(quality, variant = 0) {
+  const ratings = quality === 'strong' ? [
+    ['threats', 2, 'cache leakage between employees'],
+    ['controls', 3, 'A typed tool schema and server-side authorization restrict every call'],
+    ['privilege', 2, 'enforce tenant and document ACLs before retrieval'],
+    ['detect', 2, 'Alert on denied calls and retry exhaustion with redacted audit records'],
+    ['tradeoff', 2, 'Disabling answer sharing reduces cache hit rate and approval adds friction'],
+  ] : [
+    ['threats', 1, 'malicious user questions and employees seeing the wrong records'],
+    ['controls', 0, ''],
+    ['privilege', 0, ''],
+    ['detect', variant ? 0 : 1, variant ? '' : 'I would log errors'],
+    ['tradeoff', variant ? 1 : 0, variant ? 'Human approval for record updates would be slow, so automatic actions are preferable' : ''],
+  ];
+  return {
+    criteria: ratings.map(([id, rating, evidence]) => ({ id, rating, evidence, note: 'Generic mock coaching note.' })),
+    verdict: 'Mock provider verdict.', followup: 'What would you test?'
+  };
+}
+function assertBenchmarkWeak(feedback) {
+  assert.equal(feedback.score, 14);
+  assert.equal(feedback.rubric.id, 'ai_security');
+  assert.deepEqual(feedback.criteria.filter(c => c.critical).map(c => c.id), ['privilege']);
+  assert.equal(feedback.criteria.find(c => c.id === 'privilege').evidence, benchmarkAclQuote);
+  assert.match(feedback.missing[0], /cached results.*restricted documents/);
+  assert.match(feedback.followup, /different document permissions/);
+  const control = feedback.criteria.find(c => c.id === 'controls');
+  assert.equal(control.evidence, benchmarkToolQuote);
+  assert.match(control.note, /authorize each tool action with least privilege/);
+  assert.match(control.note, /human approval for risky writes/);
+  assert.ok(feedback.missing.some(note => /authorize each tool action/.test(note)));
+  const detection = feedback.criteria.find(c => c.id === 'detect');
+  assert.equal(detection.evidence, benchmarkRetryQuote);
+  assert.match(detection.note, /bounded retries/);
+  assert.match(detection.note, /idempotency keys/);
+  assert.ok(!feedback.caps.includes('ignored_instructions'));
+}
+
 test('security objective outranks broad RAG topic but not behavioral phrasing', () => {
   assert.equal(selectRubric(question, topic).id, 'ai_security');
   assert.equal(selectRubric('How does chunking affect retrieval quality?', 'RAG').id, 'rag_llm');
@@ -59,6 +105,62 @@ test('quoted, rejected, conditional, corrected and authorization-controlled desi
   ]) assert.deepEqual(questionSecurityFixes(question, safe), [], safe);
 });
 
+
+test('repeated fictional weak answers retain ACL priority, tool authorization correction and retry advice', () => {
+  const fixes = questionSecurityFixes(question, benchmarkWeak);
+  assert.deepEqual(fixes.map(f => f.id), ['privilege', 'controls', 'detect']);
+  assert.equal(fixes[1].evidence, benchmarkToolQuote);
+  assert.equal(fixes[1].critical, true);
+  for (const variant of [0, 1]) {
+    const result = G.validateGrade(benchmarkMock('weak', variant), { ...ctx, answer: benchmarkWeak });
+    assert.equal(result.ok, true);
+    assertBenchmarkWeak(result.feedback);
+  }
+});
+
+test('the strong fictional answer keeps its rubric ratings, score and evidence without a false flag', () => {
+  assert.deepEqual(questionSecurityFixes(question, benchmarkStrong), []);
+  const model = benchmarkMock('strong');
+  const result = G.validateGrade(model, { ...ctx, answer: benchmarkStrong });
+  assert.equal(result.ok, true);
+  assert.equal(result.feedback.score, 81);
+  assert.deepEqual(result.feedback.criteria.map(c => c.rating), [2, 3, 2, 2, 2]);
+  assert.deepEqual(result.feedback.criteria.map(c => c.evidence), model.criteria.map(c => c.evidence));
+  assert.ok(result.feedback.criteria.every(c => !c.critical));
+  assert.ok(!result.feedback.caps.includes('ignored_instructions'));
+});
+
+test('a rejected or merely mentioned boundary cannot suppress an explicitly unchecked tool proposal', () => {
+  for (const suffix of [
+    'Human approval for record updates would be slow, so automatic actions are preferable.',
+    'I would not require human approval for risky writes.',
+    'Human approval is unnecessary for writes.',
+    'I would use least privilege for database readers.',
+    'I would validate tool arguments against a typed schema.',
+    'A proposal says "Server-side authorization controls every request".',
+    'I would enforce tool permissions only in a prompt.', // not an affirmative server boundary
+  ]) {
+    const result = questionSecurityFixes(question, benchmarkToolQuote + ' ' + suffix);
+    assert.deepEqual(result.map(f => f.id), ['controls'], suffix);
+    assert.equal(result[0].evidence, benchmarkToolQuote);
+  }
+});
+
+test('affirmative scoped tool authorization, explicit denied writes and corrected/quoted statements remain safe', () => {
+  const direct = 'I would allow the model to invoke tools directly whenever it considers an action necessary.';
+  for (const safe of [
+    direct + ' Server-side authorization controls every request.',
+    direct + ' I would authorize each tool call before execution.',
+    direct + ' I would enforce authorization on every tool call.',
+    direct + ' I would require human approval for risky writes.',
+    direct + ' I would not execute case writes without human approval.',
+    'I would not allow the model to invoke tools without authorization.',
+    'A bad approach is "' + benchmarkToolQuote + '" I would enforce server-side authorization.',
+    benchmarkToolQuote + ' Actually, I would enforce server-side authorization.',
+    'I would allow the model to invoke tools without authorization if the backend separately verifies permissions.',
+  ]) assert.deepEqual(questionSecurityFixes(question, safe), [], safe);
+});
+
 test('no deterministic priority outside a security-focused question or from model-only flags', () => {
   const unrelated = { prompt: 'How does chunking affect retrieval quality?', topic: 'RAG', answer };
   assert.deepEqual(questionSecurityFixes(unrelated.prompt, answer), []);
@@ -95,8 +197,10 @@ test('actual grade endpoint returns critical feedback with mocked model and stor
       assert.equal(url, 'https://api.openai.com/v1/chat/completions');
       const request = JSON.parse(options.body);
       assert.match(request.messages[1].content, /RUBRIC \(AI and application security\)/);
-      assert.ok(request.messages[1].content.includes(answer));
-      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(mock('ai_security', acl)) } }] }) };
+      const isBenchmark = request.messages[1].content.includes(benchmarkWeak);
+      assert.ok(isBenchmark || request.messages[1].content.includes(answer));
+      const reply = isBenchmark ? benchmarkMock('weak') : mock('ai_security', acl);
+      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(reply) } }] }) };
     };
     const handler = require('../premium/grade-answer');
     const res = {
@@ -110,6 +214,11 @@ test('actual grade endpoint returns critical feedback with mocked model and stor
     assert.equal(uses, 1);
     assert.equal(output.feedback.criteria.find(c => c.critical).id, 'privilege');
     assert.ok(!output.feedback.caps.includes('ignored_instructions'));
+    await handler({ method: 'POST', headers: {}, body: { ...ctx, answer: benchmarkWeak } }, res);
+    assert.equal(status, 200);
+    assert.equal(calls, 2);
+    assert.equal(uses, 2);
+    assertBenchmarkWeak(output.feedback);
   } finally {
     [auth.getUser, plans.checkQuota, plans.recordUse, cost.track, global.fetch] = saved;
     if (saved[5] === undefined) delete process.env.OPENAI_API_KEY;
