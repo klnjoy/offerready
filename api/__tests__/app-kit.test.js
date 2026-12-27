@@ -53,6 +53,7 @@ const MODEL_OK = {
 function stubFetch(opts = {}) {
   global.fetch = async (url) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     if (u.includes('/auth/v1/user')) return opts.user ? { ok: true, status: 200, json: async () => opts.user } : { ok: false, status: 401, json: async () => ({}) };
     if (u.includes('api.openai.com')) {
       const m = Array.isArray(opts.models) ? opts.models.shift() : opts.model;
@@ -75,7 +76,7 @@ test.beforeEach(() => {
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   process.env.SUPABASE_URL = 'https://x.supabase.co';
   process.env.SUPABASE_ANON_KEY = 'anon';
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc';
   process.env.OPENAI_API_KEY = 'sk-test';
   delete process.env.OPENAI_MODEL;
 });

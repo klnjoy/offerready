@@ -53,6 +53,7 @@ const {
 const { importJobUrl } = require('./_lib/jobImport');
 const COPILOT = require('./_lib/copilot');
 const TOPIC_Q = require('./_lib/topicQuestions');
+const signedAiBudget = require('./_lib/signedAiBudget');
 const aiCost = require('./_lib/aiCost');
 
 const DEFAULT_MODEL = 'gpt-4o-mini';
@@ -168,6 +169,7 @@ async function handleAnalyzeJd(body, res, user, extra) {
   // "The analysis could not be understood". Give it ample headroom (more when a
   // resume is present). gpt-4o-mini supports up to 16k output tokens.
   const analyzeMaxTokens = resume ? 4000 : 2600;
+  if (user && !await signedAiBudget.enforce(res, user.id)) return;
   const out = await callOpenAI(JD_SYSTEM_PROMPT, buildJdUserMessage({ jobDescription, targetRole, resume }), analyzeMaxTokens, 0.2, 'analyze_job', user && user.id);
   if (!out.ok) { send(res, out.status, { error: out.error }); return; }
   const parsed = safeParseModelJson(out.content);
@@ -204,6 +206,7 @@ async function handleGapAnalysis(body, res, user) {
   if (!previousRequirements.length && Array.isArray(body.previousRequirements)) {
     previousRequirements = body.previousRequirements.slice(0, 14);
   }
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const out = await callOpenAI(
     GAP_SYSTEM_PROMPT,
     buildGapUserMessage({
@@ -301,6 +304,7 @@ async function handleGenerateQuestions(body, res, user) {
 
   // One retry when the model returns an incomplete set (and there's time left
   // in the 60 s function budget).
+  if (!await signedAiBudget.enforce(res, user.id, 2)) return;
   const started = Date.now();
   let result = null;
   let lastErr = null;
@@ -368,6 +372,7 @@ async function handleGenerateModelAnswers(body, res, user) {
     return;
   }
 
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const out = await callOpenAI(
     MODEL_ANSWERS_SYSTEM_PROMPT,
     buildModelAnswersUserMessage({
@@ -516,6 +521,7 @@ async function handleCopilot(body, res, user) {
       ? { question: String(body.thread.question || '').slice(0, 400), answer: String(body.thread.answer || '').slice(0, 1200) }
       : null,
   };
+  if (!await signedAiBudget.enforce(res, user.id, 2)) return;
   const out = await callOpenAI(COPILOT.SYSTEM_PROMPT, COPILOT.buildUserMessage(input), 3200, 0.4, 'coach', user && user.id);
   if (!out.ok) { send(res, out.status, { error: out.error }); return; }
   let v = COPILOT.validateCopilot(safeParseModelJson(out.content), input);
@@ -550,6 +556,7 @@ async function handleCopilot(body, res, user) {
 async function handleTopicQuestions(body, res, user) {
   const r = TOPIC_Q.readInput(body);
   if (!r.ok) { send(res, 400, { error: r.error }); return; }
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const out = await callOpenAI(TOPIC_Q.SYSTEM_PROMPT, TOPIC_Q.buildUserMessage(r.input), 2600, 0.7, 'topic_questions', user && user.id);
   if (!out.ok) { send(res, out.status, { error: out.error }); return; }
   const v = TOPIC_Q.validate(safeParseModelJson(out.content), r.input);

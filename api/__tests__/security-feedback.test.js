@@ -184,6 +184,8 @@ test('actual grade endpoint returns critical feedback with mocked model and stor
   const auth = require('../_lib/supabaseAuth');
   const plans = require('../_lib/plans');
   const cost = require('../_lib/aiCost');
+  const budget = require('../_lib/signedAiBudget');
+  const realReserve = budget.reserve;
   const saved = [auth.getUser, plans.checkQuota, plans.recordUse, cost.track, global.fetch, process.env.OPENAI_API_KEY];
   let calls = 0, uses = 0, status, output;
   try {
@@ -191,6 +193,7 @@ test('actual grade endpoint returns critical feedback with mocked model and stor
     plans.checkQuota = async () => ({ ok: true });
     plans.recordUse = async () => { uses++; };
     cost.track = async () => {};
+    budget.reserve = async () => 'allowed';
     process.env.OPENAI_API_KEY = 'fictional-test-only';
     global.fetch = async (url, options) => {
       calls++;
@@ -221,6 +224,7 @@ test('actual grade endpoint returns critical feedback with mocked model and stor
     assertBenchmarkWeak(output.feedback);
   } finally {
     [auth.getUser, plans.checkQuota, plans.recordUse, cost.track, global.fetch] = saved;
+    budget.reserve = realReserve;
     if (saved[5] === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = saved[5];
   }

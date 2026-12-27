@@ -22,6 +22,7 @@
 
 'use strict';
 
+const signedAiBudget = require('../signedAiBudget');
 const aiCost = require('../aiCost');
 
 const { setCors, send } = require('../http');
@@ -106,6 +107,7 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  if (!await signedAiBudget.enforce(res, user.id, 1)) return;
   const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

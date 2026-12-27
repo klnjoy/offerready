@@ -48,12 +48,13 @@ test('add: markdown and bullet marks are stripped', () => {
 test('add mode: end to end with a mocked model, counted once', async () => {
   const plans = require('../_lib/plans');
   const realCheck = plans.checkQuota, realRecord = plans.recordUse, realFetch = global.fetch;
-  Object.assign(process.env, { SUPABASE_URL: 'https://db.example.co', SUPABASE_ANON_KEY: 'anon', OPENAI_API_KEY: 'sk-test' });
+  Object.assign(process.env, { SUPABASE_URL: 'https://db.example.co', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc', OPENAI_API_KEY: 'sk-test' });
   let recorded = 0;
   plans.checkQuota = async () => ({ ok: true, plan: 'pro', used: 3, limit: 100 });
   plans.recordUse = async () => { recorded++; };
   global.fetch = async (url) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     if (u.includes('/auth/v1/user')) return { ok: true, status: 200, json: async () => ({ id: 'user-1', email: 'u@example.com' }) };
     if (u.includes('openai.com')) return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ bullet: 'Built a LangGraph agent that triages about 200 support tickets a day with human review', needs_fact: false, fact_question: null, covers: true }) }, finish_reason: 'stop' }], usage: {} }) };
     return { ok: true, status: 200, json: async () => ([]) };

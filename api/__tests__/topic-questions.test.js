@@ -75,6 +75,7 @@ test('signed in gets questions; the bank list and job title reach the prompt', a
   let sent = null;
   global.fetch = async (url, opts) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     if (u.includes('/auth/v1/user')) return { ok: true, status: 200, json: async () => ({ id: 'u1', email: 'u@x.com' }) };
     if (u.includes('api.openai.com')) { sent = JSON.parse(opts.body); return { ok: true, status: 200, json: async () => ({ model: 'gpt-4o-mini', choices: [{ message: { content: JSON.stringify({ questions: QS }) } }] }) }; }
     return { ok: true, status: 201, json: async () => [] };

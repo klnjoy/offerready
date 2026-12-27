@@ -39,6 +39,7 @@
 
 'use strict';
 
+const signedAiBudget = require('./_lib/signedAiBudget');
 const aiCost = require('./_lib/aiCost');
 const publicHelpBudget = require('./_lib/publicHelpBudget');
 
@@ -546,6 +547,7 @@ async function handler(req, res) {
   const area = (body && typeof body.area === 'string' && body.area) || 'all';
   const wantStream = body.stream === true;
   const messages = buildMessages(question, history, context, area);
+  if (meteredUser && !await signedAiBudget.enforce(res, meteredUser.id)) return;
   const costFeature = body.purpose === STORY_COACH ? 'story_coach' : 'help_chat';
   if (costFeature === 'help_chat') {
     const reservation = await publicHelpBudget.reserve(req);
@@ -679,6 +681,7 @@ async function storyDraft(req, res, body) {
   const q = await checkQuota(user.id, 'story_ai');
   if (!q.ok) { send(res, 403, quotaError(q, 'story_ai')); return; }
   const ctx = sanitizeContext(body.context);
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const messages = buildDraftMessages(notes, ctx && ctx.job);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -717,6 +720,7 @@ async function interviewerQuestions(req, res, body) {
   const user = await getUser(req);
   if (!user) { send(res, 401, { error: 'Sign in to get questions for your interviewer.', signin: true }); return; }
   const ctx = sanitizeContext(body.context);
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const messages = buildInterviewerMessages(type, cleanStr(body.role, 80), ctx && ctx.job);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -752,6 +756,7 @@ async function debriefFill(req, res, body) {
   const user = await getUser(req);
   if (!user) { send(res, 401, { error: 'Sign in to fill in a debrief with AI.', signin: true }); return; }
   const ctx = sanitizeContext(body.context);
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const messages = transcript ? buildTranscriptMessages(recap, ctx && ctx.job) : buildFillMessages(recap, ctx && ctx.job);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), transcript ? 50000 : REQUEST_TIMEOUT_MS);
@@ -787,6 +792,7 @@ async function storyBatch(req, res, body) {
   const q = await checkQuota(user.id, 'story_ai');
   if (!q.ok) { send(res, 403, quotaError(q, 'story_ai')); return; }
   const ctx = sanitizeContext(body.context);
+  if (!await signedAiBudget.enforce(res, user.id)) return;
   const messages = buildBatchMessages(resume, body.competencies, ctx && ctx.job);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);

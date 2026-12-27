@@ -67,6 +67,7 @@
 
 'use strict';
 
+const signedAiBudget = require('../_lib/signedAiBudget');
 const aiCost = require('../_lib/aiCost');
 
 const crypto = require('crypto');
@@ -571,6 +572,7 @@ async function handler(req, res) {
   }
 
   // 5) One model call.
+  if (!await signedAiBudget.enforce(res, user.id, 1)) return;
   const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
