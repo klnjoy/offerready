@@ -22,6 +22,7 @@
 
 'use strict';
 
+const signedAiBudget = require('../_lib/signedAiBudget');
 const aiCost = require('../_lib/aiCost');
 
 const { setCors, send } = require('../_lib/http');
@@ -75,6 +76,7 @@ module.exports = async function handler(req, res) {
   const ctx = { prompt, signals, model: model_answer, answer, topic };
   if (!prompt) { send(res, 400, { error: 'Missing the question to grade against.' }); return; }
 
+  if (!await signedAiBudget.enforce(res, user.id, 1)) return;
   const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

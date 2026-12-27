@@ -54,6 +54,7 @@
 
 'use strict';
 
+const signedAiBudget = require('../signedAiBudget');
 const aiCost = require('../aiCost');
 
 const { setCors, send } = require('../http');
@@ -571,6 +572,7 @@ async function handler(req, res) {
   }
   if (quota && quota.ok === false) { send(res, 403, plans.quotaError(quota, FEATURE)); return; }
 
+  if (!await signedAiBudget.enforce(res, user.id, draftMode || addMode ? 1 : 2)) return;
   const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

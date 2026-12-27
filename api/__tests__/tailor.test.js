@@ -54,6 +54,7 @@ function stubFetch(opts = {}) {
   const calls = [];
   global.fetch = async (url, init) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     calls.push({ url: u, init });
     if (u.includes('/auth/v1/user')) {
       if (!opts.user) return { ok: false, status: 401, json: async () => ({}) };
@@ -89,7 +90,7 @@ test.beforeEach(() => {
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   process.env.SUPABASE_URL = 'https://x.supabase.co';
   process.env.SUPABASE_ANON_KEY = 'anon';
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc';
   process.env.OPENAI_API_KEY = 'sk-test';
   delete process.env.OPENAI_MODEL;
   plans._internal._reset();

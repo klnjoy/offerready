@@ -39,6 +39,7 @@ function stub(world) {
   const orig = global.fetch;
   global.fetch = async (url, opts) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     const o = opts || {};
     calls.push({ url: u, method: o.method || 'GET', body: o.body ? JSON.parse(o.body) : null });
     if (u.startsWith(SB + '/auth/v1/user')) {

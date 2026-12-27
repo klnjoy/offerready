@@ -34,6 +34,7 @@ async function ask(replies) {
   let calls = 0; const sent = [];
   global.fetch = async (url, opts) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     if (u.includes('/auth/v1/user')) return { ok: true, status: 200, json: async () => ({ id: 'u1', email: 'u@x.com' }) };
     if (u.includes('api.openai.com')) {
       sent.push(JSON.parse(opts.body).messages[1].content);

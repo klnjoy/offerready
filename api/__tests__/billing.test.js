@@ -70,6 +70,7 @@ function stub(world) {
   const orig = global.fetch;
   global.fetch = async (url, opts) => {
     const u = String(url);
+    if (u.endsWith('/rest/v1/rpc/take_signed_ai')) return { ok:true, status:200, json:async()=>true };
     const o = opts || {};
     const method = o.method || 'GET';
     calls.push({ url: u, method, body: o.body });
