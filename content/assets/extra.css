@@ -1868,3 +1868,78 @@ a.ig-feature.ig-link .ig-d {
   background: var(--or-link);
   color: var(--md-default-bg-color);
 }
+
+/* Main Study Library homepage only. Keep the existing hero CTAs, role tracks
+   and directory; move the real learning choices closer to the first screen. */
+.md-typeset .or-library-home-hero {
+  padding: 1.3rem 2rem;
+  margin: 0 0 1.2rem;
+}
+.md-typeset .or-library-home-hero h1 {
+  font-size: clamp(2.15rem, 4vw, 2.8rem);
+  line-height: 1.15;
+}
+.md-typeset .or-library-home-hero .home-hero {
+  font-size: 1rem;
+  line-height: 1.55;
+  margin: .6rem 0 .8rem;
+  max-width: 55rem;
+}
+.md-typeset .or-library-home-hero .home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .8rem 0 .7rem;
+}
+.md-typeset .or-library-home-hero .home-cta .md-button {
+  margin: 0;
+  min-height: 2.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.md-typeset .or-library-home-hero .or-home-stats {
+  margin: .4rem 0 0;
+  gap: .4rem;
+}
+/* A light hero uses dark text, not the old white-on-light stat chips.
+   Opaque surfaces allow the contrast to remain readable in both schemes. */
+[data-md-color-scheme="default"] .md-typeset .or-library-home-hero .or-home-stats span {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #33445f;
+}
+[data-md-color-scheme="default"] .md-typeset .or-library-home-hero .or-home-stats strong { color: #0b1b33; }
+[data-md-color-scheme="slate"] .md-typeset .or-library-home-hero .or-home-stats span {
+  background: #101d35;
+  color: #d9e4f6;
+  border-color: #3d5276;
+}
+[data-md-color-scheme="slate"] .md-typeset .or-library-home-hero .or-home-stats strong { color: #fff; }
+.md-typeset .or-library-home-hero + h2#choose-your-learning-route { margin-top: 1rem; }
+/* Three balanced direct routes on wide screens; smaller viewports use the
+   same fluid rules as the Learn overview. */
+@media screen and (min-width: 76.25em) {
+  .md-typeset .grid.or-home-learning-routes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.md-typeset .grid.or-steps > ul > li { border-top: 3px solid var(--or-signal) !important; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .or-library-home-hero { padding: 1.15rem 1rem; margin-bottom: 1rem; }
+  .md-typeset .or-library-home-hero h1 { font-size: 2.1rem; }
+  .md-typeset .or-library-home-hero .home-cta .md-button { flex: 1 1 100%; }
+}
+
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .or-library-home-hero .home-hero { font-size: .9rem; line-height: 1.5; }
+  .md-typeset .or-library-home-hero .or-home-stats {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .md-typeset .or-library-home-hero .or-home-stats span {
+    padding: .35rem .5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+}
