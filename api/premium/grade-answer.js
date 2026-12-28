@@ -24,6 +24,7 @@
 
 const signedAiBudget = require('../_lib/signedAiBudget');
 const aiCost = require('../_lib/aiCost');
+const providerThrottle = require('../_lib/providerThrottle');
 
 const { setCors, send } = require('../_lib/http');
 const { getUser } = require('../_lib/supabaseAuth');
@@ -102,7 +103,7 @@ module.exports = async function handler(req, res) {
       }),
     });
 
-    if (resp.status === 429) { send(res, 429, { error: 'The feedback service is busy. Try again in a moment.' }); return; }
+    if (resp.status === 429) { providerThrottle.sendThrottle(res, await providerThrottle.classify429(resp)); return; }
     if (!resp.ok) {
       console.error(`OpenAI non-OK status (grade): ${resp.status}`);
       send(res, 502, { error: 'The feedback service returned an error. Please try again.' });

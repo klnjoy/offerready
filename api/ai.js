@@ -55,6 +55,7 @@ const COPILOT = require('./_lib/copilot');
 const TOPIC_Q = require('./_lib/topicQuestions');
 const signedAiBudget = require('./_lib/signedAiBudget');
 const aiCost = require('./_lib/aiCost');
+const providerThrottle = require('./_lib/providerThrottle');
 
 const DEFAULT_MODEL = 'gpt-4o-mini';
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
@@ -85,7 +86,7 @@ async function callOpenAI(system, user, maxTokens, temperature, feature, userId)
         ],
       }),
     });
-    if (resp.status === 429) return { ok: false, status: 429, error: 'The AI service is busy. Try again in a moment.' };
+    if (resp.status === 429) return { ok: false, status: 429, throttle: await providerThrottle.classify429(resp) };
     if (!resp.ok) {
       console.error(`OpenAI non-OK status (ai): ${resp.status}`);
       return { ok: false, status: 502, error: 'The AI service returned an error. Please try again.' };
@@ -102,6 +103,13 @@ async function callOpenAI(system, user, maxTokens, temperature, feature, userId)
   } finally {
     clearTimeout(timer);
   }
+}
+
+// A provider stop is not the account's plan quota. Preserve its non-retryable
+// contract across every router branch, including a failed corrective retry.
+function sendModelFailure(res, out) {
+  if (out.throttle) providerThrottle.sendThrottle(res, out.throttle);
+  else send(res, out.status, { error: out.error });
 }
 
 /** analyze_jd — same output shape as /api/analyze-job (with resource mapping). */
@@ -171,7 +179,7 @@ async function handleAnalyzeJd(body, res, user, extra) {
   const analyzeMaxTokens = resume ? 4000 : 2600;
   if (user && !await signedAiBudget.enforce(res, user.id)) return;
   const out = await callOpenAI(JD_SYSTEM_PROMPT, buildJdUserMessage({ jobDescription, targetRole, resume }), analyzeMaxTokens, 0.2, 'analyze_job', user && user.id);
-  if (!out.ok) { send(res, out.status, { error: out.error }); return; }
+  if (!out.ok) { sendModelFailure(res, out); return; }
   const parsed = safeParseModelJson(out.content);
   if (!parsed) {
     // Valid-JSON mode is on, so a parse failure almost always means truncation
@@ -219,7 +227,7 @@ async function handleGapAnalysis(body, res, user) {
     // The per-requirement evidence list roughly doubles the output.
     2600, 0.2, 'resume_match', user && user.id
   );
-  if (!out.ok) { send(res, out.status, { error: out.error }); return; }
+  if (!out.ok) { sendModelFailure(res, out); return; }
   // Quotes are checked against the resume that was sent (never stored).
   const result = validateGap(safeParseModelJson(out.content), String(body.resumeText || body.resume || '').slice(0, 12000), previousRequirements);
   if (!result.ok) { send(res, 502, { error: 'Could not produce a gap analysis. Please try again.' }); return; }
@@ -318,7 +326,7 @@ async function handleGenerateQuestions(body, res, user) {
     if (r.ok) result = r;
   }
   if (!result) {
-    if (lastErr) { send(res, lastErr.status, { error: lastErr.error }); return; }
+    if (lastErr) { sendModelFailure(res, lastErr); return; }
     send(res, 502, { error: 'Could not generate a full question set. Please try again.' });
     return;
   }
@@ -384,7 +392,7 @@ async function handleGenerateModelAnswers(body, res, user) {
     // One short answer per question: ~150 words each, 10 questions max.
     5000, 0.3, 'job_model_answers', user && user.id
   );
-  if (!out.ok) { send(res, out.status, { error: out.error }); return; }
+  if (!out.ok) { sendModelFailure(res, out); return; }
   const v = validateModelAnswers(safeParseModelJson(out.content), missing);
   if (!v.ok) { send(res, 502, { error: 'Could not write model answers this time. Please try again.' }); return; }
 
@@ -523,7 +531,7 @@ async function handleCopilot(body, res, user) {
   };
   if (!await signedAiBudget.enforce(res, user.id, 2)) return;
   const out = await callOpenAI(COPILOT.SYSTEM_PROMPT, COPILOT.buildUserMessage(input), 3200, 0.4, 'coach', user && user.id);
-  if (!out.ok) { send(res, out.status, { error: out.error }); return; }
+  if (!out.ok) { sendModelFailure(res, out); return; }
   let v = COPILOT.validateCopilot(safeParseModelJson(out.content), input);
   // One rewrite when the answer broke a rule we can check in code: a system question without its
   // intro or diagram, or filler words ("seamless", "robust", "operational efficiency"...).
@@ -558,7 +566,7 @@ async function handleTopicQuestions(body, res, user) {
   if (!r.ok) { send(res, 400, { error: r.error }); return; }
   if (!await signedAiBudget.enforce(res, user.id)) return;
   const out = await callOpenAI(TOPIC_Q.SYSTEM_PROMPT, TOPIC_Q.buildUserMessage(r.input), 2600, 0.7, 'topic_questions', user && user.id);
-  if (!out.ok) { send(res, out.status, { error: out.error }); return; }
+  if (!out.ok) { sendModelFailure(res, out); return; }
   const v = TOPIC_Q.validate(safeParseModelJson(out.content), r.input);
   if (!v.ok) { send(res, 502, { error: 'Couldn’t write questions this time. Please try again.' }); return; }
   send(res, 200, { ok: true, action: 'topic_questions', topic: r.input.topic, questions: v.questions });

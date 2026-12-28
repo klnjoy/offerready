@@ -24,6 +24,7 @@
 
 const signedAiBudget = require('../signedAiBudget');
 const aiCost = require('../aiCost');
+const providerThrottle = require('../providerThrottle');
 
 const { setCors, send } = require('../http');
 const { getUser } = require('../supabaseAuth');
@@ -133,7 +134,7 @@ module.exports = async function handler(req, res) {
       }),
     });
 
-    if (resp.status === 429) { send(res, 429, { error: 'The generation service is busy. Try again in a moment.' }); return; }
+    if (resp.status === 429) { providerThrottle.sendThrottle(res, await providerThrottle.classify429(resp)); return; }
     if (!resp.ok) {
       console.error(`OpenAI non-OK status (generate): ${resp.status}`);
       send(res, 502, { error: 'The generation service returned an error. Please try again.' });

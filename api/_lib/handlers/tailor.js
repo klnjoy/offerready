@@ -56,6 +56,7 @@
 
 const signedAiBudget = require('../signedAiBudget');
 const aiCost = require('../aiCost');
+const providerThrottle = require('../providerThrottle');
 
 const { setCors, send } = require('../http');
 const { getUser } = require('../supabaseAuth');
@@ -593,6 +594,7 @@ async function handler(req, res) {
         messages,
       }),
     });
+    if (resp.status === 429) return { ok: false, status: 429, throttle: await providerThrottle.classify429(resp) };
     if (!resp.ok) return { ok: false, status: resp.status };
     const data = await resp.json();
     await aiCost.track('tailor', data, t0, user && user.id);
@@ -601,7 +603,7 @@ async function handler(req, res) {
   };
   try {
     let r = await ask();
-    if (!r.ok && r.status === 429) { send(res, 429, { error: 'Tailoring is busy. Try again in a moment.' }); return; }
+    if (r.throttle) { providerThrottle.sendThrottle(res, r.throttle); return; }
     if (!r.ok) {
       console.error(`OpenAI non-OK status (tailor): ${r.status}`);
       send(res, 502, { error: 'Tailoring had an error. Please try again.' });
@@ -629,6 +631,7 @@ async function handler(req, res) {
     if (!result.ok && result.reason !== 'empty') {
       console.error('tailor output failed validation, retrying:', result.reason, r.finish);
       const r2 = await ask('Your previous reply was not valid or was cut off. Reply with a short, valid JSON object only: keep each "why" under 15 words.');
+      if (r2.throttle) { providerThrottle.sendThrottle(res, r2.throttle); return; }
       if (r2.ok) { parsedOut = safeParseJson(r2.content); result = validateOutput(parsedOut, v); }
     }
     const remove = validateRemove(parsedOut, v, result.ok ? result.value.map((x) => x.index) : []);
