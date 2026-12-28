@@ -37,6 +37,7 @@
 
 const signedAiBudget = require('../signedAiBudget');
 const aiCost = require('../aiCost');
+const providerThrottle = require('../providerThrottle');
 const { setCors, send } = require('../http');
 const { getUser } = require('../supabaseAuth');
 const plans = require('../plans');
@@ -280,6 +281,7 @@ async function handler(req, res) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify({ model, temperature: 0.4, max_tokens: MAX_OUTPUT_TOKENS, response_format: { type: 'json_object' }, messages }),
     });
+    if (resp.status === 429) return { ok: false, status: 429, throttle: await providerThrottle.classify429(resp) };
     if (!resp.ok) return { ok: false, status: resp.status };
     const data = await resp.json();
     await aiCost.track('appkit', data, t0, user && user.id);
@@ -288,12 +290,13 @@ async function handler(req, res) {
   };
   try {
     const r = await ask();
-    if (!r.ok && r.status === 429) { send(res, 429, { error: 'Busy right now. Try again in a moment.' }); return; }
+    if (r.throttle) { providerThrottle.sendThrottle(res, r.throttle); return; }
     if (!r.ok) { console.error(`OpenAI non-OK status (appkit): ${r.status}`); send(res, 502, { error: 'The kit had an error. Please try again.' }); return; }
     let result = validateOutput(tailor.safeParseJson(r.content), v);
     if (!result.ok) {
       console.error('appkit output failed validation, retrying:', result.reason, r.finish);
       const r2 = await ask('Your previous reply was not valid or was cut off. Reply with a valid JSON object only, keeping every answer under 150 words.');
+      if (r2.throttle) { providerThrottle.sendThrottle(res, r2.throttle); return; }
       if (r2.ok) result = validateOutput(tailor.safeParseJson(r2.content), v);
     }
     if (!result.ok) { send(res, 502, { error: 'Couldn’t read the kit. Please try again.' }); return; }

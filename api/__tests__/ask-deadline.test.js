@@ -52,7 +52,18 @@ test('fetchJsonDeadline times out on a hung fetch + hung json', async () => {
     global.fetch = async () => ({ ok: false, status: 429, json: async () => ({}) });
     assert.deepStrictEqual(
       await fetchJsonDeadline('test_429', 1000, new AbortController(), {}),
-      { status: 429, data: null },
+      {
+        status: 429,
+        data: null,
+        throttle: {
+          payload: {
+            error: 'AI assistance is temporarily unavailable. Your existing work is unchanged, and no practice credits were charged for this failed request.',
+            code: 'ai_provider_unavailable',
+            retryable: false,
+          },
+          retryAfter: null,
+        },
+      },
     );
   } finally {
     global.fetch = realFetch;

@@ -41,6 +41,7 @@
 
 const signedAiBudget = require('./_lib/signedAiBudget');
 const aiCost = require('./_lib/aiCost');
+const providerThrottle = require('./_lib/providerThrottle');
 const publicHelpBudget = require('./_lib/publicHelpBudget');
 
 const { AREAS } = require('./_lib/areas');
@@ -195,6 +196,7 @@ async function fetchJsonDeadline(label, ms, controller, payload) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify(payload),
     });
+    if (resp.status === 429) return { status: 429, data: null, throttle: await providerThrottle.classify429(resp) };
     if (!resp.ok) return { status: resp.status, data: null };
     return { status: resp.status, data: await resp.json() };
   });
@@ -586,7 +588,7 @@ async function handler(req, res) {
         ...(wantStream ? { stream: true, stream_options: { include_usage: true } } : {}),
       }),
     }));
-    if (resp.status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (resp.status === 429) { providerThrottle.sendThrottle(res, await providerThrottle.classify429(resp)); return; }
     if (!resp.ok) { console.error(`ask OpenAI status ${resp.status}`); send(res, 502, { error: 'The assistant had an error. Please try again.' }); return; }
 
     if (!wantStream) {
@@ -687,9 +689,9 @@ async function storyDraft(req, res, body) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const t0 = Date.now();
-    const { status, data } = await fetchJsonDeadline('story_draft', HARD_DEADLINE_MS, controller,
+    const { status, data, throttle } = await fetchJsonDeadline('story_draft', HARD_DEADLINE_MS, controller,
       { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 700, messages, response_format: { type: 'json_object' } });
-    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (status === 429) { providerThrottle.sendThrottle(res, throttle); return; }
     if (!data) { console.error(`story_draft OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t draft the story. Please try again.' }); return; }
     await aiCost.track('story_draft', data, t0, user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
@@ -726,9 +728,9 @@ async function interviewerQuestions(req, res, body) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const t0 = Date.now();
-    const { status, data } = await fetchJsonDeadline('interviewer_questions', HARD_DEADLINE_MS, controller,
+    const { status, data, throttle } = await fetchJsonDeadline('interviewer_questions', HARD_DEADLINE_MS, controller,
       { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.4, max_tokens: 1400, messages, response_format: { type: 'json_object' } });
-    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (status === 429) { providerThrottle.sendThrottle(res, throttle); return; }
     if (!data) { console.error(`interviewer_questions OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t write the questions. Please try again.' }); return; }
     await aiCost.track('interviewer_qs', data, t0, user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
@@ -762,9 +764,9 @@ async function debriefFill(req, res, body) {
   const timer = setTimeout(() => controller.abort(), transcript ? 50000 : REQUEST_TIMEOUT_MS);
   try {
     const t0 = Date.now();
-    const { status, data } = await fetchJsonDeadline('debrief_fill', transcript ? 55000 : HARD_DEADLINE_MS, controller,
+    const { status, data, throttle } = await fetchJsonDeadline('debrief_fill', transcript ? 55000 : HARD_DEADLINE_MS, controller,
       { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.2, max_tokens: transcript ? 2400 : 900, messages, response_format: { type: 'json_object' } });
-    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (status === 429) { providerThrottle.sendThrottle(res, throttle); return; }
     if (!data) { console.error(`debrief_fill OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t fill in the debrief. Please try again.' }); return; }
     await aiCost.track('debrief_fill', data, t0, user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
@@ -798,9 +800,9 @@ async function storyBatch(req, res, body) {
   const timer = setTimeout(() => controller.abort(), 45000);
   try {
     const t0 = Date.now();
-    const { status, data } = await fetchJsonDeadline('story_batch', 50000, controller,
+    const { status, data, throttle } = await fetchJsonDeadline('story_batch', 50000, controller,
       { model: process.env.OPENAI_MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 2200, messages, response_format: { type: 'json_object' } });
-    if (status === 429) { send(res, 429, { error: 'Busy right now — try again in a moment.' }); return; }
+    if (status === 429) { providerThrottle.sendThrottle(res, throttle); return; }
     if (!data) { console.error(`story_batch OpenAI status ${status}`); send(res, 502, { error: 'Couldn’t draft stories. Please try again.' }); return; }
     await aiCost.track('story_batch', data, t0, user && user.id);
     const raw = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';

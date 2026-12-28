@@ -34,6 +34,40 @@ saved work and offline library content are not charged.
   Monthly quota fail-open behavior/concurrent success-ledger races remain
   separate issues; the hard daily guard bounds exposure even then.
 
+## Provider hard spend limits and rate responses
+
+These local ceilings do not configure a provider dollar cap. Before setting a
+hard spend limit, verify the paying provider project/key and whether production,
+preview, Employer Assessments and QA share that scope; review recent actual
+spend. Keep alerts and enforce any separately approved cap only on the intended
+scope. Key rotation requires checking the new key's limit. Tracked spend and
+hard-limit enforcement can lag slightly.
+
+All Candidate Prep provider routes keep HTTP 429 for compatibility, but expose
+a deliberately generic machine-readable result:
+- `ai_provider_paused`, `retryable:false`: confirmed provider spend, usage or
+  depleted-credit stop. Do not retry until the operator resolves that limit;
+  this does not indicate that a Candidate Prep account needs to upgrade.
+- `ai_provider_rate_limited`, `retryable:true`: identified transient provider
+  throttle. Honor the normalized Retry-After header when present.
+- `ai_provider_unavailable`, `retryable:false`: unknown/malformed 429 cause or
+  an explicit provider do-not-retry signal. Do not assume repeated requests will
+  fix it.
+
+The API does not reissue a 429 request. Existing bounded corrective retries can
+still be used for malformed successful generations; if that corrective request
+is rejected, report the provider stop, except that a usable first answer may
+still be returned by Coach. Failed requests do not consume successful-use
+credits or replace saved results. The earlier safety reservation remains
+consumed. Server logs retain only allowlisted error codes and a conventionally
+formatted provider request ID when available, never the raw error body/message.
+Browser clients should display the supplied message and avoid automatic retry
+on `retryable:false`.
+
+Provider documentation: [error codes](https://developers.openai.com/api/docs/guides/error-codes)
+and [spend limits](https://developers.openai.com/api/docs/guides/spend-limits).
+No provider budget or key change is part of this repository change.
+
 ## Safe rollout and rollback
 
 1. Verify the exact PR, API CI and isolated SQL check. Apply
