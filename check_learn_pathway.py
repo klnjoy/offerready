@@ -19,6 +19,9 @@ class LearnPage(HTMLParser):
         self.div_depth = 0
         self.cards = {g: 0 for g in GROUPS}
         self.hrefs = []
+        self.targets = {}
+        self.all_hrefs = set()
+        self.role_cards = 0
         self.ids = set()
         self.cells = []
         self.first_cell = False
@@ -31,6 +34,10 @@ class LearnPage(HTMLParser):
         a = dict(attrs)
         if "id" in a:
             self.ids.add(a["id"])
+        if tag == "div" and "or-interview-role-card" in a.get("class", "").split():
+            self.role_cards += 1
+        if tag == "a" and a.get("href"):
+            self.all_hrefs.add(a["href"])
         if tag == "div":
             if self.group:
                 self.div_depth += 1
@@ -42,6 +49,7 @@ class LearnPage(HTMLParser):
             self.cards[self.group] += 1
         if self.group and tag == "a" and a.get("href"):
             self.hrefs.append(a["href"])
+            self.targets[a["href"]] = a.get("target")
         if tag == "table":
             self.in_table = True
         if self.in_table and tag == "tr":
@@ -106,3 +114,21 @@ assert home_checked == 8, home_checked
 assert any("learn/index.html#enterprise-delivery-pathway" in href for href in home.hrefs)
 print(f"PASS: 3 homepage routes ({home_checked} links), 3 Learn routes, 6 enterprise stages, "
       f"all 21 existing steps, {checked} rendered Learn route links and anchors.")
+
+# Cross-page fragment links use native anchor navigation (Material skips its
+# instant router when an anchor has an explicit target). Production Vercel
+# rewrite otherwise occasionally loses the fragment on the first click.
+for fragment in ("learn-build-ship-grow", "ai-fde-forward-deployed-engineer",
+                 "enterprise-delivery-pathway"):
+    links = [href for href in home.hrefs if href.endswith("#" + fragment)]
+    assert len(links) == 1 and home.targets[links[0]] == "_self", (fragment, links)
+overview = parse(SITE / "interview" / "interview-guide-overview.html")
+assert overview.role_cards == 7, overview.role_cards
+assert {"role-tracks", "ai-engineer", "data-engineer", "forward-deployed-engineer",
+        "ai-platform", "architect-staff", "engineering-manager", "program-agile-product",
+        "plans-and-scenarios", "recommended-study-order", "all-question-banks",
+        "role-general", "data-platform", "genai-stack", "ai-platform-leadership",
+        "non-technical", "how-each-page-is-structured"} <= overview.ids
+assert {"https://getofferready.app/practice", "https://getofferready.app/practice/bank",
+        "https://getofferready.app/defend"} <= overview.all_hrefs
+print("PASS: native homepage section links, seven Interview Guide role cards and preserved section anchors.")
