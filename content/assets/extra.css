@@ -1765,3 +1765,106 @@ a.ig-feature.ig-link .ig-d {
   .md-typeset .or-home-stats span { font-size: 0.72rem; padding: 0.26rem 0.65rem; }
   .md-typeset .grid.cards > ul > li { padding: 1.05rem 1.1rem; }
 }
+
+/* ---- Enterprise study workspace: wider, legible, task-oriented Learn hub ----
+   Keep both native MkDocs sidebars, search, theme, instant navigation and
+   mobile drawer. Expand the shared grid only on wider desktops; text remains
+   a readable measure while diagrams, tables and learning cards can use space. */
+@media screen and (min-width: 90em) {
+  .md-grid { max-width: 86rem; }
+  .md-content__inner.md-typeset > p,
+  .md-content__inner.md-typeset > ul:not(.md-nav__list),
+  .md-content__inner.md-typeset > ol { max-width: 88ch; }
+}
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item:not(.md-nav__item--nested) > a.md-nav__link {
+    font-weight: 450;
+    line-height: 1.4;
+  }
+}
+/* Scope new cards to the learning routes and enterprise sequence only. */
+.md-typeset .grid.or-learn-routes,
+.md-typeset .grid.or-learn-delivery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: .75rem;
+}
+.md-typeset .grid.or-learn-routes > ul > li,
+.md-typeset .grid.or-learn-delivery > ul > li {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  min-width: 0;
+  padding: .9rem 1rem;
+  border-top: 3px solid var(--or-signal) !important;
+  overflow-wrap: anywhere;
+}
+.md-typeset .grid.or-learn-routes > ul > li > p,
+.md-typeset .grid.or-learn-delivery > ul > li > p {
+  margin: .15rem 0;
+  font-size: .8rem;
+  line-height: 1.5;
+}
+.md-typeset .grid.or-learn-routes > ul > li > p:first-child,
+.md-typeset .grid.or-learn-delivery > ul > li > p:first-child {
+  color: var(--md-default-fg-color);
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.md-typeset .grid.or-learn-routes > ul > li > p:last-child,
+.md-typeset .grid.or-learn-delivery > ul > li > p:last-child {
+  margin-top: auto;
+  padding-top: .4rem;
+  border-top: 1px solid var(--or-border);
+}
+.md-typeset .grid.or-learn-routes a,
+.md-typeset .grid.or-learn-delivery a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  max-width: 100%;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  font-weight: 600;
+}
+.md-typeset .grid.or-learn-routes a:focus-visible,
+.md-typeset .grid.or-learn-delivery a:focus-visible {
+  outline: 2px solid var(--or-link);
+  outline-offset: 2px;
+  border-radius: .2rem;
+}
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .grid.or-learn-routes,
+  .md-typeset .grid.or-learn-delivery { grid-template-columns: minmax(0,1fr); }
+  .md-typeset .grid.or-learn-routes > ul > li,
+  .md-typeset .grid.or-learn-delivery > ul > li { padding: .85rem .9rem; }
+}
+
+.md-typeset .or-learn-actions > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .8rem 0 0;
+}
+.md-typeset .or-learn-actions .md-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2rem;
+  text-align: center;
+}
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .or-learn-actions .md-button { flex: 1 1 100%; }
+}
+
+@media screen and (min-width: 90em) {
+  .md-typeset .grid.or-learn-delivery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.md-typeset .or-learn-actions .md-button {
+  color: var(--or-link);
+  border-color: var(--or-link);
+}
+.md-typeset .or-learn-actions .md-button:hover,
+.md-typeset .or-learn-actions .md-button:focus-visible {
+  background: var(--or-link);
+  color: var(--md-default-bg-color);
+}

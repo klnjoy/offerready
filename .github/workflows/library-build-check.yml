@@ -1,0 +1,32 @@
+name: Library build check
+on:
+  pull_request:
+    paths:
+      - "content/**"
+      - "personal-docs/**"
+      - "overrides/**"
+      - "mkdocs.yml"
+      - "sync_docs.py"
+      - "check_site.py"
+      - "check_learn_pathway.py"
+      - ".github/workflows/library-build-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python sync_docs.py
+      - run: python build_practice_questions.py
+      - run: python check_site.py
+      - run: mkdocs build --clean
+      - run: python check_learn_pathway.py

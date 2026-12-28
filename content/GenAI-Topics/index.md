@@ -16,6 +16,42 @@ platform or forward-deployed roles who need to explain *why* a design works, not
 just which library to import. If you'd rather build something first, start with
 the [Setup Guides](../Setup-Guides/index.md) and come back here for the theory.
 
+## Choose your learning route
+
+You do not have to read the entire library. Pick the route that matches the
+work you want to do, then use **Start by role** for your interview timeline.
+
+<div class="grid cards or-learn-routes" markdown>
+
+-   :material-robot-outline: **AI engineering & FDE**
+
+    Learn model behavior, retrieval, agents, tool permissions and production AI.
+
+    [21-step AI roadmap](#learn-build-ship-grow) · [FDE role track](../Where-To-Start/index.md#ai-fde-forward-deployed-engineer)
+
+-   :material-database: **Data & cloud engineering**
+
+    Go from data pipelines and modelling to governed AI on enterprise platforms.
+
+    [Data & cloud](../Technologies/index.md) · [Databricks](../Technologies/databricks/index.md) · [Snowflake Cortex](../Snowflake-Cortex/index.md) · [Fabric interview Q&A](../Personal-SourceCode/Microsoft_Fabric_Interview_QA.md)
+
+-   :material-shield-check-outline: **Enterprise AI & architecture**
+
+    Design for customer requirements, secure access, integration, operational
+    reliability and measurable outcomes.
+
+    [Enterprise delivery pathway](#enterprise-delivery-pathway) · [Enterprise & security](../Enterprise/index.md)
+
+</div>
+
+<div class="or-learn-actions" markdown>
+
+[Find your role and timeline](../Where-To-Start/index.md){ .md-button }
+[Build with guided projects](../Setup-Guides/index.md){ .md-button }
+
+</div>
+
+
 ## Learn → Build → Ship → Grow
 
 **Study in this order: Step 1 to Step 21.** Every topic an AI engineer is
@@ -85,6 +121,68 @@ start.
     who gets paid, why inference is the bill that grows, and the interview
     questions it brings.
     Ready to build? [7 AI projects that get you interviews](../Projects/portfolio/index.md).
+
+## Enterprise delivery pathway
+
+Use this pathway when your interview or project is about getting AI into
+production across a business. Start with the customer's problem, not a tool
+or model. These are suggested learning outcomes, not certifications.
+
+<div class="grid cards or-learn-delivery" markdown>
+
+-   **01 · Discover business needs**
+
+    Map the workflow, constraints, stakeholders and success criteria.
+    Decide whether AI is appropriate at all.
+
+    [FDE customer scenarios](../Personal-SourceCode/FDE_Customer_Interview_QA.md) · [AI lifecycle](ai-lifecycle/index.md)
+
+-   **02 · Choose architecture and integrations**
+
+    Defend a deterministic workflow, RAG or an agent; map the data, existing
+    APIs and failure boundaries. Produce an architecture decision record.
+
+    [Agent architecture](agent-architecture/index.md) · [Reference architectures](../Enterprise/reference-architectures/index.md)
+
+-   **03 · Protect enterprise data**
+
+    Apply end-user identity, document-level authorization, least-privilege
+    tool access and human approval for sensitive actions. Make denial safe.
+
+    [Security architecture](../Enterprise/security-architecture/index.md) · [RBAC](../Enterprise/rbac/index.md) · [Compliance](../Enterprise/compliance/index.md)
+
+-   **04 · Build and deploy reliably**
+
+    Plan the prototype, integration, timeouts, retries, queues, rollback and
+    service ownership. Document operating and infrastructure trade-offs.
+
+    [LLMOps](llmops/index.md) · [Reliability](reliability/index.md) · [Kubernetes](kubernetes/index.md)
+
+-   **05 · Evaluate and observe**
+
+    Establish a reference test set, run quality and security regressions,
+    measure latency and cost, and retain an audit trail.
+
+    [Evaluation](evals/index.md) · [Enterprise monitoring](../Enterprise/monitoring/index.md) · [Audit logging](../Enterprise/audit-logging/index.md)
+
+-   **06 · Demonstrate business value**
+
+    Compare against the existing workflow, explain quality and cost trade-offs
+    to stakeholders, and define release criteria and a handover plan.
+
+    [Cost optimization](cost-optimization/index.md) · [AI economics](ai-economics/index.md) · [FDE customer scenarios](../Personal-SourceCode/FDE_Customer_Interview_QA.md)
+
+</div>
+
+!!! tip "Apply the pathway to a fictional enterprise problem"
+    [Banking fraud investigation assistant](https://getofferready.app/learn/case-studies/fraud-investigation):
+    practice secure legacy-system integration, bounded AI assistance and
+    independently reconciled ledger evidence. For a document-access example,
+    study the [private AI document assistant](https://getofferready.app/learn/case-studies/private-ai).
+    Both are simulations, not claims of real deployments.
+
+[Open the complete enterprise section](../Enterprise/index.md){ .md-button .md-button--primary }
+
 
 ## 1. Foundations
 
