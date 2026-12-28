@@ -36,7 +36,7 @@ core pages in order.
 
 Builds LLM features, RAG and agents into products.
 
-**Minimum experience:** 5+ years.
+**Experience:** Requirements vary by employer and level. Build programming, LLM and retrieval fundamentals for early-career roles; experienced roles typically expect ownership of production systems and engineering trade-offs. Check the specific job posting.
 
 **Study in this order:**
 
@@ -53,7 +53,7 @@ Builds LLM features, RAG and agents into products.
 
 Builds with customers: discovery, prototypes and getting AI into production at their site.
 
-**Minimum experience:** 10 years.
+**Experience:** Requirements vary by posting. Some graduate and associate roles combine mentoring with hands-on delivery; senior FDE roles typically expect independent customer discovery, architecture, integration and production ownership. Check the degree, experience and travel requirements for your target role.
 
 **Study in this order:**
 
@@ -68,7 +68,7 @@ Builds with customers: discovery, prototypes and getting AI into production at t
 
 Builds model serving, LLM gateways, evaluation and the infrastructure under AI apps.
 
-**Minimum experience:** for DevOps people.
+**Experience:** Platform, software engineering or DevOps/SRE foundations are useful; the required level and background depend on the posting.
 
 **Study in this order:**
 
