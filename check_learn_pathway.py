@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parent / "site"
+HOME = SITE / "index.html"
 HUB = SITE / "learn" / "index.html"
 GROUPS = {"or-learn-routes": 3, "or-learn-delivery": 6}
 
@@ -81,14 +82,27 @@ assert page.cards == GROUPS, page.cards
 assert page.cells == list(range(1, 22)), page.cells
 assert {"genai-topics", "choose-your-learning-route", "learn-build-ship-grow",
         "enterprise-delivery-pathway", "practise-what-you-read"} <= page.ids
-checked = 0
-for href in page.hrefs:
-    u = urlsplit(href)
-    assert not u.scheme and not u.netloc, f"Expected a library or in-page route: {href}"
-    target = (HUB.parent / unquote(u.path)).resolve() if u.path else HUB
-    assert target.is_relative_to(SITE) and target.is_file(), f"Missing target: {href}"
-    if u.fragment:
-        assert unquote(u.fragment) in parse(target).ids, f"Missing anchor: {href}"
-    checked += 1
+def check_routes(page, origin):
+    checked = 0
+    for href in page.hrefs:
+        u = urlsplit(href)
+        assert not u.scheme and not u.netloc, f"Expected a library or in-page route: {href}"
+        target = (origin.parent / unquote(u.path)).resolve() if u.path else origin
+        assert target.is_relative_to(SITE) and target.is_file(), f"Missing target: {href}"
+        if u.fragment:
+            assert unquote(u.fragment) in parse(target).ids, f"Missing anchor: {href}"
+        checked += 1
+    return checked
+
+
+checked = check_routes(page, HUB)
 assert checked >= 20, checked
-print(f"PASS: 3 learning routes, 6 enterprise stages, all 21 existing steps, {checked} rendered route links and anchors.")
+home = parse(HOME)
+assert home.cards == {"or-learn-routes": 3, "or-learn-delivery": 0}, home.cards
+assert {"offerready", "choose-your-learning-route", "start-here-study-in-this-order",
+        "not-sure-where-to-begin", "whats-in-the-library", "practice-with-your-own-job"} <= home.ids
+home_checked = check_routes(home, HOME)
+assert home_checked == 8, home_checked
+assert any("learn/index.html#enterprise-delivery-pathway" in href for href in home.hrefs)
+print(f"PASS: 3 homepage routes ({home_checked} links), 3 Learn routes, 6 enterprise stages, "
+      f"all 21 existing steps, {checked} rendered Learn route links and anchors.")

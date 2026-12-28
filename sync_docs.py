@@ -905,16 +905,15 @@ def write_index(md_catalog, modules) -> None:
     # the learning material behind it.
     app = "https://getofferready.app/"
     lines = [
-        '<div class="or-hero" markdown>',
+        '<div class="or-hero or-library-home-hero" markdown>',
         "",
         "# OfferReady",
         "",
         '<p class="or-hero-eyebrow">Study library</p>',
         "",
         '<p class="home-hero"><strong>The concepts behind the questions.</strong> '
-        "Deep-dive notes on GenAI, agents, data platforms and cloud, plus "
-        "interview guides by role — every path numbered, so you always know "
-        "what to read next.</p>",
+        "Deep-dive notes on GenAI, agents, data platforms, cloud and enterprise delivery. "
+        "Numbered study paths and role-based interview guides show what to read next.</p>",
         "",
         '<p class="home-cta" markdown>'
         "[Start by role](Where-To-Start/index.md){ .md-button .md-button--primary }"
@@ -932,6 +931,37 @@ def write_index(md_catalog, modules) -> None:
         "<span><strong>708</strong> interview questions</span>"
         "<span><strong>36</strong> topics</span>"
         "</p>",
+        "",
+        "</div>",
+        "",
+        "## Choose your learning route",
+        "",
+        "Start with the work you want to do. Each route takes you to the existing "
+        "study pages, practical scenarios and interview preparation.",
+        "",
+        '<div class="grid cards or-learn-routes or-home-learning-routes" markdown>',
+        "",
+        "-   :material-robot-outline: __AI engineering & FDE__",
+        "",
+        "    Learn LLMs, RAG, agents, context engineering, safety and how to ship AI.",
+        "",
+        "    [21-step AI roadmap](GenAI-Topics/index.md#learn-build-ship-grow) · "
+        "[FDE role track](Where-To-Start/index.md#ai-fde-forward-deployed-engineer)",
+        "",
+        "-   :material-database: __Data & cloud engineering__",
+        "",
+        "    Build and operate dependable data platforms, from pipelines to governed AI.",
+        "",
+        "    [Data & cloud](Technologies/index.md) · [Databricks](Technologies/databricks/index.md) · "
+        "[Snowflake Cortex](Snowflake-Cortex/index.md) · [Fabric interview Q&A](Personal-SourceCode/Microsoft_Fabric_Interview_QA.md)",
+        "",
+        "-   :material-shield-check-outline: __Enterprise AI & architecture__",
+        "",
+        "    Move from business needs to secure architecture, integrations, deployment, "
+        "evaluation and measurable outcomes.",
+        "",
+        "    [Enterprise delivery pathway](GenAI-Topics/index.md#enterprise-delivery-pathway) · "
+        "[Enterprise & security](Enterprise/index.md)",
         "",
         "</div>",
         "",
