@@ -945,8 +945,8 @@ def write_index(md_catalog, modules) -> None:
         "",
         "    Learn LLMs, RAG, agents, context engineering, safety and how to ship AI.",
         "",
-        "    [21-step AI roadmap](GenAI-Topics/index.md#learn-build-ship-grow) · "
-        "[FDE role track](Where-To-Start/index.md#ai-fde-forward-deployed-engineer)",
+        "    [21-step AI roadmap](GenAI-Topics/index.md#learn-build-ship-grow){ target=\"_self\" } · "
+        "[FDE role track](Where-To-Start/index.md#ai-fde-forward-deployed-engineer){ target=\"_self\" }",
         "",
         "-   :material-database: __Data & cloud engineering__",
         "",
@@ -960,7 +960,7 @@ def write_index(md_catalog, modules) -> None:
         "    Move from business needs to secure architecture, integrations, deployment, "
         "evaluation and measurable outcomes.",
         "",
-        "    [Enterprise delivery pathway](GenAI-Topics/index.md#enterprise-delivery-pathway) · "
+        "    [Enterprise delivery pathway](GenAI-Topics/index.md#enterprise-delivery-pathway){ target=\"_self\" } · "
         "[Enterprise & security](Enterprise/index.md)",
         "",
         "</div>",

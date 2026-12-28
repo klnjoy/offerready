@@ -9,6 +9,7 @@ on:
       - "sync_docs.py"
       - "check_site.py"
       - "check_learn_pathway.py"
+      - "check_library_anchors.py"
       - ".github/workflows/library-build-check.yml"
   workflow_dispatch:
 
@@ -30,3 +31,4 @@ jobs:
       - run: python check_site.py
       - run: mkdocs build --clean
       - run: python check_learn_pathway.py
+      - run: python check_library_anchors.py

@@ -3,23 +3,28 @@ description: "OfferReady interview prep hub: role tracks, technical Q&A banks, s
 icon: material/clipboard-list
 ---
 
-<div class="ig-hero" markdown>
+<div class="ig-hero or-interview-hero" markdown>
 
 # OfferReady — your interview prep hub
 
 *Last reviewed: December 2026*
 
-**Prep smarter. Land the offer.** A complete, self-contained hub — advanced Q&A
+**Prepare for the role you want.** A complete, self-contained hub — advanced Q&A
 across data, GenAI, and the full stack around it, with model answers, worked
 scenarios, and an interactive practice mode. Study smart, rehearse out loud,
 walk in ready.
 
-[:material-dumbbell: Start practicing](https://getofferready.app/){ .md-button .md-button--primary }
+<div class="or-interview-actions" markdown>
+
+[:material-account-tie: Choose your role](#role-tracks){ .md-button .md-button--primary }
 [:material-book-open-variant: Browse question banks](#all-question-banks){ .md-button }
+[:material-dumbbell: Start practicing](https://getofferready.app/practice){ .md-button }
 
 </div>
 
-<div class="ig-features" markdown>
+</div>
+
+<div class="ig-features or-interview-features" markdown>
 
 <a class="ig-feature ig-link" href="#recommended-study-order">
   <span class="ig-ico">🎯</span>
@@ -33,13 +38,13 @@ walk in ready.
   <span class="ig-d">Scenario-based questions with model answers, "simple then nuance," and pitfalls.</span>
 </a>
 
-<a class="ig-feature ig-link" href="https://getofferready.app/">
+<a class="ig-feature ig-link" href="https://getofferready.app/practice">
   <span class="ig-ico">📝</span>
   <span class="ig-h">Interactive practice</span>
   <span class="ig-d">Question-by-question mock mode with self-scoring, in the OfferReady app.</span>
 </a>
 
-<a class="ig-feature ig-link" href="https://getofferready.app/">
+<a class="ig-feature ig-link" href="https://getofferready.app/practice/bank">
   <span class="ig-ico">✅</span>
   <span class="ig-h">Self-quiz &amp; recall</span>
   <span class="ig-d">Practise recall the way interviews test it — flashcards and timed drills in Practice mode.</span>
@@ -51,7 +56,7 @@ walk in ready.
   <span class="ig-d">A STAR story-bank builder so the non-technical round doesn't sink you.</span>
 </a>
 
-<a class="ig-feature ig-link" href="https://getofferready.app/">
+<a class="ig-feature ig-link" href="https://getofferready.app/defend">
   <span class="ig-ico">🗡️</span>
   <span class="ig-h">Defend your decisions</span>
   <span class="ig-d">Scenario trees that challenge every choice with "why?" — run the Defend-Your-Decision scenarios.</span>
@@ -75,11 +80,19 @@ One track per role. **Study in this order:** 1) role guide, 2) Q&A bank,
 3) role landing page. New here? [Start by role](../Where-To-Start/index.md)
 gives the full reading order with every page numbered.
 
+<div class="or-interview-roles" markdown>
+
+<div class="or-interview-role-card" markdown>
+
 ### AI Engineer
 
 1. [Guide](Path_AI_Engineer.md)
 2. [Q&A](AI_Engineer_Interview_QA.md)
 3. [For AI Engineers](../For/ai-engineers/index.md)
+
+</div>
+
+<div class="or-interview-role-card" markdown>
 
 ### Data Engineer
 
@@ -87,6 +100,10 @@ gives the full reading order with every page numbered.
 2. [Data Engineering Q&A](DataEngineering_Interview_QA.md)
 3. [SQL Q&A](SQL_Interview_QA.md)
 4. [For Data Engineers](../For/data-engineers/index.md)
+
+</div>
+
+<div class="or-interview-role-card" markdown>
 
 ### Forward Deployed Engineer
 
@@ -96,11 +113,19 @@ gives the full reading order with every page numbered.
 4. [Coding Prep](FDE_Coding_Interview_Prep.md)
 5. [For FDEs](../For/forward-deployed-engineers/index.md)
 
+</div>
+
+<div class="or-interview-role-card" markdown>
+
 ### AI Platform
 
 1. [Guide](Path_AI_Platform_Engineer.md)
 2. [ML / AI Platform Q&A](ML_AI_Platform_Interview_QA.md)
 3. [For Platform Engineers](../For/platform-engineers/index.md)
+
+</div>
+
+<div class="or-interview-role-card" markdown>
 
 ### Architect / Staff
 
@@ -110,11 +135,19 @@ gives the full reading order with every page numbered.
 4. [For Architects](../For/architects/index.md)
 5. [For Staff Engineers](../For/staff-engineers/index.md)
 
+</div>
+
+<div class="or-interview-role-card" markdown>
+
 ### Engineering Manager
 
 1. [Guide](Path_Engineering_Manager.md)
 2. [Q&A](Engineering_Manager_Interview_QA.md)
 3. [Leadership & Delivery Q&A](Leadership_Delivery_Interview_QA.md)
+
+</div>
+
+<div class="or-interview-role-card" markdown>
 
 ### Program, Agile & Product
 
@@ -125,6 +158,10 @@ gives the full reading order with every page numbered.
 5. [Product Manager guide](Path_AI_Product_Manager.md)
 6. [Q&A](AI_Product_Manager_Interview_QA.md)
 7. [Cloud Delivery Lead Q&A](Interview_Prep_Google_Cloud_Delivery_Lead.md)
+
+</div>
+
+</div>
 
 ## Plans and scenarios
 
@@ -170,6 +207,16 @@ by · are the same step — do them together before moving to the next number.
 ---
 
 ## All question banks
+
+<div class="or-interview-bank-jumps" markdown>
+
+[Role & general](#role-general){ .md-button }
+[Data & platform](#data-platform){ .md-button }
+[GenAI stack](#genai-stack){ .md-button }
+[AI, platform & leadership](#ai-platform-leadership){ .md-button }
+[Non-technical](#non-technical){ .md-button }
+
+</div>
 
 ### Role & general
 

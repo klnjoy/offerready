@@ -62,7 +62,27 @@
     primary.insertBefore(li, primary.firstChild);
   }
 
-  function run() { brandTitle(); injectDrawerHome(); }
+  // Material's instant navigation can drop a hash when a new page is served
+  // through the public library rewrite. Use normal same-tab browser navigation
+  // for cross-page library fragments only. Keep same-page TOC, ordinary links,
+  // app links, and author-specified targets unchanged.
+  function preserveSectionLinks() {
+    if (location.pathname.indexOf("/library/") !== 0) return;
+    var links = document.querySelectorAll('a[href*="#"]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i];
+      if (a.target) continue;
+      try {
+        var u = new URL(a.href, location.href);
+        if (u.origin === location.origin && u.hash &&
+            u.pathname.indexOf("/library/") === 0 && u.pathname !== location.pathname) {
+          a.target = "_self";
+        }
+      } catch (e) { /* Leave a malformed link untouched; static checks report it. */ }
+    }
+  }
+
+  function run() { brandTitle(); injectDrawerHome(); preserveSectionLinks(); }
 
   if (document.readyState !== "loading") run();
   else document.addEventListener("DOMContentLoaded", run);
