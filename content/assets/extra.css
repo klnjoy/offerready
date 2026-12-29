@@ -2138,3 +2138,154 @@ a.ig-feature.ig-link .ig-d {
 .md-typeset .or-interview-features a.ig-feature .ig-h { font-size: .9rem; }
 .md-typeset .or-interview-actions .md-button { gap: .35em; }
 .md-typeset .or-interview-role-card ol { padding-inline-start: 1.2rem; }
+
+/* Four learning entry points: a shared, compact orientation surface.
+   Scoped to the landing pages; article typography, navigation and content
+   (including the original diagrams and interview banks) are unchanged. */
+.md-typeset .or-portal-hero {
+  background: #edf3fd;
+  color: #152b50;
+  border: 1px solid #cbd8eb;
+  border-left: 4px solid #245dbd;
+  border-radius: .8rem;
+  padding: 1.05rem 1.3rem;
+  margin: 0 0 1rem;
+}
+[data-md-color-scheme="slate"] .md-typeset .or-portal-hero {
+  background: #142846;
+  border-color: #385680;
+  border-left-color: #72a9ff;
+  color: #e5eefb;
+}
+.md-typeset .or-portal-hero .or-portal-eyebrow {
+  color: #245dbd;
+  font-size: .66rem;
+  font-weight: 750;
+  letter-spacing: .075em;
+  margin: 0 0 .35rem;
+}
+[data-md-color-scheme="slate"] .md-typeset .or-portal-hero .or-portal-eyebrow { color: #a4c9ff; }
+.md-typeset .or-portal-hero h1 {
+  color: inherit;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 750;
+  line-height: 1.18;
+  margin: 0 0 .45rem;
+}
+.md-typeset .or-portal-hero > p:not(.or-portal-eyebrow):not(.or-portal-reviewed) {
+  font-size: .85rem;
+  line-height: 1.55;
+  max-width: 72ch;
+  margin: .4rem 0 .65rem;
+}
+.md-typeset .or-portal-hero .or-portal-reviewed {
+  font-size: .66rem;
+  margin: .65rem 0 0;
+  opacity: .9;
+}
+.md-typeset .or-portal-actions > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .7rem 0 0;
+}
+.md-typeset .or-portal-actions .md-button {
+  background: var(--md-default-bg-color);
+  color: var(--or-link);
+  border: 1px solid var(--or-border);
+  border-radius: .4rem;
+  padding: .45rem .65rem;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  min-height: 44px;
+  font-size: .78rem;
+  line-height: 1.35;
+  margin: 0;
+}
+.md-typeset .or-portal-actions .md-button--primary {
+  color: #fff;
+  background: #194780;
+  border-color: #194780;
+}
+.md-typeset .or-portal-actions .md-button:hover,
+.md-typeset .or-portal-actions .md-button:focus-visible {
+  color: #fff;
+  background: #245dbd;
+  border-color: #245dbd;
+  outline-offset: 2px;
+}
+.md-typeset .or-portal-hero + h2 { margin-top: 1.15rem; }
+.md-typeset .grid.or-portal-timelines,
+.md-typeset .grid.or-portal-build {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr));
+  gap: .65rem;
+}
+.md-typeset .grid.or-portal-timelines > ul > li,
+.md-typeset .grid.or-portal-build > ul > li {
+  border-top: 3px solid var(--or-signal) !important;
+  padding: .85rem 1rem;
+  font-size: .8rem;
+  line-height: 1.55;
+  min-width: 0;
+}
+.md-typeset .grid.or-portal-build > ul > li {
+  display: flex;
+  flex-direction: column;
+}
+.md-typeset .grid.or-portal-build > ul > li > p:last-child { margin-top: auto; }
+.md-typeset .or-portal-role-links > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  gap: .4rem;
+  list-style: none;
+  padding: 0;
+  margin: .7rem 0 1rem;
+}
+.md-typeset .or-portal-role-links > ul > li { margin: 0; min-width: 0; }
+.md-typeset .or-portal-role-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  height: 100%;
+  border: 1px solid var(--or-border);
+  border-radius: .45rem;
+  padding: .4rem .65rem;
+  background: var(--md-code-bg-color);
+  font-weight: 650;
+  color: var(--or-link);
+  text-decoration: none;
+  font-size: .8rem;
+}
+.md-typeset .or-portal-role-links a:hover,
+.md-typeset .or-portal-role-links a:focus-visible { border-color: var(--or-link); text-decoration: underline; }
+.md-typeset .or-portal-path {
+  border: 1px solid var(--or-border);
+  border-radius: .65rem;
+  padding: .9rem 1rem;
+  margin: .8rem 0;
+  min-width: 0;
+}
+.md-typeset .or-portal-path > h3,
+.md-typeset .or-portal-path > h2 { margin: 0 0 .55rem; }
+.md-typeset .or-portal-path ol { margin-bottom: 0; }
+.md-typeset .or-portal-path ol li { padding-block: .2rem; line-height: 1.55; overflow-wrap: anywhere; }
+.md-typeset .or-portal-path ol li:first-child a { font-weight: 700; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .or-portal-hero { padding: .85rem .85rem .9rem; }
+  .md-typeset .or-portal-actions .md-button { flex: 1 1 100%; }
+  .md-typeset .grid.or-portal-timelines,
+  .md-typeset .grid.or-portal-build { grid-template-columns: minmax(0,1fr); }
+  .md-typeset .or-portal-path { padding: .8rem .75rem; }
+}
+/* Keep new learners' first action and next set of choices near the fold. */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .or-portal-hero h1 { font-size: 1.4rem; }
+  .md-typeset .or-portal-hero > p:not(.or-portal-eyebrow):not(.or-portal-reviewed) { font-size: .8rem; }
+  .md-typeset .or-portal-actions .md-button:not(.md-button--primary) {
+    flex: 1 1 calc(50% - .4rem);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

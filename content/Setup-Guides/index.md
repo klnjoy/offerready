@@ -2,37 +2,33 @@
 icon: material/rocket-launch-outline
 ---
 
+<div class="or-portal-hero" markdown>
+
+<p class="or-portal-eyebrow">BUILD · FIVE HANDS-ON STEPS</p>
+
 # Setup Guides
 
-*Last reviewed: October 2026*
+Build a RAG app and a tool-using agent in five steps, with runnable code and troubleshooting. A local option is available without a paid API key.
 
-Five hands-on guides take you from an empty folder to a working RAG app and a
-tool-using agent. They are written for engineers preparing for senior, staff
-and principal AI and platform interviews who want to **have built the thing**,
-not just read about it. Each guide has runnable code, the expected output,
-troubleshooting for common errors, cost and safety notes, and a section on how
-the topic comes up in interviews.
+<div class="or-portal-actions" markdown>
 
-!!! tip "No API key? You can still do every guide"
-    Each guide offers a local path with [Ollama](https://ollama.com), so it is
-    free and your data stays on your machine. Hosted options (OpenAI, Anthropic,
-    Amazon Bedrock) are shown side by side when you want them.
+[Start guide 1 · Local environment](local-environment/index.md){ .md-button  .md-button--primary }
+[View the five-step path](#suggested-path){ .md-button  }
+[Before you start](#before-you-start){ .md-button  }
+
+</div>
+
+<p class="or-portal-reviewed">Last reviewed: October 2026</p>
+
+</div>
 
 ## Suggested path
 
 Work through them in order. Each guide builds on files from the one before.
 
-```mermaid
-flowchart LR
-    ENV[1. Local environment<br/>uv, Python 3.13, .env] --> LLM[2. LLM access<br/>first model call]
-    LLM --> VDB[3. Vector DB<br/>embed + search]
-    VDB --> RAG[4. First RAG app<br/>grounded answers]
-    RAG --> AGENT[5. First agent<br/>tool-use loop]
-```
+Budget about half a day for the whole path. The first two guides take minutes. Each guide includes expected output, cost and safety notes and interview context.
 
-Budget about half a day for the whole path. The first two guides take minutes.
-
-<div class="grid cards" markdown>
+<div class="grid cards or-portal-build" markdown>
 
 -   :material-laptop: __1. Local Environment__
 
@@ -78,6 +74,18 @@ Budget about half a day for the whole path. The first two guides take minutes.
     [:octicons-arrow-right-24: Open guide](first-agent/index.md)
 
 </div>
+
+!!! tip "No API key? You can still do every guide"
+    Each guide offers a local path with [Ollama](https://ollama.com), so you can practise without a paid API key. When using a local-only model and local storage, your prompts and documents can stay on your machine. Hosted options (OpenAI, Anthropic,
+    Amazon Bedrock) are shown side by side when you want them.
+
+```mermaid
+flowchart LR
+    ENV[1. Local environment<br/>uv, Python 3.13, .env] --> LLM[2. LLM access<br/>first model call]
+    LLM --> VDB[3. Vector DB<br/>embed + search]
+    VDB --> RAG[4. First RAG app<br/>grounded answers]
+    RAG --> AGENT[5. First agent<br/>tool-use loop]
+```
 
 ## Before you start
 

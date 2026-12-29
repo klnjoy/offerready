@@ -3,27 +3,67 @@ icon: material/flag-checkered
 description: Not sure where to begin? Pick your situation and your role, and follow the pages in order.
 ---
 
+<div class="or-portal-hero" markdown>
+
+<p class="or-portal-eyebrow">START HERE · YOUR STUDY PATH</p>
+
 # Start by role
 
-The library is big. You don't need all of it. Answer two questions below, then
-read the pages **in the order shown**. Each page also has **Next** at the bottom.
+Pick a timeline, choose your role, and follow the numbered study path. Each page has **Next** at the bottom.
+
+<div class="or-portal-actions" markdown>
+
+[Choose your timeline](#1-how-much-time-do-you-have){ .md-button  .md-button--primary }
+[Find your role](#2-which-role){ .md-button  }
+[New to GenAI](#new-to-genai){ .md-button  }
+
+</div>
+
+</div>
 
 ## 1. How much time do you have?
 
-- **Interview in the next 2 weeks:** open your role guide below and go
-  straight to its **14-day plan**. Then the
-  [Master Cheat Sheets](../Personal-SourceCode/Interview_Cheat_Sheets.md), and
-  practise your real job in the [OfferReady app](https://getofferready.app/).
-- **Interview in about a month:** read your whole role guide below, then follow
-  the [30-Day Prep Plan](../Personal-SourceCode/Interview_30_Day_Plan.md).
-- **No interview yet, learning:** read the core path for your role below, one
-  page a day. Then build something small with a [Setup Guide](../Setup-Guides/index.md).
-- **New to GenAI completely:** start with [New to GenAI](#new-to-genai) below,
-  then pick a role.
+<div class="grid cards or-portal-timelines" markdown>
+
+-   **Interview in the next 2 weeks**
+
+    Open your role guide below and go
+    straight to its **14-day plan**. Then the
+    [Master Cheat Sheets](../Personal-SourceCode/Interview_Cheat_Sheets.md), and
+    practise your real job in the [OfferReady app](https://getofferready.app/).
+
+-   **Interview in about a month**
+
+    Read your whole role guide below, then follow
+    the [30-Day Prep Plan](../Personal-SourceCode/Interview_30_Day_Plan.md).
+
+-   **No interview yet, learning**
+
+    Read the core path for your role below, one
+    page a day. Then build something small with a [Setup Guide](../Setup-Guides/index.md).
+
+-   **New to GenAI completely**
+
+    Start with [New to GenAI](#new-to-genai) below,
+    then pick a role.
+
+</div>
 
 ## 2. Which role?
 
-Eight role tracks. **Study in this order:** follow your track's numbered
+<div class="or-portal-role-links" markdown>
+
+- [AI Engineer](#ai-engineer)
+- [AI FDE](#ai-fde-forward-deployed-engineer)
+- [AI Platform / Ops](#aiops-llmops-mlops)
+- [Data Engineer](#data-engineer)
+- [Architect / Staff](#architect-staff)
+- [Engineering Manager](#engineering-manager)
+- [TPM / Agile / Product](#tpm-agile-product)
+
+</div>
+
+Choose the track closest to the work you want to do. **Study in this order:** follow your track's numbered
 list from 1 to the end — role guide first, then core pages, then Q&A, then
 the role landing page. One numbered step at a time; items joined by
 "then" or "and" in one step are read together.
@@ -31,6 +71,8 @@ the role landing page. One numbered step at a time; items joined by
 Each role has a guide: what the role is, the interview loop, what interviewers
 score, the likely questions and a 14-day plan. Read the guide first, then the
 core pages in order.
+
+<div class="or-portal-path" markdown>
 
 ### AI Engineer
 
@@ -49,6 +91,10 @@ Builds LLM features, RAG and agents into products.
 7. Questions: [AI Engineer Q&A](../Personal-SourceCode/AI_Engineer_Interview_QA.md) and [System Design Q&A](../Personal-SourceCode/System_Design_Interview_QA.md)
 8. [For AI Engineers](../For/ai-engineers/index.md)
 
+</div>
+
+<div class="or-portal-path" markdown>
+
 ### AI FDE (Forward Deployed Engineer)
 
 Builds with customers: discovery, prototypes and getting AI into production at their site.
@@ -63,6 +109,10 @@ Builds with customers: discovery, prototypes and getting AI into production at t
 4. [FDE Customer Q&A](../Personal-SourceCode/FDE_Customer_Interview_QA.md)
 5. Questions: [FDE Q&A](../Personal-SourceCode/Forward_Deployed_Engineer_Interview_QA.md)
 6. [For Forward Deployed Engineers](../For/forward-deployed-engineers/index.md)
+
+</div>
+
+<div class="or-portal-path" markdown>
 
 ### AIOps · LLMOps · MLOps
 
@@ -81,6 +131,10 @@ Builds model serving, LLM gateways, evaluation and the infrastructure under AI a
 7. [For Platform Engineers](../For/platform-engineers/index.md)
 
 
+</div>
+
+<div class="or-portal-path" markdown>
+
 ### Data Engineer
 
 Builds pipelines and warehouses that stay correct when data arrives late, twice, or broken.
@@ -93,6 +147,10 @@ Builds pipelines and warehouses that stay correct when data arrives late, twice,
 4. [Databricks Q&A](../Personal-SourceCode/Databricks_Interview_QA.md) and [dbt Q&A](../Personal-SourceCode/dbt_Interview_QA.md)
 5. [For Data Engineers](../For/data-engineers/index.md)
 
+</div>
+
+<div class="or-portal-path" markdown>
+
 ### Architect / Staff
 
 Designs systems across teams and defends trade-offs at senior, staff and principal level.
@@ -103,6 +161,10 @@ Designs systems across teams and defends trade-offs at senior, staff and princip
 2. [Architecture Q&A](../Personal-SourceCode/Architecture_Interview_QA.md) and [System Design Q&A](../Personal-SourceCode/System_Design_Interview_QA.md)
 3. [Senior / Staff / Principal levels](../Personal-SourceCode/Interview_Level_Comparison.md)
 4. [For Architects](../For/architects/index.md) and [For Staff Engineers](../For/staff-engineers/index.md)
+
+</div>
+
+<div class="or-portal-path" markdown>
 
 ### Engineering Manager
 
@@ -115,6 +177,10 @@ Leads AI and data teams: hiring, delivery, technical direction and stakeholder t
 3. [Leadership & Delivery Q&A](../Personal-SourceCode/Leadership_Delivery_Interview_QA.md)
 4. [Behavioral / STAR](../Personal-SourceCode/Behavioral_STAR_Interview_QA.md)
 
+</div>
+
+<div class="or-portal-path" markdown>
+
 ### TPM / Agile / Product
 
 Runs programs, delivery and product decisions around AI and data work.
@@ -125,6 +191,10 @@ Runs programs, delivery and product decisions around AI and data work.
 2. [Agile Coach & Scrum Master guide](../Personal-SourceCode/Path_Agile_Coach_Scrum_Master.md) and [Q&A](../Personal-SourceCode/Agile_Coach_Scrum_Master_Interview_QA.md)
 3. [Product Manager guide](../Personal-SourceCode/Path_AI_Product_Manager.md) and [Q&A](../Personal-SourceCode/AI_Product_Manager_Interview_QA.md)
 4. [Cloud Delivery Lead Q&A](../Personal-SourceCode/Interview_Prep_Google_Cloud_Delivery_Lead.md)
+
+</div>
+
+<div class="or-portal-path" markdown>
 
 ## New to GenAI
 
@@ -138,6 +208,8 @@ Runs programs, delivery and product decisions around AI and data work.
 6. [First RAG App](../Setup-Guides/first-rag/index.md): build one yourself
 
 Then pick your role above.
+
+</div>
 
 ## For every role
 
