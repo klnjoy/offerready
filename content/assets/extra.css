@@ -2378,7 +2378,13 @@ a.ig-feature.ig-link .ig-d {
 .md-typeset .or-bank-results { list-style: none; padding: 0; margin: .3rem 0 .8rem; max-height: 15rem; overflow: auto; }
 .md-typeset .or-bank-results > li { margin: 0; border-top: 1px solid var(--or-border); }
 .md-typeset .or-bank-results > li[hidden], .md-typeset .or-bank-reset[hidden] { display: none !important; }
-.md-typeset .or-bank-results a { display: flex; align-items: center; min-height: 44px; padding: .38rem .35rem; color: var(--or-link); overflow-wrap: anywhere; }
+.md-typeset .or-bank-results .or-bank-jump {
+  display: block; width: 100%; text-align: left; min-height: 44px;
+  padding: .38rem .35rem; color: var(--or-link); overflow-wrap: anywhere;
+  cursor: pointer; font: inherit; border-radius: .25rem;
+}
+.md-typeset .or-bank-results .or-bank-jump:hover,
+.md-typeset .or-bank-results .or-bank-jump:focus-visible { text-decoration: underline; background: var(--or-canvas); }
 .md-typeset .or-bank-target { scroll-margin-top: 6.2rem; }
 .md-typeset:has(.or-bank-guide) details.question {
   border-color: var(--or-border);
