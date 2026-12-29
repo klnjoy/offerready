@@ -1673,6 +1673,52 @@ def configure_mermaid_viewports() -> int:
     return count
 
 
+def add_interview_bank_navigation() -> int:
+    """Decorate the generated Q&A pages; preserve authored question+answer bodies.
+
+    The practice bank defines the set for collapsible Q&A. The older FDE worked
+    Q&A page has bold Q: paragraphs rather than details; it remains readable.
+    Static first-question and index links work even without the enhancement JS.
+    """
+    from build_practice_questions import TOPICS
+    stems = list(TOPICS) + ["Forward_Deployed_Engineer_Interview_QA"]
+    count = 0
+    for stem in stems:
+        page = DOCS_DIR / clean_url_path(f"Personal-SourceCode/{stem}.md")
+        source = page.read_text(encoding="utf-8")
+        legacy = stem == "Forward_Deployed_Engineer_Interview_QA"
+        pattern = r'^\*\*Q: ' if legacy else r'^\?\?\? question "'
+        prompts = list(re.finditer(pattern, source, flags=re.MULTILINE))
+        if not prompts:
+            raise SystemExit(f"Interview bank has no questions: {page}")
+        first = prompts[0].start()
+        source = source[:first] + '<span id="first-interview-question"></span>\n\n' + source[first:]
+        h1 = re.search(r'^# .+$', source, re.MULTILINE)
+        if not h1:
+            raise SystemExit(f"Interview bank has no title: {page}")
+        instructions = ("Read a worked example, then rehearse using your own experience. "
+                        "These are examples, not personal claims to repeat."
+                        if legacy else
+                        "Try each question aloud before revealing its model answer. "
+                        "Compare your reasoning, trade-offs and evidence.")
+        panel = (
+            f'\n\n<div class="or-bank-guide" data-bank-kind="{"worked" if legacy else "recall"}" '
+            f'data-question-count="{len(prompts)}" markdown>\n\n'
+            f'<p class="or-portal-eyebrow">INTERVIEW BANK · {len(prompts)} {"WORKED QUESTIONS" if legacy else "QUESTIONS"}</p>\n\n'
+            f'{instructions}\n\n'
+            '<div class="or-bank-actions" markdown>\n\n'
+            '[Start questions](#first-interview-question){ .md-button .md-button--primary }\n'
+            '[Master cheat sheets](interview-cheat-sheets.md){ .md-button }\n'
+            '[All question banks](interview-guide-overview.md#all-question-banks){ .md-button }\n\n'
+            '</div>\n\n</div>'
+        )
+        source = source[:h1.end()] + panel + source[h1.end():]
+        page.write_text(source, encoding="utf-8")
+        count += 1
+    print(f"Interview revision: {count} question-bank navigation panels")
+    return count
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -1688,6 +1734,7 @@ if __name__ == "__main__":
     write_nav(md_catalog, modules)
     apply_url_cleanup()
     configure_mermaid_viewports()
+    add_interview_bank_navigation()
     print(
         f"Authored content + {len(md_catalog)} markdown files + "
         f"{len(modules)} course modules synced into {DOCS_DIR}"

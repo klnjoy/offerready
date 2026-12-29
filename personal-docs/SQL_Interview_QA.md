@@ -90,7 +90,7 @@ Can you explain each without notes?
     SELECT * FROM (
       SELECT t.*,
              ROW_NUMBER() OVER (PARTITION BY natural_key
-                                ORDER BY updated_at DESC) AS rn
+                                ORDER BY updated_at DESC, ingest_id DESC) AS rn
       FROM t
     ) d WHERE rn = 1;
     ```
@@ -145,16 +145,18 @@ Can you explain each without notes?
     computed column. If you only need the summary, GROUP BY is simpler/cheaper.
 
 ??? question "How do you deduplicate rows keeping the most recent?"
-    `ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC)` then keep
-    `rn = 1` (or `QUALIFY rn = 1` in Snowflake). This picks one row per key
-    deterministically — better than `DISTINCT` (which can't choose *which* duplicate)
-    or `GROUP BY` with `MAX` on every column.
+    Use `ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC, ingest_id DESC)`
+    then keep `rn = 1` (or `QUALIFY rn = 1` in Snowflake). A stable unique,
+    business-appropriate tie-breaker makes the selection deterministic when
+    update timestamps tie. Without it the chosen row can vary. Unlike DISTINCT
+    or unrelated MAX values, this selects one actual source row.
 
 ??? question "Explain the NOT IN + NULL trap."
-    If the subquery in `NOT IN (...)` returns even one NULL, the whole predicate
-    evaluates to unknown for every row, so you get **zero rows** — silently wrong.
-    Use `NOT EXISTS` (correlated) instead, which handles NULLs correctly, or filter
-    NULLs out of the subquery.
+    For a scalar `x NOT IN (...)` with NULL in the subquery, a matching non-NULL
+    value makes the predicate FALSE; otherwise it is UNKNOWN. WHERE retains
+    neither, so you get **zero rows**. Prefer a correlated `NOT EXISTS` or filter
+    NULLs from the subquery. Decide explicitly whether NULL outer keys should
+    count as unmatched; `NOT EXISTS` is not identical for nullable outer keys.
 
 ---
 
@@ -185,8 +187,9 @@ Can you explain each without notes?
     Index/cluster on columns used in **selective filters and join keys**, high
     cardinality, and frequent access paths. Composite index order matters
     (leftmost-prefix). Avoid indexing low-cardinality columns or over-indexing
-    write-heavy tables (write cost). In Snowflake it's clustering/natural load order
-    driving micro-partition pruning rather than b-tree indexes.
+    write-heavy tables (write cost). In Snowflake clustering/natural load order drive micro-partition pruning;
+    Enterprise+ standard tables also support secondary indexes for selective
+    predicates (GA October 2026). Measure maintenance cost and pruning gain.
 
 ---
 
@@ -345,3 +348,7 @@ Can you explain each without notes?
     Related: [Snowflake Interview Q&A](Snowflake_Interview_QA.md) ·
     [dbt Interview Q&A](dbt_Interview_QA.md) ·
     [Data Engineering Interview Q&A](DataEngineering_Interview_QA.md)
+
+**Technical references:** [ROW_NUMBER tie behavior](https://docs.databricks.com/aws/en/sql/language-manual/functions/row_number) · [NOT IN and NULL](https://docs.snowflake.com/en/sql-reference/functions/in)
+
+[Snowflake secondary indexes](https://docs.snowflake.com/en/user-guide/search-optimization/secondary-indexes) · [October 2026 release note](https://docs.snowflake.com/en/release-notes/2026/other/2026-10-26-secondary-indexes-ga)

@@ -119,8 +119,8 @@ Can you explain each without notes?
     4. **Measure:** run a retrieval eval (recall@k) + answer faithfulness on a
        labeled set to confirm the fix.
 
-    **Outcome:** "Most 'hallucination' bugs are actually retrieval bugs — I'd fix
-    recall first, then grounding."
+    **Outcome:** "I first verify whether the required evidence was retrieved, then
+    test answer grounding separately so I fix the actual failure mode."
 
 ??? question "RAG vs fine-tuning — when do you pick which?"
     **RAG** for factual, frequently-changing, or large knowledge you must cite and

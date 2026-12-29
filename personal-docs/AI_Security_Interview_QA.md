@@ -22,7 +22,7 @@ These questions cover securing LLM applications and agents in production. Interv
 ??? question "How can an attacker exfiltrate data through an LLM agent's tools, and how do you prevent it?"
     **Short answer:** An injected instruction can make the agent read sensitive data and send it out via any outbound channel, such as a web request, an email, a rendered image URL or a link; prevention means limiting both sensitive access and outbound channels.
 
-    **In depth:** The dangerous combination is access to private data, exposure to untrusted content, and the ability to communicate externally in the same session. Break that combination where possible. Restrict outbound requests with domain allowlists, block automatic rendering of markdown images and links to untrusted domains, and require user approval for sending emails or posting content. Scope tool credentials to the current user and task. Log every tool call with arguments so exfiltration attempts are visible. Red-team specifically for these chains rather than single prompts.
+    **In depth:** The dangerous combination is access to private data, exposure to untrusted content, and the ability to communicate externally in the same session. Break that combination where possible. Restrict outbound requests with domain allowlists, block automatic rendering of markdown images and links to untrusted domains, and require user approval for sending emails or posting content. Scope tool credentials to the current user and task. Log each tool call with correlation ID, action, authorization outcome and redacted allowlisted metadata so exfiltration attempts are visible; do not collect raw arguments or secrets by default. Red-team specifically for these chains rather than single prompts.
 
     **Follow-up they'll ask:** Why is markdown image rendering a risk? The model can put data into an image URL query string, and the client fetches it automatically.
 
@@ -123,7 +123,7 @@ These questions cover securing LLM applications and agents in production. Interv
 ??? question "What should you log and audit in an LLM application, and how do you balance that with privacy?"
     **Short answer:** Log who did what, with which model, prompt version, retrieved sources and tool calls, but redact sensitive content and control access and retention strictly.
 
-    **In depth:** An audit trail should let you reconstruct any action: user and tenant identity, timestamps, model and prompt versions, retrieved document ids, tool calls with arguments and results, approvals and guardrail decisions. Store full prompts and outputs only where policy allows, redacted and with short retention; logs often hold more sensitive data than the primary database. Restrict log access with least privilege and audit that access too. Make audit logs tamper-evident, for example with append-only storage. Feed security-relevant events into the SIEM for alerting.
+    **In depth:** An audit trail should let you reconstruct any action: user and tenant identity, timestamps, model and prompt versions, retrieved document ids, tool-call names and outcomes, approvals and guardrail decisions. Exclude raw arguments, retrieved text and sensitive results by default; approved diagnostic samples must be minimized, redacted and short-retention; logs often hold more sensitive data than the primary database. Restrict log access with least privilege and audit that access too. Make audit logs tamper-evident, for example with append-only storage. Feed security-relevant events into the SIEM for alerting.
 
     **Follow-up they'll ask:** How do you handle a deletion request? Delete or anonymise across logs, traces, caches and eval datasets according to retention policy.
 
@@ -194,3 +194,5 @@ These questions cover securing LLM applications and agents in production. Interv
     **In depth:** A guardrail tuned for last quarter's model may be too strict or too loose on the new one, and a new prompt can bypass an old filter. Treat guardrails as versioned code: test them against an adversarial set, including new attack patterns from red-teaming, on every model or prompt change. Monitor both directions — blocked attacks and blocked legitimate users — because a guardrail that cries wolf gets disabled. Review the logs weekly for new bypass patterns and feed them back into the test set. If a guardrail cannot be tested, it cannot be trusted.
 
     **Follow-up they'll ask:** How do you know a guardrail has silently stopped working?
+
+**Technical references:** [OWASP secure logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [OWASP RAG security](https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html)

@@ -93,16 +93,20 @@ would measure — the same discipline as any cloud answer.
 ## AI workloads
 
 ??? question "Where do you run a production RAG assistant on Azure, and how do you keep data in-boundary?"
-    A typical shape: Azure OpenAI for embeddings and chat models inside your
-    subscription and region, Azure AI Search (or a vector store you operate)
+    A typical shape: Azure OpenAI for embeddings and chat models using a
+    deployment type and geography consistent with the residency requirements,
+    Azure AI Search (or a vector store you operate)
     for retrieval with security trimming, Blob Storage or OneLake for source
     documents, and the app on Container Apps or AKS behind your identity
     provider. In-boundary means private endpoints for the model and search
     services, managed identities instead of API keys, customer-managed keys
-    where required, and content filtering plus logging on prompts and
-    completions. State what leaves the boundary — ideally nothing — and how
-    document-level permissions are enforced at retrieval time, not in the
-    prompt.
+    where required, content filtering, and redacted audit metadata instead of
+    raw prompt/completion logging by default. Private networking does not
+    guarantee inference locality: regional Standard/Provisioned types process
+    in the selected geography (possibly across its regions), while DataZone
+    and Global have different processing perimeters. Verify the deployment
+    type, storage and processing contract and document-level authorization at
+    retrieval time, not in the prompt.
 
 ??? question "On GCP, Vertex AI managed services or self-hosted models on GKE — how do you decide?"
     Start managed: Vertex AI gives hosted foundation models, embeddings,
@@ -122,3 +126,5 @@ would measure — the same discipline as any cloud answer.
     [Microsoft Fabric Interview Q&A](Microsoft_Fabric_Interview_QA.md) ·
     [Snowflake Interview Q&A](Snowflake_Interview_QA.md) ·
     [Interview Guide](Interview_Guide_Overview.md)
+
+**Technical references:** [Azure Foundry deployment and data privacy](https://learn.microsoft.com/azure/ai-foundry/responsible-ai/openai/data-privacy) · [OWASP RAG logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html)

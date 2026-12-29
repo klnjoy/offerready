@@ -54,7 +54,7 @@ flowchart TB
 | Decision | Choice | Why |
 |----------|--------|-----|
 | Structured Q&A | **Cortex Analyst** over a curated **semantic view** | Governed SQL; definitions/metrics encoded once |
-| Unstructured Q&A | **Cortex Search** (hybrid, managed) | Native RAG; no separate vector store to secure |
+| Unstructured Q&A | **Cortex Search** (hybrid, managed) | Native RAG; restrict owner-readable indexed corpus, grants and trusted filters |
 | Orchestration | **Cortex Agent** with both as tools | Handles cross-domain, multi-step questions; managed loop |
 | Ingestion/enrichment | **Snowpipe** + **Cortex AI Functions** (`AI_FILTER`, `AI_SENTIMENT`, `AI_EXTRACT`) via **Streams/Tasks** | Turn text into structured signals for cheap SQL later |
 | PII | **Object tags + tag-based masking**, row-access policies | Protection follows classification into AI results |
@@ -69,7 +69,7 @@ auto-renewal clause."*
 
 1. **Agent plans:** split into (a) find contracts with auto-renewal clause →
    Search; (b) sum this-quarter revenue for those accounts → Analyst.
-2. **Search** returns matching account IDs from the contract corpus.
+2. **Search** returns matching account IDs only from the corpus authorized for this caller; enforce scoped service access and trusted filters because Search uses service-owner rights.
 3. **Analyst** generates governed SQL over the sales semantic view for those IDs,
    respecting masking/row-access for the caller's role.
 4. **Agent reflects,** combines, cites both sources, optionally charts it.
@@ -99,10 +99,10 @@ Give yourself the time budget; answer aloud, then check.
 ### Warm-up (5 min)
 
 ??? question "In two sentences, what is Snowflake Cortex and why does it matter?"
-    Cortex runs LLM inference, semantic search, and agentic workflows on governed
-    data inside Snowflake's perimeter. It matters because you inherit RBAC,
-    masking, and audit and avoid data egress — the security/compliance boundary
-    already exists around the data.
+    Cortex provides managed inference, semantic search and agentic workflows
+    integrated with Snowflake governance. It reduces infrastructure work, but
+    production requires explicit checks of execution identity, Search owner
+    rights, policies, auditability and regional inference/data boundaries.
 
 ??? question "Name the Cortex layers and when you use each."
     Cortex AI Functions for set-based enrichment; Cortex Search for unstructured
@@ -121,8 +121,10 @@ Give yourself the time budget; answer aloud, then check.
 ??? question "How would you add document Q&A without standing up a vector database?"
     Create a **Cortex Search service** over the text column — it handles
     embedding, hybrid (vector + keyword) retrieval, and freshness via target lag,
-    inside the perimeter with attribute filtering. No separate store to secure or
-    sync. Trade-off: less low-level index control than DIY.
+    with attribute filtering. Scope the indexed corpus and service grants:
+    Cortex Search uses owner rights, so the caller's source-table permissions
+    are not a retrieval boundary. Apply trusted authorization filters before
+    results enter the model. Trade-off: less index control than DIY.
 
 ??? question "A single question needs both the tickets and the revenue table. How?"
     A Cortex **Agent** with Search and Analyst as tools. It plans the split,
@@ -140,10 +142,11 @@ Give yourself the time budget; answer aloud, then check.
 ### Curveballs (15 min)
 
 ??? question "Users report the assistant gives a colleague more data than them. Debug it."
-    Governance, not the model: tools run under the caller's role; compare granted
-    roles, row-access policies, and masking. Inaccessible-tool handling means a
-    run continues with only the tools a role can use. Fix grants/policies, verify
-    tools don't run under an elevated service role.
+    Trace the authorization decision for each tool. Compare role grants,
+    masking, row-access policies and the tool's execution identity. Inaccessible
+    tool handling controls invocation, not row visibility. For Cortex Search,
+    check the service owner's indexed corpus and trusted caller filters; the
+    caller's source-table permissions alone do not protect indexed rows.
 
 ??? question "Where can this system be attacked, and what's your top control?"
     The unstructured path (Search/web/MCP) carries indirect prompt injection. Top
@@ -174,3 +177,5 @@ Give yourself the time budget; answer aloud, then check.
 ---
 
 **Next:** [Cheat Sheet + 30-Day Cortex Ramp](cheat-sheet-30-day.md)
+
+**Technical references:** [Cortex Search access control](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service)

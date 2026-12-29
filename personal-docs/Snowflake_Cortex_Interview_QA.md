@@ -35,8 +35,10 @@ Teach layer: [Agents](../Snowflake-Cortex/agents.md).
 
 ??? question "Cortex Agent vs. building your own agent with LangGraph on top of Snowflake — when each?"
     Use **Cortex Agents** when the data lives in Snowflake and governance matters:
-    you inherit RBAC/masking/audit, avoid egress, and don't operate an
-    orchestration runtime or sandbox. Reach for a **custom framework** when you
+    you can use its governance controls and don't operate an orchestration
+    runtime or sandbox. Verify each tool's execution identity, Search service
+    access, and regional processing rather than assuming every tool inherits
+    the caller's row policies. Reach for a **custom framework** when you
     need orchestration logic Cortex doesn't express, heavy non-SQL glue, or a
     multi-cloud/multi-source topology where Snowflake is just one participant —
     and even then you can expose Cortex Analyst/Search as tools (including over
@@ -51,12 +53,13 @@ Teach layer: [Agents](../Snowflake-Cortex/agents.md).
     clause and Analyst to sum the revenue.
 
 ??? question "A user says the agent 'can't see' data a colleague can. Why?"
-    Almost certainly **role-based access**: tools run under the caller's
-    privileges and each tool's execution context, and Snowflake supports
-    continuing a run with only the tools a role can access
-    (inaccessible-tool handling). The colleague's role can use a tool or see rows
-    (via row-access/masking policies) that this user's role cannot. Diagnose by
-    comparing granted roles and policies, not by "fixing the agent."
+    Check **role-based access** and the execution identity of each tool.
+    Inaccessible-tool handling can let an agent continue with tools the role
+    can invoke; that does not prove row-level isolation. **Cortex Search uses
+    the service owner's rights**: a role with sufficient service privileges
+    can query the indexed rows even if that caller cannot read the source
+    table. Compare grants, policies, indexed corpus, and the app's trusted
+    authorization filters before changing access.
 
 ??? question "How do you stop an agent from taking a destructive action?"
     Don't give it unilateral write power. Keep mutating **custom tools**
@@ -99,8 +102,9 @@ Teach layer: [AISQL functions and the Agents API](../Snowflake-Cortex/aisql-func
     each chunk with `AI_EMBED` into a `VECTOR(FLOAT, n)` column matching the
     model's dimensions, and query with `VECTOR_COSINE_SIMILARITY` ordered
     descending. I'd only DIY this when I need control over the index/scoring;
-    otherwise Cortex Search gives managed hybrid retrieval and freshness for
-    free.
+    otherwise Cortex Search manages hybrid retrieval and freshness. Budget for
+    refresh warehouse compute, embedding, and continuous serving costs even
+    while a resumed service is idle.
 
 ??? question "An app team wants to embed a Cortex Agent in their product. What's the integration?"
     `POST /api/v2/cortex/agent:run` with auth (key-pair JWT / OAuth), a body of
@@ -113,9 +117,11 @@ Teach layer: [AISQL functions and the Agents API](../Snowflake-Cortex/aisql-func
 ??? question "A batch `AI_COMPLETE` job is returning cut-off JSON. Why, and fix?"
     `max_tokens` is too low, so the output is **truncated** mid-JSON and won't
     parse. Raise `max_tokens`, tighten the prompt/schema so the response is
-    smaller, and use structured outputs so the shape is bounded. Also wrap in
-    `TRY_COMPLETE` so a single bad row returns `NULL` instead of failing the whole
-    statement.
+    smaller, and use structured outputs for schema validation. `AI_COMPLETE`
+    returns `NULL` on a failed input row by default; use
+    `return_error_details => TRUE` for value/error diagnostics and route failed
+    rows to controlled retry or review. Legacy `TRY_COMPLETE` is a separate
+    function, not a wrapper for `AI_COMPLETE`.
 
 
 ---
@@ -134,9 +140,12 @@ Teach layer: [Analyst, semantic models and Search](../Snowflake-Cortex/analyst-s
 ??? question "How is Cortex Search different from rolling your own RAG with a vector DB?"
     It's a **managed, governed, hybrid** retrieval service: Snowflake handles
     embedding, indexing, freshness (target lag), and combines vector + keyword
-    retrieval — inside the perimeter, respecting access controls, with attribute
-    filtering. You skip standing up, securing, and syncing a separate vector
-    store. Trade-off: less control over the index internals than a DIY stack.
+    retrieval with attribute filtering. Search uses service-owner rights: a
+    caller with sufficient service privileges can query any indexed data,
+    regardless of the caller's source-table privileges. Restrict which rows
+    are indexed and who can use the service; enforce trusted authorization
+    filters before results reach the model. Trade-off: no separate retrieval
+    infrastructure, but less index control and ongoing service costs.
 
 ??? question "When would you choose AISQL batch enrichment over a Cortex Agent?"
     When the work is **set-based and predictable** — enrich or classify many rows
@@ -184,14 +193,13 @@ Teach layer: [Governance, cost and observability](../Snowflake-Cortex/governance
     references dropped objects.
 
 ??? question "An agent leaked data one user shouldn't see. How is that possible and how do you contain it?"
-    **Diagnose:** almost always a **governance gap**, not a model bug — a role
-    with too-broad grants, a missing row-access/masking policy on a column the
-    tool reached, or a custom tool running with elevated privileges.
-    **Mitigate:** revoke the over-broad grant, apply the missing policy, review
-    custom-tool execution context. **Prevent:** least-privilege roles, tag-based
-    masking so PII is protected by classification, and audit review via Access
-    History. Verify tools run under the caller's context, not a service role that
-    sees everything.
+    **Diagnose:** check the authorization path: excess grants, missing masking
+    or row policies, a custom tool's elevated identity, or Cortex Search
+    exposing an owner-readable index to a caller without source-row access.
+    **Mitigate:** revoke over-broad access; narrow the indexed corpus or
+    disable affected service access; apply missing policies. **Prevent:**
+    least-privilege tool and service roles, mandatory trusted application
+    filters, audit review, and negative tests for unauthorized retrieval.
 
 ??? question "Retrieval quality dropped — the agent cites stale/irrelevant docs. Diagnose."
     **Diagnose:** check the Search service freshness (target lag vs. how fast the
@@ -218,10 +226,10 @@ Teach layer: [Governance, cost and observability](../Snowflake-Cortex/governance
 Teach layer: [System design and mock interview](../Snowflake-Cortex/system-design-mock.md).
 
 ??? question "In two sentences, what is Snowflake Cortex and why does it matter?"
-    Cortex runs LLM inference, semantic search, and agentic workflows on governed
-    data inside Snowflake's perimeter. It matters because you inherit RBAC,
-    masking, and audit and avoid data egress — the security/compliance boundary
-    already exists around the data.
+    Cortex provides managed inference, semantic search and agentic workflows
+    integrated with Snowflake governance. It reduces infrastructure work, but
+    production requires explicit checks of execution identity, Search owner
+    rights, policies, auditability and regional inference/data boundaries.
 
 ??? question "Name the Cortex layers and when you use each."
     AISQL/LLM functions for set-based enrichment; Cortex Search for unstructured
@@ -238,8 +246,10 @@ Teach layer: [System design and mock interview](../Snowflake-Cortex/system-desig
 ??? question "How would you add document Q&A without standing up a vector database?"
     Create a **Cortex Search service** over the text column — it handles
     embedding, hybrid (vector + keyword) retrieval, and freshness via target lag,
-    inside the perimeter with attribute filtering. No separate store to secure or
-    sync. Trade-off: less low-level index control than DIY.
+    with attribute filtering. Scope the indexed corpus and service grants:
+    Cortex Search uses owner rights, so the caller's source-table permissions
+    are not a retrieval boundary. Apply trusted authorization filters before
+    results enter the model. Trade-off: less index control than DIY.
 
 ??? question "A single question needs both the tickets and the revenue table. How?"
     A Cortex **Agent** with Search and Analyst as tools. It plans the split,
@@ -255,10 +265,11 @@ Teach layer: [System design and mock interview](../Snowflake-Cortex/system-desig
     per-user limits, because resource monitors don't cap AI token credits.
 
 ??? question "Users report the assistant gives a colleague more data than them. Debug it."
-    Governance, not the model: tools run under the caller's role; compare granted
-    roles, row-access policies, and masking. Inaccessible-tool handling means a
-    run continues with only the tools a role can use. Fix grants/policies, verify
-    tools don't run under an elevated service role.
+    Trace the authorization decision for each tool. Compare role grants,
+    masking, row-access policies and the tool's execution identity. Inaccessible
+    tool handling controls invocation, not row visibility. For Cortex Search,
+    check the service owner's indexed corpus and trusted caller filters; the
+    caller's source-table permissions alone do not protect indexed rows.
 
 ??? question "Where can this system be attacked, and what's your top control?"
     The unstructured path (Search/web/MCP) carries indirect prompt injection. Top
@@ -281,3 +292,7 @@ Teach layer: [System design and mock interview](../Snowflake-Cortex/system-desig
     [Snowflake Scenarios](Snowflake_Scenarios.md) ·
     [Snowflake Cortex deep dives](../Snowflake-Cortex/index.md) ·
     [Interview Guide](Interview_Guide_Overview.md)
+
+**Technical references:** [Cortex Search access control](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service)
+
+**Technical references:** [Cortex Search costs](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-costs) · [AI_COMPLETE error handling](https://docs.snowflake.com/en/sql-reference/functions/ai_complete)

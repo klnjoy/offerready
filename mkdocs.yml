@@ -83,7 +83,7 @@ plugins:
 extra_css:
   # ?v=N cache-buster — bump when extra.css changes so browsers don't serve a
   # stale cached stylesheet after a deploy.
-  - assets/extra.css?v=61
+  - assets/extra.css?v=62
   # Help assistant styles (after extra.css so they win over the old #kb rules).
   - assets/chatbot.css?v=5
 
@@ -105,6 +105,7 @@ extra_javascript:
   - assets/chatbot.js?v=9
   - assets/why.js?v=3
   - assets/topic-check.js?v=1
+  - assets/interview-revision.js?v=1
 
 markdown_extensions:
   - admonition
