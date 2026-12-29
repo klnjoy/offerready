@@ -139,7 +139,7 @@ Recall the essentials across 15 topics, then reopen a deep dive when you need mo
 
 ## AI Security
 
-- #1 principle: **untrusted text ≠ instructions; contain by architecture.**
+- **Core principle:** **untrusted text ≠ instructions; contain by architecture.**
 - **Indirect injection** (via retrieved/tool content) is the agent killer.
 - Insecure output handling = model output into SQL/shell/HTML/`eval` unchecked.
 - Controls: least-privilege gated tools, input+output guardrails, egress allowlist, secrets in a manager, audit.
@@ -322,8 +322,11 @@ Recall the essentials across 15 topics, then reopen a deep dive when you need mo
 3. Architecture (model/RAG/agent/tools).
 4. **Security** (indirect injection, gated writes, egress).
 5. Reliability + observability (timeouts/fallback, tracing, SLOs).
-6. Cost + scale. 7. Governance + DR. 8. Verify + roll out (eval-gated, canary).
-- Every box: **mechanism + trade-off + how I'd verify.**
+6. Cost + scale.
+7. Governance + DR.
+8. Verify + roll out (eval-gated, canary).
+
+Every box: **mechanism + trade-off + how I'd verify.**
 
 <div class="or-revision-deep" markdown>
 

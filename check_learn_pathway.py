@@ -211,10 +211,13 @@ class RevisionPage(HTMLParser):
         self.cheat_cards = 0
         self.question_details = 0
         self.first_question = 0
+        self.h1 = 0
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         classes = a.get("class", "").split()
+        if tag == "h1":
+            self.h1 += 1
         if "or-bank-guide" in classes:
             self.panels.append((a.get("data-bank-kind"), int(a["data-question-count"])))
         if "or-revision-card" in classes:
@@ -243,7 +246,7 @@ legacy = revision_parse("interview/forward-deployed-engineer-interview-qa.html")
 assert legacy.panels == [("worked", 26)] and legacy.first_question == 1
 assert total == 708, total
 cheat = revision_parse("interview/interview-cheat-sheets.html")
-assert cheat.cheat_cards == 15, cheat.cheat_cards
+assert cheat.cheat_cards == 15 and cheat.h1 == 1, (cheat.cheat_cards, cheat.h1)
 print(f"PASS: 15 cheat-sheet topics, {len(TOPICS)} interactive bank pages ({total} prompts), and 26 separate worked FDE examples.")
 
 # Keep the interactive question artifact aligned with authored Q&A, and catch

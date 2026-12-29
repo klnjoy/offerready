@@ -50,15 +50,19 @@
       q.target.id = q.target.id || "or-bank-q-" + (i + 1);
       q.target.classList.add("or-bank-target");
       var item = el("li");
-      var link = el("a", "", (i + 1) + ". " + q.text);
-      link.href = "#" + q.target.id;
-      link.addEventListener("click", function () {
-        // Collapse the index, then focus the existing question; do not reveal it.
+      var jump = el("button", "or-bank-jump", (i + 1) + ". " + q.text);
+      jump.type = "button";
+      jump.setAttribute("aria-controls", q.target.id);
+      jump.addEventListener("click", function () {
+        // Material opens a closed details target when following a fragment.
+        // Use a focused, in-page jump instead, without changing the hash or
+        // answer disclosure state. Focus lands on the existing question.
         disclosure.open = false;
         if (worked) q.focus.tabIndex = -1;
         q.focus.focus({ preventScroll: true });
+        q.target.scrollIntoView({ block: "start", behavior: "auto" });
       });
-      item.append(link);
+      item.append(jump);
       list.append(item);
       q.item = item;
       q.searchText = q.text.toLocaleLowerCase();
