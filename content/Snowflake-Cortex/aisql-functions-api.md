@@ -32,7 +32,7 @@ Python via Snowpark / Snowflake ML). Group them by job:
 
 | Job | Newer `AI_*` | Legacy `SNOWFLAKE.CORTEX.*` | Notes |
 |-----|-------------|-----------------------------|-------|
-| Generate text / reason | `AI_COMPLETE` | `COMPLETE`, `TRY_COMPLETE` | The workhorse. Multimodal (text + image). `TRY_COMPLETE` returns `NULL` instead of erroring. |
+| Generate text / reason | `AI_COMPLETE` | `COMPLETE`, `TRY_COMPLETE` | The workhorse. Multimodal (text + image). `AI_COMPLETE` returns per-row NULL on failed input by default; legacy `TRY_COMPLETE` returns NULL instead of erroring. |
 | Classify into categories | `AI_CLASSIFY` | `CLASSIFY_TEXT` | Single- or multi-label; plain-language category definitions. Works on text or images. |
 | Boolean filter / join predicate | `AI_FILTER` | — | Returns a boolean; use it in `WHERE` / `JOIN` to filter rows by a natural-language condition. |
 | Aggregate/reduce a column | `AI_AGG`, `AI_SUMMARIZE_AGG` | — | Reduce many rows of text under one instruction (e.g. "summarize all complaints"). |
@@ -273,8 +273,9 @@ sequenceDiagram
     each chunk with `AI_EMBED` into a `VECTOR(FLOAT, n)` column matching the
     model's dimensions, and query with `VECTOR_COSINE_SIMILARITY` ordered
     descending. I'd only DIY this when I need control over the index/scoring;
-    otherwise Cortex Search gives managed hybrid retrieval and freshness for
-    free.
+    otherwise Cortex Search manages hybrid retrieval and freshness. Budget for
+    refresh warehouse compute, embedding, and continuous serving costs even
+    while a resumed service is idle.
 
 ??? question "An app team wants to embed a Cortex Agent in their product. What's the integration?"
     `POST /api/v2/cortex/agent:run` with auth (key-pair JWT / OAuth), a body of
@@ -287,9 +288,11 @@ sequenceDiagram
 ??? question "A batch `AI_COMPLETE` job is returning cut-off JSON. Why, and fix?"
     `max_tokens` is too low, so the output is **truncated** mid-JSON and won't
     parse. Raise `max_tokens`, tighten the prompt/schema so the response is
-    smaller, and use structured outputs so the shape is bounded. Also wrap in
-    `TRY_COMPLETE` so a single bad row returns `NULL` instead of failing the whole
-    statement.
+    smaller, and use structured outputs for schema validation. `AI_COMPLETE`
+    returns `NULL` on a failed input row by default; use
+    `return_error_details => TRUE` for value/error diagnostics and route failed
+    rows to controlled retry or review. Legacy `TRY_COMPLETE` is a separate
+    function, not a wrapper for `AI_COMPLETE`.
 
 ---
 
@@ -300,7 +303,7 @@ sequenceDiagram
 | Preferred function family? | `AI_*` (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_FILTER`, `AI_AGG`, `AI_EMBED`, `AI_EXTRACT`, `AI_SIMILARITY`, …) |
 | Official name now? | Cortex AI Functions (formerly marketed as AISQL) |
 | Legacy family (still works)? | `SNOWFLAKE.CORTEX.*` (`COMPLETE`, `SENTIMENT`, `SUMMARIZE`, `EMBED_TEXT_*`) |
-| Error-safe completion? | `TRY_COMPLETE` (returns `NULL` instead of raising) |
+| Error-safe completion? | `AI_COMPLETE` returns per-row NULL on failure by default; optional error details. Legacy `TRY_COMPLETE` remains separate. |
 | Force typed JSON output? | Structured outputs — JSON schema / SQL `TYPE` literal |
 | Truncated JSON cause? | `max_tokens` too low |
 | Native vector type + distance? | `VECTOR(FLOAT, n)` + `VECTOR_COSINE_SIMILARITY` |
@@ -318,3 +321,5 @@ Functions (including LLM functions)](https://docs.snowflake.com/en/user-guide/sn
 restrictions.*
 
 **Next:** [Cortex Agents — deep dive](agents.md) · [Analyst, Semantic Models & Search](analyst-search-rag.md)
+
+**Technical references:** [Cortex Search costs](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-costs) · [AI_COMPLETE error handling](https://docs.snowflake.com/en/sql-reference/functions/ai_complete)

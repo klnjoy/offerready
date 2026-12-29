@@ -162,9 +162,12 @@ GROUP BY r.region;
 ??? question "How is Cortex Search different from rolling your own RAG with a vector DB?"
     It's a **managed, governed, hybrid** retrieval service: Snowflake handles
     embedding, indexing, freshness (target lag), and combines vector + keyword
-    retrieval — inside the perimeter, respecting access controls, with attribute
-    filtering. You skip standing up, securing, and syncing a separate vector
-    store. Trade-off: less control over the index internals than a DIY stack.
+    retrieval with attribute filtering. Search uses service-owner rights: a
+    caller with sufficient service privileges can query any indexed data,
+    regardless of the caller's source-table privileges. Restrict which rows
+    are indexed and who can use the service; enforce trusted authorization
+    filters before results reach the model. Trade-off: no separate retrieval
+    infrastructure, but less index control and ongoing service costs.
 
 ??? question "When would you choose Cortex AI Functions batch enrichment over a Cortex Agent?"
     When the work is **set-based and predictable** — enrich or classify many rows
@@ -201,3 +204,5 @@ GROUP BY r.region;
 ---
 
 **Next:** [Security, Governance, Cost & Observability](governance-cost-observability.md)
+
+**Technical references:** [Cortex Search access control](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service)

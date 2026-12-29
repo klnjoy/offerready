@@ -27,7 +27,7 @@ for depth.
 Can you explain each of these without notes?
 
 - [ ] Why storage/compute separation matters and what it enables (cloning, sharing, scaling)
-- [ ] Micro-partitions, pruning, and why there are no manual indexes
+- [ ] Micro-partitions, pruning, and when secondary indexes or clustering help
 - [ ] How to read a Query Profile and the four common bottlenecks
 - [ ] Scale **up** vs **out**, and when each applies
 - [ ] Time Travel vs Fail-safe vs zero-copy clone
@@ -48,10 +48,11 @@ Crisp framings to sound fluent, not memorized:
   per-second, clone with zero copy.
 - **"Micro-partitions + pruning are the performance story."** ~16 MB compressed
   columnar micro-partitions with min/max metadata; the optimizer skips partitions
-  that can't match. No manual indexes.
+  that can't match. Enterprise+ standard-table secondary indexes became generally available in October 2026 for selective predicates; compare maintenance cost with clustering and pruning.
 - **"Cortex is governed GenAI inside the Snowflake perimeter."** AI functions,
-  Cortex Search, Cortex Analyst and Cortex Agents run under the same
-  RBAC/masking/tag boundary (watch cross-region inference for residency).
+  Cortex Search, Cortex Analyst and Cortex Agents integrate with these controls,
+  but tool execution rights differ: Search uses service-owner rights. Verify
+  indexed corpus, grants, per-request authorization and cross-region settings.
 
 ---
 
@@ -188,11 +189,12 @@ Crisp framings to sound fluent, not memorized:
     then scales back. Up = one heavy query; out = many concurrent queries.
 
 ??? question "What is the result cache and how is it invalidated?"
-    Snowflake caches query *results* for 24h. A byte-identical query returns
-    instantly with **zero compute** if the underlying data hasn't changed and the
-    query is deterministic. It's invalidated by any DML on the referenced tables or
-    by non-deterministic functions (`CURRENT_TIMESTAMP()`, `RANDOM()`) in the query.
-    There's also a warehouse-local **data cache** (SSD) that speeds repeated scans.
+    Snowflake can reuse persisted query results when the query text, parameters,
+    unchanged underlying data/micro-partitions and required role privileges meet
+    its reuse conditions; reuse avoids recomputing the query. The normal result
+    retention is 24 hours and is reset when reused, up to 31 days from the first
+    execution. Non-reusable functions or changed data can prevent reuse. A separate
+    warehouse-local data cache speeds repeated scans.
 
 ---
 
@@ -240,6 +242,9 @@ Crisp framings to sound fluent, not memorized:
 === "Snapshot + Current-State (CDC/Merge)"
 
     ```sql
+    -- Illustrative: stable immutable id, one effective stream row per id.
+    -- Validate that invariant; if duplicate source keys exist, reject/reconcile
+    -- using an authoritative sequence before MERGE; never choose an arbitrary row.
     CREATE OR REPLACE STREAM s_orders ON TABLE staging.orders;
 
     CREATE OR REPLACE TASK t_merge_orders
@@ -253,7 +258,7 @@ Crisp framings to sound fluent, not memorized:
         ON tgt.id = src.id                   -- drop the DELETE half to keep one row per key
       WHEN MATCHED AND src.metadata$action = 'DELETE' THEN DELETE
       WHEN MATCHED THEN UPDATE SET tgt.val = src.val, tgt.updated = src.ts
-      WHEN NOT MATCHED THEN INSERT (id, val, updated)
+      WHEN NOT MATCHED AND src.metadata$action = 'INSERT' THEN INSERT (id, val, updated)
         VALUES (src.id, src.val, src.ts);
     ```
 
@@ -265,7 +270,7 @@ Crisp framings to sound fluent, not memorized:
       WAREHOUSE = etl_wh
     AS
       SELECT id, val, updated FROM staging.orders QUALIFY
-        ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated DESC) = 1;
+        ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated DESC, ingest_id DESC) = 1; -- stable unique tie-breaker
     ```
 
 === "Safe schema swap"
@@ -280,7 +285,9 @@ Crisp framings to sound fluent, not memorized:
 ??? question "Streams + Tasks vs Dynamic Tables — when do you pick which?"
     **Streams + Tasks** give imperative control: custom MERGE logic, multi-step
     DAGs, side effects. **Dynamic Tables** are declarative — you define the target
-    query and a `TARGET_LAG`, Snowflake figures out the incremental refresh. Reach
+    query and a `TARGET_LAG` objective; refresh can be incremental, adaptive or
+    full depending on mode/support. AUTO chooses the mode. Actual lag can exceed
+    the target. Reach
     for Dynamic Tables when the transform is expressible as a query and you want
     less orchestration code; use Streams+Tasks when you need branching logic,
     procedural steps, or fine-grained control over the merge.
@@ -303,7 +310,7 @@ Crisp framings to sound fluent, not memorized:
     A **materialized view** precomputes and auto-maintains results for a *single*
     base table with limits (no joins, restricted functions; Enterprise Edition). A **dynamic table** can
     express multi-table transformations (joins, aggregations) and refreshes
-    incrementally toward a `TARGET_LAG` you set — effectively a declarative
+    according to their refresh mode toward a `TARGET_LAG` objective — effectively a declarative
     pipeline. Use MVs for simple single-table acceleration; dynamic tables for
     pipeline-style transforms.
 
@@ -355,9 +362,10 @@ Crisp framings to sound fluent, not memorized:
     etc.) run in SQL; **Cortex Search** for hybrid retrieval/RAG; **Cortex Analyst**
     for natural-language → governed SQL over a **semantic view**; and **Cortex
     Agents** / **Snowflake CoWork** (formerly Snowflake Intelligence) to orchestrate Analyst and Search as tools
-    for a chat experience. Processing stays inside Snowflake's perimeter under
-    existing RBAC, masking, and tags. Check cross-region inference settings if data
-    residency matters.
+    for a chat experience. Verify each tool's execution identity, policies and
+    regional processing. Cortex Search uses service-owner rights: scope the
+    indexed corpus and grants, and apply trusted caller authorization filtering;
+    source-table permissions alone do not protect indexed results.
 
 ??? question "Cortex Analyst vs Cortex Search — what's the difference?"
     **Analyst** answers questions over **structured** data by generating SQL from a
@@ -436,3 +444,7 @@ Answer out loud; if you hesitate, reread that section.
     Deep dive: [Technologies → Snowflake](../Technologies/snowflake/index.md) ·
     Related: [RAG](../GenAI-Topics/rag/index.md) ·
     [AI Engineer Interview Q&A](AI_Engineer_Interview_QA.md)
+
+**Technical references:** [Cortex Search access control](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service) · [MERGE duplicate join behavior](https://docs.snowflake.com/en/sql-reference/sql/merge) · [Dynamic table refresh modes](https://docs.snowflake.com/en/user-guide/dynamic-tables/refresh-modes) · [Persisted result requirements](https://docs.snowflake.com/en/user-guide/querying-persisted-results)
+
+[Snowflake standard-table secondary indexes](https://docs.snowflake.com/en/user-guide/search-optimization/secondary-indexes) · [October 2026 release note](https://docs.snowflake.com/en/release-notes/2026/other/2026-10-26-secondary-indexes-ga)

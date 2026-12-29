@@ -160,11 +160,13 @@ CREATE OR REPLACE CORTEX SEARCH SERVICE support_docs_svc
 
 ## Governance & safety in the agent path
 
-Everything the agent does inherits Snowflake's controls:
+Apply Snowflake governance controls separately to each tool:
 
-- **Privilege-scoped tools** — data access follows the caller's role and each
-  tool's execution context. Masking policies and row-access policies still apply
-  to what Analyst can query and what Search can return.
+- **Privilege-scoped tools** — check each tool's execution identity. Analyst's
+  generated SQL must run with the intended privileges. Cortex Search retrieves
+  from the service owner's indexed corpus, not the caller's source-table
+  privileges. Separate services by trust boundary, limit service grants, and
+  enforce mandatory authorization filtering in trusted application code.
 - **Audit trail** — agent actions and tool calls are subject to the same access
   controls and logging as the rest of your data.
 - **Human-in-the-loop for writes** — treat custom tools that mutate systems as
@@ -197,8 +199,10 @@ Everything the agent does inherits Snowflake's controls:
 
 ??? question "Cortex Agent vs. building your own agent with LangGraph on top of Snowflake — when each?"
     Use **Cortex Agents** when the data lives in Snowflake and governance matters:
-    you inherit RBAC/masking/audit, avoid egress, and don't operate an
-    orchestration runtime or sandbox. Reach for a **custom framework** when you
+    you can use its governance controls and don't operate an orchestration
+    runtime or sandbox. Verify each tool's execution identity, Search service
+    access, and regional processing rather than assuming every tool inherits
+    the caller's row policies. Reach for a **custom framework** when you
     need orchestration logic Cortex doesn't express, heavy non-SQL glue, or a
     multi-cloud/multi-source topology where Snowflake is just one participant —
     and even then you can expose Cortex Analyst/Search as tools (including over
@@ -213,12 +217,13 @@ Everything the agent does inherits Snowflake's controls:
     clause and Analyst to sum the revenue.
 
 ??? question "A user says the agent 'can't see' data a colleague can. Why?"
-    Almost certainly **role-based access**: tools run under the caller's
-    privileges and each tool's execution context, and Snowflake supports
-    continuing a run with only the tools a role can access
-    (inaccessible-tool handling). The colleague's role can use a tool or see rows
-    (via row-access/masking policies) that this user's role cannot. Diagnose by
-    comparing granted roles and policies, not by "fixing the agent."
+    Check **role-based access** and the execution identity of each tool.
+    Inaccessible-tool handling can let an agent continue with tools the role
+    can invoke; that does not prove row-level isolation. **Cortex Search uses
+    the service owner's rights**: a role with sufficient service privileges
+    can query the indexed rows even if that caller cannot read the source
+    table. Compare grants, policies, indexed corpus, and the app's trusted
+    authorization filters before changing access.
 
 ??? question "How do you stop an agent from taking a destructive action?"
     Don't give it unilateral write power. Keep mutating **custom tools**
@@ -252,3 +257,5 @@ Everything the agent does inherits Snowflake's controls:
 ---
 
 **Next:** [Analyst, Semantic Models & Search (native RAG)](analyst-search-rag.md)
+
+**Technical references:** [Cortex Search access control](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service)

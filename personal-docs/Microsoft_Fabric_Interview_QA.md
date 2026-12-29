@@ -59,8 +59,10 @@ Can you explain each without notes?
 ??? question "Direct Lake vs Import vs DirectQuery — how do you choose?"
     **Direct Lake** (the Fabric default) reads Delta tables directly from
     OneLake into VertiPaq memory — Import-class speed with near-real-time
-    freshness, because a refresh only updates metadata (**framing**), not a data
-    copy. It falls back to DirectQuery for unsupported constructs. **Import**
+    freshness depends on metadata framing and automatic-update settings rather
+    than a full imported data copy. Direct Lake on SQL endpoints can fall back
+    to DirectQuery for unsupported constructs when fallback is enabled; Direct
+    Lake on OneLake does not use that fallback. **Import**
     copies data into the model — fastest, but only as fresh as the last refresh;
     use it for non-Fabric sources or maximum performance. **DirectQuery** queries
     the source live — freshest, but performance depends on the source; use it when
@@ -69,23 +71,26 @@ Can you explain each without notes?
 
 ??? question "What are OneLake shortcuts, and when do you use them instead of copying data?"
     A **shortcut** is a pointer that makes data in another location appear as a
-    folder or table in your lakehouse — **no copy, no pipeline, no staleness**.
+    folder or table in your lakehouse — avoids a full copy/ETL pipeline; supported external shortcuts can use a managed cache.
     Targets include other Fabric items (lakehouses, warehouses, KQL databases),
     ADLS Gen2, Blob, Amazon S3, Google Cloud Storage, Dataverse, and
     OneDrive/SharePoint. In **Tables**, a shortcut to Delta data is
     auto-registered as a table queryable from Spark and SQL; in **Files** it's
     raw data for Spark. Use shortcuts when another team already curates the data,
     or when data must stay in its home system (for example, Databricks-written
-    Delta in ADLS). A shortcut is not a backup, and it inherits the source's
-    availability and permissions.
+    Delta in ADLS). A shortcut is not a backup. It depends on source
+    availability and the configured authentication mode: internal shortcuts
+    can pass through the caller or use delegated identity, and external
+    shortcuts always use configured connection credentials. Enforce OneLake
+    access on the shortcut path; never assume the caller's source permissions.
 
 ??? question "How does Power BI fit into Fabric — what is a semantic model in Fabric?"
     Power BI is a first-class Fabric workload, not an add-on: reports run on
     **semantic models** that live in workspaces on the same capacity. A model
     defines tables, relationships, measures (DAX), and security (RLS/OLS) over
     Fabric data. In Fabric, **Direct Lake is the default storage mode**, so the
-    model reads Delta tables from OneLake directly and stays fresh without a
-    scheduled refresh. The same model serves reports, Excel, and Copilot/AI
+    model reads Delta tables from OneLake directly; framing/automatic update
+    settings govern the point-in-time data available to queries. The same model serves reports, Excel, and Copilot/AI
     queries. Design point: model once and reuse everywhere — keep it thin (star
     schema, conformed dimensions) so every report shares the same definitions.
 
@@ -183,3 +188,5 @@ Can you explain each without notes?
     Related: [Databricks Interview Q&A](Databricks_Interview_QA.md) ·
     [Snowflake Interview Q&A](Snowflake_Interview_QA.md) ·
     [Data Engineering Interview Q&A](DataEngineering_Interview_QA.md)
+
+**Technical references:** [Direct Lake behavior](https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works) · [OneLake shortcut authorization](https://learn.microsoft.com/fabric/onelake/onelake-shortcut-security) · [OneLake shortcut caching](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)

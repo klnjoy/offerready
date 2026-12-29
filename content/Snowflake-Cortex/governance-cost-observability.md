@@ -20,9 +20,9 @@ job is to apply them deliberately to the AI path.
 
 | Control | How it applies to Cortex |
 |---------|--------------------------|
-| **RBAC / role hierarchy** | Tools run under the caller's role; grant Cortex + object access to roles, not users. Least privilege caps what an agent can do per user. |
-| **Dynamic data masking** | Masked columns stay masked when Analyst queries them or Search returns them — masking travels into AI results. |
-| **Row-access policies** | Row-level isolation (tenant, region) applies to what Analyst can read and what Search retrieves. |
+| **RBAC / role hierarchy** | Grant only required tool/service privileges and verify each execution identity. Cortex Search uses service-owner rights. |
+| **Dynamic data masking** | Validate what Analyst can query and what the Search owner can index. Do not assume the querying user's source-table masking is applied to Search results. |
+| **Row-access policies** | Enforce source-row policies for Analyst and build separate, authorized Search corpora with trusted per-request filters. A caller with service access can query indexed owner-readable rows even when their source role cannot. |
 | **Object tags** | Classify sensitive columns once (PII, confidentiality); pair with tag-based masking so protection follows classification into AI calls. |
 | **Access History / audit** | Agent tool calls and queries are logged under the same audit trail as the rest of the account — answers "who asked what, over which data." |
 | **Inaccessible-tool handling** | If a role can't use a configured tool, the run continues with the tools it can — so role design shapes agent capability per user. |
@@ -164,14 +164,13 @@ Scenario drills interviewers use. For each: **diagnose → mitigate → prevent.
     references dropped objects.
 
 ??? question "An agent leaked data one user shouldn't see. How is that possible and how do you contain it?"
-    **Diagnose:** almost always a **governance gap**, not a model bug — a role
-    with too-broad grants, a missing row-access/masking policy on a column the
-    tool reached, or a custom tool running with elevated privileges.
-    **Mitigate:** revoke the over-broad grant, apply the missing policy, review
-    custom-tool execution context. **Prevent:** least-privilege roles, tag-based
-    masking so PII is protected by classification, and audit review via Access
-    History. Verify tools run under the caller's context, not a service role that
-    sees everything.
+    **Diagnose:** check the authorization path: excess grants, missing masking
+    or row policies, a custom tool's elevated identity, or Cortex Search
+    exposing an owner-readable index to a caller without source-row access.
+    **Mitigate:** revoke over-broad access; narrow the indexed corpus or
+    disable affected service access; apply missing policies. **Prevent:**
+    least-privilege tool and service roles, mandatory trusted application
+    filters, audit review, and negative tests for unauthorized retrieval.
 
 ??? question "Retrieval quality dropped — the agent cites stale/irrelevant docs. Diagnose."
     **Diagnose:** check the Search service freshness (target lag vs. how fast the
@@ -208,3 +207,5 @@ Scenario drills interviewers use. For each: **diagnose → mitigate → prevent.
 ---
 
 **Next:** [System Design + Mock Interview](system-design-mock.md)
+
+**Technical references:** [Cortex Search access control](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service)

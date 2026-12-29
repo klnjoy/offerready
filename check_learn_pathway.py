@@ -197,3 +197,69 @@ for path, (primary, action_count, counts) in PORTAL_CASES.items():
         assert "interview-cheat-sheets.html" in portal.actions
         assert "#all-question-banks" in portal.actions
 print("PASS: four consistent landing panels, first-study actions, timeline choices, role jumps, build steps and direct cheat-sheet access.")
+
+# Interview revision: generated panels must cover every existing mapped bank,
+# plus the separate worked-example FDE page. No article prompts are removed.
+from build_practice_questions import TOPICS, extract
+from sync_docs import clean_url_path
+
+
+class RevisionPage(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.panels = []
+        self.cheat_cards = 0
+        self.question_details = 0
+        self.first_question = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        classes = a.get("class", "").split()
+        if "or-bank-guide" in classes:
+            self.panels.append((a.get("data-bank-kind"), int(a["data-question-count"])))
+        if "or-revision-card" in classes:
+            self.cheat_cards += 1
+        if tag == "details" and "question" in classes:
+            self.question_details += 1
+        if a.get("id") == "first-interview-question":
+            self.first_question += 1
+
+
+def revision_parse(rel):
+    p = RevisionPage()
+    p.feed((SITE / rel).read_text(encoding="utf-8"))
+    return p
+
+
+total = 0
+for stem in TOPICS:
+    rel = clean_url_path(f"Personal-SourceCode/{stem}.md").replace(".md", ".html")
+    page = revision_parse(rel)
+    expected = len(extract(SITE.parent / "personal-docs" / f"{stem}.md"))
+    assert page.panels == [("recall", expected)], (rel, page.panels, expected)
+    assert page.question_details == expected and page.first_question == 1, rel
+    total += expected
+legacy = revision_parse("interview/forward-deployed-engineer-interview-qa.html")
+assert legacy.panels == [("worked", 26)] and legacy.first_question == 1
+assert total == 708, total
+cheat = revision_parse("interview/interview-cheat-sheets.html")
+assert cheat.cheat_cards == 15, cheat.cheat_cards
+print(f"PASS: 15 cheat-sheet topics, {len(TOPICS)} interactive bank pages ({total} prompts), and 26 separate worked FDE examples.")
+
+# Keep the interactive question artifact aligned with authored Q&A, and catch
+# accidental repeated question titles without deleting intentional variants.
+import json
+import re
+import unicodedata
+
+payload = json.loads((SITE.parent / "docs" / "assets" / "interview_questions.json").read_text(encoding="utf-8"))
+prompts = [q["q"] for q in payload["questions"]]
+normalized = [" ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", q).casefold())) for q in prompts]
+assert len(prompts) == payload["count"] == total
+assert len(set(normalized)) == total, "Duplicate normalized question titles in the practice bank"
+assert [(q["source"], q["q"], q["a"]) for q in payload["questions"]] == [
+    (stem, q["q"], q["a"])
+    for stem in TOPICS
+    for q in extract(SITE.parent / "personal-docs" / f"{stem}.md")
+]
+print(f"PASS: {total} unique prompts, generated answers match source.")

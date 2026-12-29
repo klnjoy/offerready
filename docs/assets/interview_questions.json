@@ -62,7 +62,7 @@
   },
   {
    "q": "How do you deduplicate rows keeping the most recent?",
-   "a": "`ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC)` then keep `rn = 1` (or `QUALIFY rn = 1` in Snowflake). This picks one row per key deterministically — better than `DISTINCT` (which can't choose *which* duplicate) or `GROUP BY` with `MAX` on every column.",
+   "a": "Use `ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC, ingest_id DESC)` then keep `rn = 1` (or `QUALIFY rn = 1` in Snowflake). A stable unique, business-appropriate tie-breaker makes the selection deterministic when update timestamps tie. Without it the chosen row can vary. Unlike DISTINCT or unrelated MAX values, this selects one actual source row.",
    "topic": "SQL",
    "tracks": [
     "data"
@@ -72,7 +72,7 @@
   },
   {
    "q": "Explain the NOT IN + NULL trap.",
-   "a": "If the subquery in `NOT IN (...)` returns even one NULL, the whole predicate evaluates to unknown for every row, so you get **zero rows** — silently wrong. Use `NOT EXISTS` (correlated) instead, which handles NULLs correctly, or filter NULLs out of the subquery.",
+   "a": "For a scalar `x NOT IN (...)` with NULL in the subquery, a matching non-NULL value makes the predicate FALSE; otherwise it is UNKNOWN. WHERE retains neither, so you get **zero rows**. Prefer a correlated `NOT EXISTS` or filter NULLs from the subquery. Decide explicitly whether NULL outer keys should count as unmatched; `NOT EXISTS` is not identical for nullable outer keys.",
    "topic": "SQL",
    "tracks": [
     "data"
@@ -112,7 +112,7 @@
   },
   {
    "q": "What makes a good index (or clustering) choice?",
-   "a": "Index/cluster on columns used in **selective filters and join keys**, high cardinality, and frequent access paths. Composite index order matters (leftmost-prefix). Avoid indexing low-cardinality columns or over-indexing write-heavy tables (write cost). In Snowflake it's clustering/natural load order driving micro-partition pruning rather than b-tree indexes.",
+   "a": "Index/cluster on columns used in **selective filters and join keys**, high cardinality, and frequent access paths. Composite index order matters (leftmost-prefix). Avoid indexing low-cardinality columns or over-indexing write-heavy tables (write cost). In Snowflake clustering/natural load order drive micro-partition pruning; Enterprise+ standard tables also support secondary indexes for selective predicates (GA October 2026). Measure maintenance cost and pruning gain.",
    "topic": "SQL",
    "tracks": [
     "data"
@@ -442,7 +442,7 @@
   },
   {
    "q": "What is the result cache and how is it invalidated?",
-   "a": "Snowflake caches query *results* for 24h. A byte-identical query returns instantly with **zero compute** if the underlying data hasn't changed and the query is deterministic. It's invalidated by any DML on the referenced tables or by non-deterministic functions (`CURRENT_TIMESTAMP()`, `RANDOM()`) in the query. There's also a warehouse-local **data cache** (SSD) that speeds repeated scans.",
+   "a": "Snowflake can reuse persisted query results when the query text, parameters, unchanged underlying data/micro-partitions and required role privileges meet its reuse conditions; reuse avoids recomputing the query. The normal result retention is 24 hours and is reset when reused, up to 31 days from the first execution. Non-reusable functions or changed data can prevent reuse. A separate warehouse-local data cache speeds repeated scans.",
    "topic": "Snowflake",
    "tracks": [
     "data"
@@ -492,7 +492,7 @@
   },
   {
    "q": "Streams + Tasks vs Dynamic Tables — when do you pick which?",
-   "a": "**Streams + Tasks** give imperative control: custom MERGE logic, multi-step DAGs, side effects. **Dynamic Tables** are declarative — you define the target query and a `TARGET_LAG`, Snowflake figures out the incremental refresh. Reach for Dynamic Tables when the transform is expressible as a query and you want less orchestration code; use Streams+Tasks when you need branching logic, procedural steps, or fine-grained control over the merge.",
+   "a": "**Streams + Tasks** give imperative control: custom MERGE logic, multi-step DAGs, side effects. **Dynamic Tables** are declarative — you define the target query and a `TARGET_LAG` objective; refresh can be incremental, adaptive or full depending on mode/support. AUTO chooses the mode. Actual lag can exceed the target. Reach for Dynamic Tables when the transform is expressible as a query and you want less orchestration code; use Streams+Tasks when you need branching logic, procedural steps, or fine-grained control over the merge.",
    "topic": "Snowflake",
    "tracks": [
     "data"
@@ -522,7 +522,7 @@
   },
   {
    "q": "What's the difference between a materialized view and a dynamic table?",
-   "a": "A **materialized view** precomputes and auto-maintains results for a *single* base table with limits (no joins, restricted functions; Enterprise Edition). A **dynamic table** can express multi-table transformations (joins, aggregations) and refreshes incrementally toward a `TARGET_LAG` you set — effectively a declarative pipeline. Use MVs for simple single-table acceleration; dynamic tables for pipeline-style transforms.",
+   "a": "A **materialized view** precomputes and auto-maintains results for a *single* base table with limits (no joins, restricted functions; Enterprise Edition). A **dynamic table** can express multi-table transformations (joins, aggregations) and refreshes according to their refresh mode toward a `TARGET_LAG` objective — effectively a declarative pipeline. Use MVs for simple single-table acceleration; dynamic tables for pipeline-style transforms.",
    "topic": "Snowflake",
    "tracks": [
     "data"
@@ -574,7 +574,7 @@
   },
   {
    "q": "How would you add GenAI to a Snowflake platform without moving data out?",
-   "a": "Use **Cortex**: AI functions (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_FILTER`, `AI_SUMMARIZE_AGG`, `AI_EXTRACT`; older code uses `SNOWFLAKE.CORTEX.COMPLETE` etc.) run in SQL; **Cortex Search** for hybrid retrieval/RAG; **Cortex Analyst** for natural-language → governed SQL over a **semantic view**; and **Cortex Agents** / **Snowflake Intelligence** to orchestrate Analyst and Search as tools for a chat experience. Processing stays inside Snowflake's perimeter under existing RBAC, masking, and tags. Check cross-region inference settings if data residency matters.",
+   "a": "Use **Cortex**: AI functions (`AI_COMPLETE`, `AI_CLASSIFY`, `AI_FILTER`, `AI_SUMMARIZE_AGG`, `AI_EXTRACT`; older code uses `SNOWFLAKE.CORTEX.COMPLETE` etc.) run in SQL; **Cortex Search** for hybrid retrieval/RAG; **Cortex Analyst** for natural-language → governed SQL over a **semantic view**; and **Cortex Agents** / **Snowflake CoWork** (formerly Snowflake Intelligence) to orchestrate Analyst and Search as tools for a chat experience. Verify each tool's execution identity, policies and regional processing. Cortex Search uses service-owner rights: scope the indexed corpus and grants, and apply trusted caller authorization filtering; source-table permissions alone do not protect indexed results.",
    "topic": "Snowflake",
    "tracks": [
     "data"
@@ -716,7 +716,7 @@
   },
   {
    "q": "Structured Streaming: how do you get exactly-once and handle late data?",
-   "a": "**Checkpointing** + idempotent sinks (Delta) give exactly-once. Use **watermarks** to bound state and drop data later than the threshold for windowed aggregations. Choose the right output mode (append/update/complete) and trigger interval for the latency/cost trade-off.",
+   "a": "Exactly-once requires checkpointing, replayable sources, and a compatible sink with idempotent/transactional writes (such as Delta under its supported streaming write path). Watermarks bound state for windowed aggregations: qualifying events within the delay threshold are protected; older events may be processed or dropped. Reconcile late events separately when required. Choose output mode and trigger interval for the latency/cost trade-off.",
    "topic": "Databricks",
    "tracks": [
     "data"
@@ -746,7 +746,7 @@
   },
   {
    "q": "What is Databricks SQL, and when do you use a SQL warehouse instead of a cluster?",
-   "a": "Databricks SQL is the SQL analytics surface. A **SQL warehouse** is serverless, auto-scaling compute optimized for BI queries — it runs **Photon**, Databricks' vectorized engine — while a cluster (all-purpose or job) is for notebooks, ML, and ETL code. Use a warehouse for dashboards and concurrent SQL (governed through Unity Catalog); use a cluster when the work is code, not just SQL. The trade-off is concurrency and simplicity for SQL vs flexibility for everything else.",
+   "a": "Databricks SQL is the SQL analytics surface. A **SQL warehouse** is compute optimized for SQL/BI queries, with Photon and warehouse scaling. Serverless is recommended where suitable; Pro and Classic warehouse types also exist. Notebook or job compute supports broader engineering and ML workloads. Use a warehouse for dashboards and concurrent SQL (governed through Unity Catalog); use a cluster when the work is code, not just SQL. The trade-off is concurrency and simplicity for SQL vs flexibility for everything else.",
    "topic": "Databricks",
    "tracks": [
     "data"
@@ -858,7 +858,7 @@
   },
   {
    "q": "Direct Lake vs Import vs DirectQuery — how do you choose?",
-   "a": "**Direct Lake** (the Fabric default) reads Delta tables directly from OneLake into VertiPaq memory — Import-class speed with near-real-time freshness, because a refresh only updates metadata (**framing**), not a data copy. It falls back to DirectQuery for unsupported constructs. **Import** copies data into the model — fastest, but only as fresh as the last refresh; use it for non-Fabric sources or maximum performance. **DirectQuery** queries the source live — freshest, but performance depends on the source; use it when data must stay at source or is too large to copy. Default to Direct Lake for Fabric-native data.",
+   "a": "**Direct Lake** (the Fabric default) reads Delta tables directly from OneLake into VertiPaq memory — Import-class speed with near-real-time freshness depends on metadata framing and automatic-update settings rather than a full imported data copy. Direct Lake on SQL endpoints can fall back to DirectQuery for unsupported constructs when fallback is enabled; Direct Lake on OneLake does not use that fallback. **Import** copies data into the model — fastest, but only as fresh as the last refresh; use it for non-Fabric sources or maximum performance. **DirectQuery** queries the source live — freshest, but performance depends on the source; use it when data must stay at source or is too large to copy. Default to Direct Lake for Fabric-native data.",
    "topic": "Microsoft Fabric",
    "tracks": [
     "data"
@@ -868,7 +868,7 @@
   },
   {
    "q": "What are OneLake shortcuts, and when do you use them instead of copying data?",
-   "a": "A **shortcut** is a pointer that makes data in another location appear as a folder or table in your lakehouse — **no copy, no pipeline, no staleness**. Targets include other Fabric items (lakehouses, warehouses, KQL databases), ADLS Gen2, Blob, Amazon S3, Google Cloud Storage, Dataverse, and OneDrive/SharePoint. In **Tables**, a shortcut to Delta data is auto-registered as a table queryable from Spark and SQL; in **Files** it's raw data for Spark. Use shortcuts when another team already curates the data, or when data must stay in its home system (for example, Databricks-written Delta in ADLS). A shortcut is not a backup, and it inherits the source's availability and permissions.",
+   "a": "A **shortcut** is a pointer that makes data in another location appear as a folder or table in your lakehouse — avoids a full copy/ETL pipeline; supported external shortcuts can use a managed cache. Targets include other Fabric items (lakehouses, warehouses, KQL databases), ADLS Gen2, Blob, Amazon S3, Google Cloud Storage, Dataverse, and OneDrive/SharePoint. In **Tables**, a shortcut to Delta data is auto-registered as a table queryable from Spark and SQL; in **Files** it's raw data for Spark. Use shortcuts when another team already curates the data, or when data must stay in its home system (for example, Databricks-written Delta in ADLS). A shortcut is not a backup. It depends on source availability and the configured authentication mode: internal shortcuts can pass through the caller or use delegated identity, and external shortcuts always use configured connection credentials. Enforce OneLake access on the shortcut path; never assume the caller's source permissions.",
    "topic": "Microsoft Fabric",
    "tracks": [
     "data"
@@ -878,7 +878,7 @@
   },
   {
    "q": "How does Power BI fit into Fabric — what is a semantic model in Fabric?",
-   "a": "Power BI is a first-class Fabric workload, not an add-on: reports run on **semantic models** that live in workspaces on the same capacity. A model defines tables, relationships, measures (DAX), and security (RLS/OLS) over Fabric data. In Fabric, **Direct Lake is the default storage mode**, so the model reads Delta tables from OneLake directly and stays fresh without a scheduled refresh. The same model serves reports, Excel, and Copilot/AI queries. Design point: model once and reuse everywhere — keep it thin (star schema, conformed dimensions) so every report shares the same definitions.",
+   "a": "Power BI is a first-class Fabric workload, not an add-on: reports run on **semantic models** that live in workspaces on the same capacity. A model defines tables, relationships, measures (DAX), and security (RLS/OLS) over Fabric data. In Fabric, **Direct Lake is the default storage mode**, so the model reads Delta tables from OneLake directly; framing/automatic update settings govern the point-in-time data available to queries. The same model serves reports, Excel, and Copilot/AI queries. Design point: model once and reuse everywhere — keep it thin (star schema, conformed dimensions) so every report shares the same definitions.",
    "topic": "Microsoft Fabric",
    "tracks": [
     "data"
@@ -3863,7 +3863,7 @@
   },
   {
    "q": "Evals in AI — how do you build and run evals for an LLM feature?",
-   "a": "**Short answer:** Build a golden set of real cases, score it in layers (programmatic checks, LLM-as-judge, human spot-checks), gate releases on it offline, and keep monitoring online. **In depth:** Build a golden set of 100–300 representative cases from real traffic — the input, the expected behaviour, and what \"good\" looks like — including edge cases and past failures, and refresh it as the product changes. Score in layers: exact or programmatic checks where you can (format, required facts present, tool called correctly), then LLM-as-judge with a clear rubric for quality, faithfulness and tone, then human spot-checks on a sample, because the judge itself needs checking. Track task success or accuracy, hallucination or faithfulness rate, refusal rate, latency and cost per successful answer — one average score hides regressions. Run the set offline as a regression gate: every prompt, model or retrieval change runs it before release, and a drop on any important slice blocks the change like a failing unit test. Run online after release: log real inputs, outputs and user signals (thumbs, retries, escalations) and feed real failures back into the golden set so the same bug cannot return silently. Example: before swapping models for a support bot, run both on the same 200-case golden set — the cheaper model wins on cost but fails returns-policy cases, so ship it for general chat only and keep the stronger model for returns. **Follow-up they'll ask:** How do you stop the LLM judge from being biased? Clear rubrics, pairwise comparison with swapped order, low temperature, and calibration against human labels with agreement measured.",
+   "a": "**Short answer:** Build a golden set of real cases, score it in layers (programmatic checks, LLM-as-judge, human spot-checks), gate releases on it offline, and keep monitoring online. **In depth:** Build a golden set of 100–300 representative cases from real traffic — the input, the expected behaviour, and what \"good\" looks like — including edge cases and past failures, and refresh it as the product changes. Score in layers: exact or programmatic checks where you can (format, required facts present, tool called correctly), then LLM-as-judge with a clear rubric for quality, faithfulness and tone, then human spot-checks on a sample, because the judge itself needs checking. Track task success or accuracy, hallucination or faithfulness rate, refusal rate, latency and cost per successful answer — one average score hides regressions. Run the set offline as a regression gate: every prompt, model or retrieval change runs it before release, and a drop on any important slice blocks the change like a failing unit test. Run online after release: collect privacy-minimized telemetry and user signals (thumbs, retries, escalations), with raw inputs/outputs only in explicitly approved, redacted samples and feed real failures back into the golden set so the same bug cannot return silently. Example: before swapping models for a support bot, run both on the same 200-case golden set — the cheaper model wins on cost but fails returns-policy cases, so ship it for general chat only and keep the stronger model for returns. **Follow-up they'll ask:** How do you stop the LLM judge from being biased? Clear rubrics, pairwise comparison with swapped order, low temperature, and calibration against human labels with agreement measured.",
    "topic": "RAG & LLMOps",
    "tracks": [
     "ai",
@@ -3874,7 +3874,7 @@
   },
   {
    "q": "Why is this chatbot failing?",
-   "a": "**Short answer:** Do not guess — name the failure mode precisely, reproduce it with one real case, then work layer by layer from the outside in: retrieval, prompt and context, model and infrastructure. **In depth:** Wrong answers, refusals, timeouts, empty replies and errors are different bugs, so get the failure rate, when it started, and whether it affects all users or one segment. Reproduce with one real failed conversation, with its exact prompt, retrieved context and model settings — if you cannot reproduce it, you are speculating. Check retrieval before the model: in most RAG bots the model is blamed for bad retrieval — wrong chunks, stale index, empty results, or the right chunk ranked too low to be included. Check the prompt and context: truncated history, instructions buried or contradicted, context over the limit, or a recent prompt change that correlates with the start date. Check model and infrastructure: model version change, rate limits, timeouts, tool or API failures, and silent fallbacks — correlate the start of failures with deploys and provider changes. Then fix, add the case to evals, and monitor, so every real failure becomes a regression case. Example: \"the bot started making up policy\" the day after a release — the prompt had not changed, the document index rebuild had dropped the returns document, so the fix was re-indexing, not a better prompt. **Follow-up they'll ask:** What do you do when you cannot reproduce it? Log the full trace (prompt version, retrieved chunks, model version) for failing requests so the next one is reproducible.",
+   "a": "**Short answer:** Do not guess — name the failure mode precisely, reproduce it with one real case, then work layer by layer from the outside in: retrieval, prompt and context, model and infrastructure. **In depth:** Wrong answers, refusals, timeouts, empty replies and errors are different bugs, so get the failure rate, when it started, and whether it affects all users or one segment. Reproduce with a sanitized or explicitly authorized failed case, prompt/model versions and retrieval evidence — if you cannot reproduce it, you are speculating. Check retrieval separately from generation: some failures blamed on the model are caused by bad retrieval — wrong chunks, stale index, empty results, or the right chunk ranked too low to be included. Check the prompt and context: truncated history, instructions buried or contradicted, context over the limit, or a recent prompt change that correlates with the start date. Check model and infrastructure: model version change, rate limits, timeouts, tool or API failures, and silent fallbacks — correlate the start of failures with deploys and provider changes. Then fix, add the case to evals, and monitor, so every real failure becomes a regression case. Example: \"the bot started making up policy\" the day after a release — the prompt had not changed, the document index rebuild had dropped the returns document, so the fix was re-indexing, not a better prompt. **Follow-up they'll ask:** What do you do when you cannot reproduce it? Record trace IDs, prompt/model versions, retrieval source/version IDs and redacted diagnostic metadata. Never log raw chunks or personal data by default; reproduce with authorized, minimized samples when policy permits.",
    "topic": "RAG & LLMOps",
    "tracks": [
     "ai",
@@ -4074,7 +4074,7 @@
   },
   {
    "q": "How can an attacker exfiltrate data through an LLM agent's tools, and how do you prevent it?",
-   "a": "**Short answer:** An injected instruction can make the agent read sensitive data and send it out via any outbound channel, such as a web request, an email, a rendered image URL or a link; prevention means limiting both sensitive access and outbound channels. **In depth:** The dangerous combination is access to private data, exposure to untrusted content, and the ability to communicate externally in the same session. Break that combination where possible. Restrict outbound requests with domain allowlists, block automatic rendering of markdown images and links to untrusted domains, and require user approval for sending emails or posting content. Scope tool credentials to the current user and task. Log every tool call with arguments so exfiltration attempts are visible. Red-team specifically for these chains rather than single prompts. **Follow-up they'll ask:** Why is markdown image rendering a risk? The model can put data into an image URL query string, and the client fetches it automatically.",
+   "a": "**Short answer:** An injected instruction can make the agent read sensitive data and send it out via any outbound channel, such as a web request, an email, a rendered image URL or a link; prevention means limiting both sensitive access and outbound channels. **In depth:** The dangerous combination is access to private data, exposure to untrusted content, and the ability to communicate externally in the same session. Break that combination where possible. Restrict outbound requests with domain allowlists, block automatic rendering of markdown images and links to untrusted domains, and require user approval for sending emails or posting content. Scope tool credentials to the current user and task. Log each tool call with correlation ID, action, authorization outcome and redacted allowlisted metadata so exfiltration attempts are visible; do not collect raw arguments or secrets by default. Red-team specifically for these chains rather than single prompts. **Follow-up they'll ask:** Why is markdown image rendering a risk? The model can put data into an image URL query string, and the client fetches it automatically.",
    "topic": "AI Security",
    "tracks": [
     "ai",
@@ -4164,7 +4164,7 @@
   },
   {
    "q": "Walk through the OWASP Top 10 for LLM applications and how you would use it.",
-   "a": "**Short answer:** It is a community list of the most critical LLM application risks, including prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation and unbounded consumption. **In depth:** I use it as a checklist in design reviews and threat models rather than a compliance target. For each risk I map the controls in our architecture: permission-filtered retrieval for embedding weaknesses, output encoding for improper output handling, tool scoping and approvals for excessive agency, quotas and budgets for unbounded consumption. Gaps become backlog items with owners. It also gives a shared vocabulary with security teams and auditors. The list is revised periodically, so check the current edition rather than relying on memory of item numbers. **Follow-up they'll ask:** Which risk do teams most underestimate? Excessive agency, because tool permissions grow quietly as features are added.",
+   "a": "**Short answer:** It is a community list of the most critical LLM application risks. The current **2026 edition** (published August 2026) ranks them: LLM01 prompt injection, LLM02 sensitive information disclosure, LLM03 excessive agency, LLM04 supply chain, LLM05 data and model poisoning, LLM06 unbounded consumption, LLM07 misinformation, LLM08 hidden context exposure (broadened from system prompt leakage), LLM09 vector and embedding weaknesses, and LLM10 improper output handling. **In depth:** I use it as a checklist in design reviews and threat models rather than a compliance target. For each risk I map the controls in our architecture: permission-filtered retrieval for embedding weaknesses, output encoding for improper output handling, tool scoping and approvals for excessive agency, quotas and budgets for unbounded consumption. Gaps become backlog items with owners. It also gives a shared vocabulary with security teams and auditors. The list is revised periodically, so check the current edition rather than relying on memory of item numbers. **Follow-up they'll ask:** Which risk do teams most underestimate? Excessive agency, because tool permissions grow quietly as features are added.",
    "topic": "AI Security",
    "tracks": [
     "ai",
@@ -4200,7 +4200,7 @@
   },
   {
    "q": "What should you log and audit in an LLM application, and how do you balance that with privacy?",
-   "a": "**Short answer:** Log who did what, with which model, prompt version, retrieved sources and tool calls, but redact sensitive content and control access and retention strictly. **In depth:** An audit trail should let you reconstruct any action: user and tenant identity, timestamps, model and prompt versions, retrieved document ids, tool calls with arguments and results, approvals and guardrail decisions. Store full prompts and outputs only where policy allows, redacted and with short retention; logs often hold more sensitive data than the primary database. Restrict log access with least privilege and audit that access too. Make audit logs tamper-evident, for example with append-only storage. Feed security-relevant events into the SIEM for alerting. **Follow-up they'll ask:** How do you handle a deletion request? Delete or anonymise across logs, traces, caches and eval datasets according to retention policy.",
+   "a": "**Short answer:** Log who did what, with which model, prompt version, retrieved sources and tool calls, but redact sensitive content and control access and retention strictly. **In depth:** An audit trail should let you reconstruct any action: user and tenant identity, timestamps, model and prompt versions, retrieved document ids, tool-call names and outcomes, approvals and guardrail decisions. Exclude raw arguments, retrieved text and sensitive results by default; approved diagnostic samples must be minimized, redacted and short-retention; logs often hold more sensitive data than the primary database. Restrict log access with least privilege and audit that access too. Make audit logs tamper-evident, for example with append-only storage. Feed security-relevant events into the SIEM for alerting. **Follow-up they'll ask:** How do you handle a deletion request? Delete or anonymise across logs, traces, caches and eval datasets according to retention policy.",
    "topic": "AI Security",
    "tracks": [
     "ai",
@@ -7127,7 +7127,7 @@
   },
   {
    "q": "Cortex Agent vs. building your own agent with LangGraph on top of Snowflake — when each?",
-   "a": "Use **Cortex Agents** when the data lives in Snowflake and governance matters: you inherit RBAC/masking/audit, avoid egress, and don't operate an orchestration runtime or sandbox. Reach for a **custom framework** when you need orchestration logic Cortex doesn't express, heavy non-SQL glue, or a multi-cloud/multi-source topology where Snowflake is just one participant — and even then you can expose Cortex Analyst/Search as tools (including over MCP) rather than reimplementing them.",
+   "a": "Use **Cortex Agents** when the data lives in Snowflake and governance matters: you can use its governance controls and don't operate an orchestration runtime or sandbox. Verify each tool's execution identity, Search service access, and regional processing rather than assuming every tool inherits the caller's row policies. Reach for a **custom framework** when you need orchestration logic Cortex doesn't express, heavy non-SQL glue, or a multi-cloud/multi-source topology where Snowflake is just one participant — and even then you can expose Cortex Analyst/Search as tools (including over MCP) rather than reimplementing them.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7149,7 +7149,7 @@
   },
   {
    "q": "A user says the agent 'can't see' data a colleague can. Why?",
-   "a": "Almost certainly **role-based access**: tools run under the caller's privileges and each tool's execution context, and Snowflake supports continuing a run with only the tools a role can access (inaccessible-tool handling). The colleague's role can use a tool or see rows (via row-access/masking policies) that this user's role cannot. Diagnose by comparing granted roles and policies, not by \"fixing the agent.\"",
+   "a": "Check **role-based access** and the execution identity of each tool. Inaccessible-tool handling can let an agent continue with tools the role can invoke; that does not prove row-level isolation. **Cortex Search uses the service owner's rights**: a role with sufficient service privileges can query the indexed rows even if that caller cannot read the source table. Compare grants, policies, indexed corpus, and the app's trusted authorization filters before changing access.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7204,7 +7204,7 @@
   },
   {
    "q": "You need retrieval but don't want Cortex Search — how, in Snowflake?",
-   "a": "Chunk the text (e.g. `SPLIT_TEXT_RECURSIVE_CHARACTER` with overlap), embed each chunk with `AI_EMBED` into a `VECTOR(FLOAT, n)` column matching the model's dimensions, and query with `VECTOR_COSINE_SIMILARITY` ordered descending. I'd only DIY this when I need control over the index/scoring; otherwise Cortex Search gives managed hybrid retrieval and freshness for free.",
+   "a": "Chunk the text (e.g. `SPLIT_TEXT_RECURSIVE_CHARACTER` with overlap), embed each chunk with `AI_EMBED` into a `VECTOR(FLOAT, n)` column matching the model's dimensions, and query with `VECTOR_COSINE_SIMILARITY` ordered descending. I'd only DIY this when I need control over the index/scoring; otherwise Cortex Search manages hybrid retrieval and freshness. Budget for refresh warehouse compute, embedding, and continuous serving costs even while a resumed service is idle.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7226,7 +7226,7 @@
   },
   {
    "q": "A batch `AI_COMPLETE` job is returning cut-off JSON. Why, and fix?",
-   "a": "`max_tokens` is too low, so the output is **truncated** mid-JSON and won't parse. Raise `max_tokens`, tighten the prompt/schema so the response is smaller, and use structured outputs so the shape is bounded. Also wrap in `TRY_COMPLETE` so a single bad row returns `NULL` instead of failing the whole statement.",
+   "a": "`max_tokens` is too low, so the output is **truncated** mid-JSON and won't parse. Raise `max_tokens`, tighten the prompt/schema so the response is smaller, and use structured outputs for schema validation. `AI_COMPLETE` returns `NULL` on a failed input row by default; use `return_error_details => TRUE` for value/error diagnostics and route failed rows to controlled retry or review. Legacy `TRY_COMPLETE` is a separate function, not a wrapper for `AI_COMPLETE`.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7248,7 +7248,7 @@
   },
   {
    "q": "How is Cortex Search different from rolling your own RAG with a vector DB?",
-   "a": "It's a **managed, governed, hybrid** retrieval service: Snowflake handles embedding, indexing, freshness (target lag), and combines vector + keyword retrieval — inside the perimeter, respecting access controls, with attribute filtering. You skip standing up, securing, and syncing a separate vector store. Trade-off: less control over the index internals than a DIY stack.",
+   "a": "It's a **managed, governed, hybrid** retrieval service: Snowflake handles embedding, indexing, freshness (target lag), and combines vector + keyword retrieval with attribute filtering. Search uses service-owner rights: a caller with sufficient service privileges can query any indexed data, regardless of the caller's source-table privileges. Restrict which rows are indexed and who can use the service; enforce trusted authorization filters before results reach the model. Trade-off: no separate retrieval infrastructure, but less index control and ongoing service costs.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7314,7 +7314,7 @@
   },
   {
    "q": "An agent leaked data one user shouldn't see. How is that possible and how do you contain it?",
-   "a": "**Diagnose:** almost always a **governance gap**, not a model bug — a role with too-broad grants, a missing row-access/masking policy on a column the tool reached, or a custom tool running with elevated privileges. **Mitigate:** revoke the over-broad grant, apply the missing policy, review custom-tool execution context. **Prevent:** least-privilege roles, tag-based masking so PII is protected by classification, and audit review via Access History. Verify tools run under the caller's context, not a service role that sees everything.",
+   "a": "**Diagnose:** check the authorization path: excess grants, missing masking or row policies, a custom tool's elevated identity, or Cortex Search exposing an owner-readable index to a caller without source-row access. **Mitigate:** revoke over-broad access; narrow the indexed corpus or disable affected service access; apply missing policies. **Prevent:** least-privilege tool and service roles, mandatory trusted application filters, audit review, and negative tests for unauthorized retrieval.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7347,7 +7347,7 @@
   },
   {
    "q": "In two sentences, what is Snowflake Cortex and why does it matter?",
-   "a": "Cortex runs LLM inference, semantic search, and agentic workflows on governed data inside Snowflake's perimeter. It matters because you inherit RBAC, masking, and audit and avoid data egress — the security/compliance boundary already exists around the data.",
+   "a": "Cortex provides managed inference, semantic search and agentic workflows integrated with Snowflake governance. It reduces infrastructure work, but production requires explicit checks of execution identity, Search owner rights, policies, auditability and regional inference/data boundaries.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7380,7 +7380,7 @@
   },
   {
    "q": "How would you add document Q&A without standing up a vector database?",
-   "a": "Create a **Cortex Search service** over the text column — it handles embedding, hybrid (vector + keyword) retrieval, and freshness via target lag, inside the perimeter with attribute filtering. No separate store to secure or sync. Trade-off: less low-level index control than DIY.",
+   "a": "Create a **Cortex Search service** over the text column — it handles embedding, hybrid (vector + keyword) retrieval, and freshness via target lag, with attribute filtering. Scope the indexed corpus and service grants: Cortex Search uses owner rights, so the caller's source-table permissions are not a retrieval boundary. Apply trusted authorization filters before results enter the model. Trade-off: less index control than DIY.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7413,7 +7413,7 @@
   },
   {
    "q": "Users report the assistant gives a colleague more data than them. Debug it.",
-   "a": "Governance, not the model: tools run under the caller's role; compare granted roles, row-access policies, and masking. Inaccessible-tool handling means a run continues with only the tools a role can use. Fix grants/policies, verify tools don't run under an elevated service role.",
+   "a": "Trace the authorization decision for each tool. Compare role grants, masking, row-access policies and the tool's execution identity. Inaccessible tool handling controls invocation, not row visibility. For Cortex Search, check the service owner's indexed corpus and trusted caller filters; the caller's source-table permissions alone do not protect indexed rows.",
    "topic": "Snowflake Cortex",
    "tracks": [
     "data",
@@ -7518,7 +7518,7 @@
   },
   {
    "q": "Where do you run a production RAG assistant on Azure, and how do you keep data in-boundary?",
-   "a": "A typical shape: Azure OpenAI for embeddings and chat models inside your subscription and region, Azure AI Search (or a vector store you operate) for retrieval with security trimming, Blob Storage or OneLake for source documents, and the app on Container Apps or AKS behind your identity provider. In-boundary means private endpoints for the model and search services, managed identities instead of API keys, customer-managed keys where required, and content filtering plus logging on prompts and completions. State what leaves the boundary — ideally nothing — and how document-level permissions are enforced at retrieval time, not in the prompt.",
+   "a": "A typical shape: Azure OpenAI for embeddings and chat models using a deployment type and geography consistent with the residency requirements, Azure AI Search (or a vector store you operate) for retrieval with security trimming, Blob Storage or OneLake for source documents, and the app on Container Apps or AKS behind your identity provider. In-boundary means private endpoints for the model and search services, managed identities instead of API keys, customer-managed keys where required, content filtering, and redacted audit metadata instead of raw prompt/completion logging by default. Private networking does not guarantee inference locality: regional Standard/Provisioned types process in the selected geography (possibly across its regions), while DataZone and Global have different processing perimeters. Verify the deployment type, storage and processing contract and document-level authorization at retrieval time, not in the prompt.",
    "topic": "Azure & GCP",
    "tracks": [
     "data",

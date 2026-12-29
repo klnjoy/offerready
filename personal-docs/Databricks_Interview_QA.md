@@ -217,10 +217,12 @@ Can you explain each without notes?
 ## Streaming & pipelines
 
 ??? question "Structured Streaming: how do you get exactly-once and handle late data?"
-    **Checkpointing** + idempotent sinks (Delta) give exactly-once. Use
-    **watermarks** to bound state and drop data later than the threshold for
-    windowed aggregations. Choose the right output mode (append/update/complete) and
-    trigger interval for the latency/cost trade-off.
+    Exactly-once requires checkpointing, replayable sources, and a compatible
+    sink with idempotent/transactional writes (such as Delta under its supported
+    streaming write path). Watermarks bound state for windowed aggregations:
+    qualifying events within the delay threshold are protected; older events
+    may be processed or dropped. Reconcile late events separately when required.
+    Choose output mode and trigger interval for the latency/cost trade-off.
 
 ??? question "What are Delta Live Tables / declarative pipelines for?"
     Declarative pipeline framework: define streaming tables and materialized views
@@ -244,10 +246,10 @@ Can you explain each without notes?
 ## SQL warehouses, serverless & orchestration
 
 ??? question "What is Databricks SQL, and when do you use a SQL warehouse instead of a cluster?"
-    Databricks SQL is the SQL analytics surface. A **SQL warehouse** is
-    serverless, auto-scaling compute optimized for BI queries — it runs
-    **Photon**, Databricks' vectorized engine — while a cluster (all-purpose or
-    job) is for notebooks, ML, and ETL code. Use a warehouse for dashboards and
+    Databricks SQL is the SQL analytics surface. A **SQL warehouse** is compute
+    optimized for SQL/BI queries, with Photon and warehouse scaling. Serverless
+    is recommended where suitable; Pro and Classic warehouse types also exist.
+    Notebook or job compute supports broader engineering and ML workloads. Use a warehouse for dashboards and
     concurrent SQL (governed through Unity Catalog); use a cluster when the work
     is code, not just SQL. The trade-off is concurrency and simplicity for SQL
     vs flexibility for everything else.
@@ -388,3 +390,5 @@ Can you explain each without notes?
     Deep dive: [Technologies → Databricks](../Technologies/databricks/index.md) ·
     Related: [Snowflake Interview Q&A](Snowflake_Interview_QA.md) ·
     [dbt Interview Q&A](dbt_Interview_QA.md)
+
+**Technical references:** [Structured Streaming watermark guarantees](https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html) · [SQL warehouse types](https://docs.databricks.com/aws/en/compute/sql-warehouse/warehouse-types)
