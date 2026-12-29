@@ -132,3 +132,68 @@ assert {"role-tracks", "ai-engineer", "data-engineer", "forward-deployed-enginee
 assert {"https://getofferready.app/practice", "https://getofferready.app/practice/bank",
         "https://getofferready.app/defend"} <= overview.all_hrefs
 print("PASS: native homepage section links, seven Interview Guide role cards and preserved section anchors.")
+
+# The four tab entry pages share one orientation panel, with the first real
+# study action available without having to scroll through an overview.
+class PortalPage(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.hero_count = 0
+        self.primary = []
+        self.actions = []
+        self.card_counts = {}
+        self.card_group = None
+        self.card_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        classes = a.get("class", "").split()
+        if tag == "div":
+            if self.depth:
+                self.depth += 1
+            elif "or-portal-hero" in classes:
+                self.hero_count += 1
+                self.depth = 1
+            if self.card_group:
+                self.card_depth += 1
+            else:
+                self.card_group = next((c for c in classes if c in (
+                    "or-portal-timelines", "or-portal-role-links", "or-portal-build",
+                )), None)
+                if self.card_group:
+                    self.card_depth = 1
+                    self.card_counts[self.card_group] = 0
+        if self.depth and tag == "a" and "md-button" in classes:
+            self.actions.append(a["href"])
+            if "md-button--primary" in classes:
+                self.primary.append(a["href"])
+        if self.card_group and tag == "li":
+            self.card_counts[self.card_group] += 1
+
+    def handle_endtag(self, tag):
+        if tag == "div":
+            if self.depth:
+                self.depth -= 1
+            if self.card_group:
+                self.card_depth -= 1
+                if self.card_depth == 0:
+                    self.card_group = None
+
+PORTAL_CASES = {
+    "start/index.html": ("#1-how-much-time-do-you-have", 3, {"or-portal-timelines": 4, "or-portal-role-links": 7}),
+    "learn/index.html": ("llm-fundamentals/index.html", 3, {}),
+    "Setup-Guides/index.html": ("local-environment/index.html", 3, {"or-portal-build": 5}),
+    "interview/interview-guide-overview.html": ("#role-tracks", 4, {}),
+}
+for path, (primary, action_count, counts) in PORTAL_CASES.items():
+    portal = PortalPage()
+    portal.feed((SITE / path).read_text(encoding="utf-8"))
+    assert portal.hero_count == 1, (path, portal.hero_count)
+    assert portal.primary == [primary], (path, portal.primary)
+    assert len(portal.actions) == action_count, (path, portal.actions)
+    assert portal.card_counts == counts, (path, portal.card_counts)
+    if path.startswith("interview/"):
+        assert "interview-cheat-sheets.html" in portal.actions
+        assert "#all-question-banks" in portal.actions
+print("PASS: four consistent landing panels, first-study actions, timeline choices, role jumps, build steps and direct cheat-sheet access.")

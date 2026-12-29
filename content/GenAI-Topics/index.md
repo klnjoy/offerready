@@ -3,23 +3,29 @@ description: "GenAI foundations in study order: models, prompts, context, RAG, a
 icon: material/robot-outline
 ---
 
+<div class="or-portal-hero" markdown>
+
+<p class="or-portal-eyebrow">LEARN · FROM FOUNDATIONS TO PRODUCTION</p>
+
 # GenAI Topics
 
-*Last reviewed: October 2026*
+Learn AI fundamentals, retrieval, agents and reliable production systems. Each topic includes diagrams, trade-offs and interview questions.
 
-The building blocks of generative and agentic AI, from how models work through
-to running them reliably in production. Each topic page has diagrams, the
-trade-offs that matter, and an interview deep dive.
+<div class="or-portal-actions" markdown>
 
-**Who it's for:** engineers preparing for senior, staff or principal AI, ML
-platform or forward-deployed roles who need to explain *why* a design works, not
-just which library to import. If you'd rather build something first, start with
-the [Setup Guides](../Setup-Guides/index.md) and come back here for the theory.
+[Start with LLM fundamentals](llm-fundamentals/index.md){ .md-button  .md-button--primary }
+[Choose a learning route](#choose-your-learning-route){ .md-button  }
+[Find your role](../Where-To-Start/index.md){ .md-button  }
+
+</div>
+
+<p class="or-portal-reviewed">Last reviewed: October 2026</p>
+
+</div>
 
 ## Choose your learning route
 
-You do not have to read the entire library. Pick the route that matches the
-work you want to do, then use **Start by role** for your interview timeline.
+Choose the route closest to your goals. New to AI? Start with the fundamentals. Preparing for an interview? Use **Start by role**.
 
 <div class="grid cards or-learn-routes" markdown>
 
@@ -51,6 +57,8 @@ work you want to do, then use **Start by role** for your interview timeline.
 
 </div>
 
+
+**Who it's for:** engineers preparing for AI, data, platform or forward-deployed roles who need to explain *why* a design works, not just which library to import. If you'd rather build first, start with the [Setup Guides](../Setup-Guides/index.md).
 
 ## Learn → Build → Ship → Grow
 

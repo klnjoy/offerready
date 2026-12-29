@@ -3,81 +3,30 @@ description: "OfferReady interview prep hub: role tracks, technical Q&A banks, s
 icon: material/clipboard-list
 ---
 
-<div class="ig-hero or-interview-hero" markdown>
+<div class="or-portal-hero" markdown>
+
+<p class="or-portal-eyebrow">INTERVIEW PREP · START HERE</p>
 
 # OfferReady — your interview prep hub
 
-*Last reviewed: December 2026*
+Choose your role, study realistic technical Q&A and scenarios, then rehearse with interactive practice.
 
-**Prepare for the role you want.** A complete, self-contained hub — advanced Q&A
-across data, GenAI, and the full stack around it, with model answers, worked
-scenarios, and an interactive practice mode. Study smart, rehearse out loud,
-walk in ready.
+<div class="or-portal-actions" markdown>
 
-<div class="or-interview-actions" markdown>
-
-[:material-account-tie: Choose your role](#role-tracks){ .md-button .md-button--primary }
-[:material-book-open-variant: Browse question banks](#all-question-banks){ .md-button }
-[:material-dumbbell: Start practicing](https://getofferready.app/practice){ .md-button }
+[Choose your role](#role-tracks){ .md-button  .md-button--primary }
+[Browse question banks](#all-question-banks){ .md-button  }
+[Master cheat sheets](Interview_Cheat_Sheets.md){ .md-button  }
+[Start practicing](https://getofferready.app/practice){ .md-button  }
 
 </div>
 
-</div>
-
-<div class="ig-features or-interview-features" markdown>
-
-<a class="ig-feature ig-link" href="#recommended-study-order">
-  <span class="ig-ico">🎯</span>
-  <span class="ig-h">Role-tailored tracks</span>
-  <span class="ig-d">Curated study orders for Data, AI/GenAI, Forward-Deployed, and Delivery roles.</span>
-</a>
-
-<a class="ig-feature ig-link" href="#all-question-banks">
-  <span class="ig-ico">🧠</span>
-  <span class="ig-h">Advanced, not basics</span>
-  <span class="ig-d">Scenario-based questions with model answers, "simple then nuance," and pitfalls.</span>
-</a>
-
-<a class="ig-feature ig-link" href="https://getofferready.app/practice">
-  <span class="ig-ico">📝</span>
-  <span class="ig-h">Interactive practice</span>
-  <span class="ig-d">Question-by-question mock mode with self-scoring, in the OfferReady app.</span>
-</a>
-
-<a class="ig-feature ig-link" href="https://getofferready.app/practice/bank">
-  <span class="ig-ico">✅</span>
-  <span class="ig-h">Self-quiz &amp; recall</span>
-  <span class="ig-d">Practise recall the way interviews test it — flashcards and timed drills in Practice mode.</span>
-</a>
-
-<a class="ig-feature ig-link" href="Behavioral_STAR_Interview_QA.html">
-  <span class="ig-ico">🗣️</span>
-  <span class="ig-h">Behavioral ready</span>
-  <span class="ig-d">A STAR story-bank builder so the non-technical round doesn't sink you.</span>
-</a>
-
-<a class="ig-feature ig-link" href="https://getofferready.app/defend">
-  <span class="ig-ico">🗡️</span>
-  <span class="ig-h">Defend your decisions</span>
-  <span class="ig-d">Scenario trees that challenge every choice with "why?" — run the Defend-Your-Decision scenarios.</span>
-</a>
+<p class="or-portal-reviewed">Last reviewed: December 2026</p>
 
 </div>
-
-!!! tip "How to use this guide"
-    1. Pick your **role track** below (or jump straight to [practice in the app](https://getofferready.app/)).
-    2. On each page: skim **talking points** + **rapid-fire**, then drill into the
-       collapsible questions, then run the **self-quiz** out loud.
-    3. Build a **behavioral story bank** in parallel — it decides more interviews
-       than people expect.
-
----
-
 
 ## Role tracks
 
-One track per role. **Study in this order:** 1) role guide, 2) Q&A bank,
-3) role landing page. New here? [Start by role](../Where-To-Start/index.md)
+Choose one role. **Start with its guide**, then follow the numbered links in order to the Q&A and role resources. New here? [Start by role](../Where-To-Start/index.md)
 gives the full reading order with every page numbered.
 
 <div class="or-interview-roles" markdown>
@@ -162,6 +111,56 @@ gives the full reading order with every page numbered.
 </div>
 
 </div>
+
+<div class="ig-features or-interview-features" markdown>
+
+<a class="ig-feature ig-link" href="#recommended-study-order">
+  <span class="ig-ico">🎯</span>
+  <span class="ig-h">Role-tailored tracks</span>
+  <span class="ig-d">Curated study orders for Data, AI/GenAI, Forward-Deployed, and Delivery roles.</span>
+</a>
+
+<a class="ig-feature ig-link" href="#all-question-banks">
+  <span class="ig-ico">🧠</span>
+  <span class="ig-h">Advanced, not basics</span>
+  <span class="ig-d">Scenario-based questions with model answers, "simple then nuance," and pitfalls.</span>
+</a>
+
+<a class="ig-feature ig-link" href="https://getofferready.app/practice">
+  <span class="ig-ico">📝</span>
+  <span class="ig-h">Interactive practice</span>
+  <span class="ig-d">Question-by-question mock mode with self-scoring, in the OfferReady app.</span>
+</a>
+
+<a class="ig-feature ig-link" href="https://getofferready.app/practice/bank">
+  <span class="ig-ico">✅</span>
+  <span class="ig-h">Self-quiz &amp; recall</span>
+  <span class="ig-d">Practise recall the way interviews test it — flashcards and timed drills in Practice mode.</span>
+</a>
+
+<a class="ig-feature ig-link" href="Behavioral_STAR_Interview_QA.html">
+  <span class="ig-ico">🗣️</span>
+  <span class="ig-h">Behavioral ready</span>
+  <span class="ig-d">A STAR story-bank builder so the non-technical round doesn't sink you.</span>
+</a>
+
+<a class="ig-feature ig-link" href="https://getofferready.app/defend">
+  <span class="ig-ico">🗡️</span>
+  <span class="ig-h">Defend your decisions</span>
+  <span class="ig-d">Scenario trees that challenge every choice with "why?" — run the Defend-Your-Decision scenarios.</span>
+</a>
+
+</div>
+
+!!! tip "How to use this guide"
+    1. Pick your **role track** below (or jump straight to [practice in the app](https://getofferready.app/)).
+    2. On each page: skim **talking points** + **rapid-fire**, then drill into the
+       collapsible questions, then run the **self-quiz** out loud.
+    3. Build a **behavioral story bank** in parallel — it decides more interviews
+       than people expect.
+
+---
+
 
 ## Plans and scenarios
 
