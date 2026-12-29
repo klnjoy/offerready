@@ -197,19 +197,109 @@
   font-weight: 600;
 }
 
-/* ---- Mermaid diagrams: framed, centered ---- */
-
-.md-typeset .mermaid {
+/* ---- Shared technical diagrams ----
+   Material renders SVG inside a closed shadow root. Its inherited variables
+   set a coherent blueprint palette without overriding authored graph topology. */
+.md-typeset div.mermaid {
+  --md-mermaid-node-bg-color: #e8f1ff;
+  --md-mermaid-node-fg-color: #5578a6;
+  --md-mermaid-edge-color: #375c92;
+  --md-mermaid-label-fg-color: #142844;
+  --md-mermaid-label-bg-color: #ffffff;
+  --md-default-bg-color: #ffffff;
+  --md-default-fg-color: #142844;
+  --md-code-fg-color: #142844;
+  --md-default-fg-color--lightest: #eff4fb;
+  --md-default-fg-color--lighter: #a5b8d1;
+  --md-mermaid-sequence-actor-bg-color: #e8f1ff;
+  --md-mermaid-sequence-label-fg-color: #142844;
+  --md-mermaid-sequence-note-bg-color: #edf4ff;
+  --md-mermaid-sequence-number-fg-color: #ffffff;
+  margin: 1.2rem 0;
+  padding: 0.7rem;
+  border: 1px solid #cbd9e9;
+  border-radius: 0.7rem;
+  background: #ffffff;
+  color: #142844;
+  text-align: start;
+  max-width: 100%;
+  overflow-x: auto; /* also protects the page before/without the JS viewer */
+}
+/* Keep a consistent light blueprint canvas in either site theme: authored
+   pastel class fills, all connector lines and label contrast stay legible.
+   The surrounding frame and controls continue to follow the site theme. */
+.md-typeset .or-diagram-frame {
   margin: 1.4rem 0;
-  padding: 1rem;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 0.7rem;
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--md-primary-fg-color) 4%, transparent),
-      transparent);
-  text-align: center;
+  background: var(--md-default-bg-color);
+  overflow: hidden;
 }
+.md-typeset .or-diagram-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  background: var(--md-code-bg-color);
+}
+.md-typeset .or-diagram-title {
+  font-size: 0.65rem;
+  font-weight: 750;
+  letter-spacing: .08em;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .or-diagram-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.md-typeset .or-diagram-button {
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 0 .65rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 8px;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+}
+.md-typeset .or-diagram-button[aria-pressed="true"] {
+  background: #174780;
+  border-color: #174780;
+  color: #fff;
+}
+.md-typeset .or-diagram-button:focus-visible,
+.md-typeset .or-diagram-scroll:focus-visible { outline: 2px solid #4389ff; outline-offset: -2px; }
+.md-typeset .or-diagram-scroll {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #ffffff;
+  scrollbar-color: #7593bd #e6edf7;
+}
+.md-typeset .or-diagram-scroll div.mermaid {
+  width: max-content;
+  max-width: none;
+  margin: 0 auto;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.md-typeset .or-diagram-hint {
+  margin: 0;
+  padding: .48rem .65rem;
+  color: var(--md-default-fg-color--light);
+  font-size: .72rem;
+  background: var(--md-code-bg-color);
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+.md-typeset .or-diagram-frame [hidden] { display: none !important; }
 
 /* ---- Landing hero CTA row ---- */
 .home-cta {
@@ -1731,21 +1821,6 @@ a.ig-feature.ig-link .ig-d {
 .md-typeset .tq-score { margin: .3rem 0 .4rem; font-weight: 700; font-size: .8rem; }
 .md-typeset .tq-score:empty { display: none; }
 .md-typeset .tq-more { font-weight: 600; font-size: .8rem; }
-
-/* ---- Phones: wide Mermaid diagrams scroll sideways at a readable size ---- */
-.or-diagram-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  margin: 1.4rem 0 0.3rem;
-  border-radius: 0.7rem;
-}
-.or-diagram-scroll .mermaid { margin: 0; }
-.or-diagram-hint {
-  margin: 0 0 1.2rem;
-  font-size: 0.68rem;
-  color: var(--md-default-fg-color--light);
-}
-
 
 /* ---- Library home polish (Dec 16): stats chips, numbered steps, breathing room ---- */
 .md-typeset .or-home-stats {

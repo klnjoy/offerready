@@ -1647,6 +1647,32 @@ def apply_url_cleanup() -> dict[str, str]:
     return redirects
 
 
+
+# Keep Mermaid's native SVG dimensions so labels are not squeezed to the
+# article width. The shared diagram frame handles the responsive viewport.
+# Only generated Markdown is changed; authored graph definitions stay intact.
+_MERMAID_VIEW = '%%{init: {"flowchart":{"useMaxWidth":false},"sequence":{"useMaxWidth":false},"gantt":{"useMaxWidth":false}}}%%'
+
+def configure_mermaid_viewports() -> int:
+    count = 0
+    pattern = re.compile(r"^([ \t]*)(`{3,})mermaid[ \t]*\n", re.MULTILINE)
+    for page in sorted(DOCS_DIR.rglob("*.md")):
+        source = page.read_text(encoding="utf-8")
+        def add_view(match):
+            nonlocal count
+            count += 1
+            directive = match.group(1) + _MERMAID_VIEW + "\n"
+            # Idempotent if regenerated content has already been configured.
+            if source.startswith(directive, match.end()):
+                return match.group(0)
+            return match.group(0) + directive
+        result = pattern.sub(add_view, source)
+        if result != source:
+            page.write_text(result, encoding="utf-8")
+    print(f"Mermaid: configured {count} native-size diagram viewports")
+    return count
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -1661,6 +1687,7 @@ if __name__ == "__main__":
     write_index(md_catalog, modules)
     write_nav(md_catalog, modules)
     apply_url_cleanup()
+    configure_mermaid_viewports()
     print(
         f"Authored content + {len(md_catalog)} markdown files + "
         f"{len(modules)} course modules synced into {DOCS_DIR}"
