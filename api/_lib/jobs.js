@@ -170,12 +170,15 @@ function deriveJobTitle(body, analysis) {
   const b = body || {};
   const a = analysis || {};
 
-  // a) explicit role title from the request (candidate-provided) — ONLY when
-  //    it NAMES a role and is not merely a seniority level. "Lead"/"Principal"/
-  //    "Senior" alone must never be persisted as a title (note: "lead" is both
-  //    a role noun AND a level, so we explicitly reject a level-only string).
+  // a) explicit role title from the request (candidate-provided) — the user
+  //    typed it in the Job title field, so preserve it as entered. Real
+  //    titles do not always contain a role noun from our list (e.g.
+  //    "Product Owner", "Chief of Staff", "Customer Success"), and dropping
+  //    them produced "Untitled role". Still reject junk placeholders (via
+  //    cleanTitle), a bare seniority level ("Senior" alone), and a
+  //    company-description sentence.
   const explicit = cleanTitle(b.title) || cleanTitle(b.targetRole);
-  if (explicit && hasRoleNoun(explicit) && !isLevelOnly(explicit)) return explicit.slice(0, 200);
+  if (explicit && !isLevelOnly(explicit) && !COMPANY_HINT.test(explicit)) return explicit.slice(0, 200);
 
   // a2) the title exactly as the posting names it (analysis.jobTitle, added to
   //     the analysis prompt in 2026-10). The most reliable source by far.
@@ -559,7 +562,9 @@ function isWeakTitle(title) {
   const s = cleanTitle(title);
   if (!s) return true;                       // '', 'Not specified', junk
   if (bareSeniority(s)) return true;         // 'Senior' alone
-  if (!hasRoleNoun(s)) return true;          // no role noun => not a real title
+  if (s.toLowerCase() === 'untitled role') return true; // fallback placeholder
+  // No role-noun check here: a user-entered title without one ("Product
+  // Owner") is theirs to keep and must not be overwritten on reopen.
   if (s.length > 80) return true;            // paragraph-length => not a title
   if (COMPANY_HINT.test(s)) return true;     // 'X is a ... company ...'
   return false;
