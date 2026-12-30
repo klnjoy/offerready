@@ -726,3 +726,23 @@ test('normalizeRoleFamily: AI Engineer and Forward Deployed unchanged', () => {
   assert.equal(normalizeRoleFamily({ title: 'Senior AI Engineer' }), 'ai-engineer');
   assert.equal(normalizeRoleFamily({ title: 'AI Forward Deployed Engineer' }), 'fde');
 });
+
+// ---- 2026-12-30: explicit user title preserved even without a role noun ---
+test('deriveJobTitle: explicit title without a role noun is preserved as entered', () => {
+  assert.equal(deriveJobTitle({ title: 'TEST ONLY - Delete Me' }, { jobTitle: 'AI Engineer' }), 'TEST ONLY - Delete Me');
+  assert.equal(deriveJobTitle({ title: 'Product Owner' }, {}), 'Product Owner');
+  assert.equal(deriveJobTitle({ targetRole: 'Chief of Staff' }, {}), 'Chief of Staff');
+  assert.equal(deriveJobTitle({ title: 'Customer Success' }, {}), 'Customer Success');
+});
+
+test('deriveJobTitle: explicit junk / bare level / company blurb still rejected', () => {
+  assert.notEqual(deriveJobTitle({ title: 'Senior' }, { roleSummary: 'The Data Engineer builds pipelines.' }), 'Senior');
+  assert.equal(deriveJobTitle({ title: 'Acme is a software company' }, { jobTitle: 'Data Engineer' }), 'Data Engineer');
+});
+
+test('isWeakTitle / repairedTitleFor: user title without role noun is not overwritten', () => {
+  assert.equal(isWeakTitle('Product Owner'), false);
+  assert.equal(isWeakTitle('Untitled role'), true);
+  assert.equal(repairedTitleFor({ title: 'Product Owner', analysis: { roleSummary: 'The Data Engineer builds pipelines.' } }), '');
+  assert.equal(repairedTitleFor({ title: 'Untitled role', analysis: { roleSummary: 'The Data Engineer builds pipelines.' } }), 'Data Engineer');
+});
