@@ -9,6 +9,8 @@ icon: material/information-outline
 OfferReady helps senior AI, data and platform engineers prepare for one
 specific job interview and walk in able to defend real engineering decisions.
 
+**OfferReady is 100% women-owned.**
+
 ## Why it exists
 
 General chatbots can write you a nice answer. What they can't do is tell you
