@@ -19,6 +19,20 @@ These questions cover adapting a model with your own data and the model internal
 
     **Follow-up they'll ask:** What is QLoRA? LoRA on a base model stored in 4-bit precision, which lets large models be tuned on a single GPU.
 
+??? question "How do you choose LoRA rank and target modules, and prove the adapter beats prompting or full fine-tuning?"
+    **Short answer:** Start with a modest rank on the attention and MLP projections, then compare prompting, the adapter and (if justified) full fine-tuning on the same held-out set — pick by quality, cost and regression risk, not by training loss.
+
+    **In depth:** Rank is adapter capacity: too low underfits the behaviour, too high overfits small data and gives back the memory saving. Target modules decide where the update can act; covering more projections usually helps more than raising rank alone. Keep the prompt format, decoding settings and eval set identical across the three options, and include regression cases outside the tuned skill so catastrophic forgetting is visible. Report cost per successful task and serving shape too: one base with many small adapters is an operational advantage only if adapter switching and versioning are managed. If prompting matches the adapter on held-out data, ship prompting — it is simpler to change and roll back.
+
+    **Follow-up they'll ask:** The adapter wins on your task but loses on general instruction following — what do you do? Lower rank or learning rate, mix in general examples, and gate release on the regression set.
+
+??? question "When is QLoRA the right choice, and how do you check the 4-bit base did not cost you quality?"
+    **Short answer:** QLoRA fits when GPU memory is the blocker for tuning a large open model; you check it by evaluating the quantized base and the finished adapter against the unquantized base on held-out cases before trusting it.
+
+    **In depth:** QLoRA freezes the base model in 4-bit precision and trains LoRA adapters on top, so optimizer memory is spent only on the small adapter. That makes single-GPU tuning of a large model practical, but quantization is lossy: rare tokens, numbers and long-context behaviour can degrade first. So measure three things on the same held-out set — unquantized base, quantized base, and quantized base plus adapter — and look at slices, not just the average. Also decide the serving shape up front: merge the adapter for simple deployment, or keep adapters separate for swapping, and confirm the merged or quantized artefact you actually ship is the one you evaluated.
+
+    **Follow-up they'll ask:** QLoRA training worked but serving is still slow — why? Training memory and serving latency are different problems; serving needs its own quantization, batching and KV-cache work.
+
 ??? question "How do you prepare data for supervised fine-tuning, and how much do you need?"
     **Short answer:** Quality and consistency matter more than volume: a few hundred to a few thousand clean examples that show exactly the behaviour you want, in the same format you will use in production.
 
