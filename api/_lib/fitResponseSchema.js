@@ -24,16 +24,35 @@ function inventoryFormat(units) {
     $defs:{essential:enumString(labels('essential')),preferred:enumString(labels('preferred')),unheaded:enumString(['context',...PRIORITIES.flatMap(labels)])}
   });
 }
+// The independent, résumé-blind audit may identify an actual source
+// parsing/priority error even for explicitly headed units. The evidence
+// reviewer cannot confuse a missing skill with a missing requirement.
+function auditFormat(units) {
+  return format('fit_source_audit_ids_v1',{
+    ...keyed(units,u=>ref(u.priority||'unheaded')),
+    $defs:{
+      essential:enumString([...labels('essential'),'source_disputed']),
+      preferred:enumString([...labels('preferred'),'source_disputed']),
+      unheaded:enumString(['context',...PRIORITIES.flatMap(labels)])
+    }
+  });
+}
 function matchFormat(criteria) {
   return format('fit_evidence_ids_v1',{
     ...keyed(criteria,()=>ref('match')),
     $defs:{match:object({status:enumString(STATUS),evidenceQuotes:{type:'array',items:string},why:string,next:string})}
   });
 }
+// Explicit required/preferred units are already enforced by inventoryFormat,
+// decodeInventory and validateInventory. A missing résumé skill is a row
+// verdict, never a reason to dispute the employer's explicit requirement.
+// Review every ambiguous source ID separately; no free-form dispute list.
+const ambiguousUnits = units => units.filter(u=>!u.priority);
 function verifyFormat(rows,units) {
-  return format('fit_verifier_ids_v1',{
-    ...object({coverage:enumString(['complete','incomplete']),disputedUnitIds:{type:'array',items:enumString(ids(units))},rows:keyed(rows,()=>ref('verdict'))}),
-    $defs:{verdict:object({status:enumString(STATUS),why:string})}
+  const ambiguous=ambiguousUnits(units);
+  return format('fit_verifier_ids_v2',{
+    ...object({...(ambiguous.length?{coverageAudit:keyed(ambiguous,()=>ref('coverageVerdict'))}:{}),rows:keyed(rows,()=>ref('verdict'))}),
+    $defs:{verdict:object({status:enumString(STATUS),why:string}),...(ambiguous.length?{coverageVerdict:enumString(['confirmed','disputed'])}:{})}
   });
 }
 
@@ -73,12 +92,13 @@ function exactKeys(value,expected) {
   if(missing.length||extras)return failure('key_set_mismatch',{expectedCount:expected.length,receivedCount:keys.length,missingIds:missing.filter(id=>/^u\d+$/.test(id)),unexpectedCount:extras});
   return success(value);
 }
-function decodeInventory(raw,units) {
+function decodeInventory(raw,units,{sourceAudit=false}={}) {
   const p=parse(raw);if(p.error)return p;
   const map=exactKeys(p.data,ids(units));if(map.error)return map;
-  const entries=[];
+  const entries=[],sourceDisputes=[];
   for(const unit of units){
     const value=map.data[unit.id];
+    if(sourceAudit&&unit.priority&&value==='source_disputed'){sourceDisputes.push(unit.id);continue;}
     if(!allowed(unit).includes(value))return failure('invalid_classification',{unitId:unit.id});
     if(value==='context')entries.push({id:unit.id,disposition:'context'});
     else{
@@ -86,6 +106,7 @@ function decodeInventory(raw,units) {
       entries.push({id:unit.id,disposition:'requirement',importance,dimension});
     }
   }
+  if(sourceDisputes.length)return failure('source_priority_disputed',{disputedIds:sourceDisputes,reportedCount:sourceDisputes.length});
   return success({units:entries});
 }
 function decodeMatch(raw,criteria) {
@@ -104,11 +125,17 @@ function decodeMatch(raw,criteria) {
 }
 function decodeVerify(raw,rows,units) {
   const p=parse(raw);if(p.error)return p;
-  const root=exactKeys(p.data,['coverage','disputedUnitIds','rows']);if(root.error)return root;
-  const expected=new Set(ids(units)),r=root.data;
-  if(!['complete','incomplete'].includes(r.coverage)||!Array.isArray(r.disputedUnitIds)||
-    r.disputedUnitIds.some(id=>typeof id!=='string'||!expected.has(id))||
-    new Set(r.disputedUnitIds).size!==r.disputedUnitIds.length)return failure('invalid_coverage_shape');
+  const ambiguous=ambiguousUnits(units);
+  const root=exactKeys(p.data,ambiguous.length?['coverageAudit','rows']:['rows']);if(root.error)return root;
+  const r=root.data,disputedUnitIds=[];
+  if(ambiguous.length){
+    const audit=exactKeys(r.coverageAudit,ids(ambiguous));if(audit.error)return audit;
+    for(const unit of ambiguous){
+      const verdict=audit.data[unit.id];
+      if(verdict!=='confirmed'&&verdict!=='disputed')return failure('invalid_coverage_verdict',{unitId:unit.id});
+      if(verdict==='disputed')disputedUnitIds.push(unit.id);
+    }
+  }
   const map=exactKeys(r.rows,ids(rows));if(map.error)return map;
   const verdicts=[];
   for(const unit of rows){
@@ -116,7 +143,7 @@ function decodeVerify(raw,rows,units) {
     if(exactKeys(row,['status','why']).error||!STATUS.includes(row.status)||typeof row.why!=='string')return failure('invalid_verdict_row',{unitId:unit.id});
     verdicts.push({id:unit.id,...row});
   }
-  return success({coverage:r.coverage,disputedUnitIds:r.disputedUnitIds,rows:verdicts});
+  return success({coverage:disputedUnitIds.length?'incomplete':'complete',disputedUnitIds,rows:verdicts});
 }
 
-module.exports={inventoryFormat,matchFormat,verifyFormat,decodeInventory,decodeMatch,decodeVerify};
+module.exports={inventoryFormat,auditFormat,matchFormat,verifyFormat,decodeInventory,decodeMatch,decodeVerify};
