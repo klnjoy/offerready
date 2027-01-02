@@ -215,14 +215,20 @@ async function handleGapAnalysis(body, res, user) {
   const resume=String(body.resumeText||body.resume||'');
   if(!units||resume.length>FIT.MAX_RESUME){send(res,400,{error:'The complete posting or résumé is too long or has unsupported formatting. Please supply a complete, readable posting and résumé.'});return;}
   let inventory = FIT.reuseInventory(prior,units,jobDescription,user.id,gapJobId,process.env.SUPABASE_SERVICE_ROLE_KEY);
-  // Reserve all possible calls before touching the provider. New posting:
-  // one independent extract + evidence match + verifier. Existing posting:
-  // fixed criteria are reused, so at most two calls. No migration or larger
-  // DB reservation-unit contract required; no refunds for unused calls.
+  // Reserve every possible provider call before contacting the model.
+  // New ambiguous postings get a second, candidate-blind inventory audit.
+  // All calls stay sequential so a provider spend/rate stop prevents later
+  // calls. The unchanged whole-chain deadline bounds latency. Rechecks
+  // of a signed inventory use only the two evidence calls as before.
+  const auditInventory = !inventory && FIT.needsInventoryAudit(units);
   if (!await signedAiBudget.enforce(res,user.id,2)) return;
-  if (!inventory && !await signedAiBudget.enforce(res,user.id,1)) return;
+  if (!inventory && !await signedAiBudget.enforce(res,user.id,auditInventory?2:1)) return;
   const parse = (value)=>{try{return JSON.parse(value);}catch(_){return null;}};
-  const fail = ()=>send(res,502,{error:'Could not verify every company requirement and résumé claim. Your previous result is unchanged. Please try again.'});
+  const fail = (stage, diagnostic={reason:'invalid_shape'})=>{
+    // Emit only bounded, structural diagnostics. No candidate, posting or model text.
+    console.warn('[resume_match_verification_failed]',JSON.stringify({stage,...diagnostic,unitCount:units.length,criterionCount:inventory?.criteria?.length||0}));
+    send(res,502,{code:'fit_unverified',error:'Could not verify every company requirement and résumé claim. Your previous result is unchanged. Please try again.'});
+  };
   // Bound the whole chain within Vercel's 60s route budget, leaving time to
   // persist. A timeout or provider stop never yields a partial high score.
   const invoke = async(system,message,tokens,feature)=>{
@@ -231,21 +237,32 @@ async function handleGapAnalysis(body, res, user) {
     return callOpenAI(system,message,tokens,0,feature,user.id,remaining);
   };
   if (!inventory) {
-    const extracted=await invoke(FIT.EXTRACT,FIT.extractMessage(jobTitle,units),4000,'resume_match_inventory');
+    const message=FIT.extractMessage(jobTitle,units);
+    const extracted=await invoke(FIT.EXTRACT,message,4000,'resume_match_inventory');
     if(!extracted.ok){sendModelFailure(res,extracted);return;}
-    inventory=FIT.validateInventory(parse(extracted.content),units,jobDescription);
-    if(!inventory){fail();return;}
+    const first=FIT.validateInventory(parse(extracted.content),units,jobDescription);
+    if(!first){fail('inventory_extract');return;}
+    if(auditInventory){
+      const audited=await invoke(FIT.AUDIT_INVENTORY,message,4000,'resume_match_inventory_audit');
+      if(!audited.ok){sendModelFailure(res,audited);return;}
+      const independent=FIT.validateInventory(parse(audited.content),units,jobDescription);
+      inventory=FIT.chooseAuditedInventory(first,independent);
+      if(!inventory){fail('inventory_audit');return;}
+    }else inventory=first;
   }
   const out=await invoke(FIT.MATCH,FIT.matchMessage(inventory,resume),7600,'resume_match');
   if(!out.ok){sendModelFailure(res,out);return;}
   let rows=FIT.validateRows(parse(out.content),inventory.criteria,resume);
-  if(!rows){fail();return;}
+  if(!rows){fail('evidence_match');return;}
   // Review all verdicts, including missing ones; disagreement never silently
   // grants extra credit or pretends a possibly valid skill is definitely absent.
   const verified=await invoke(FIT.VERIFY,FIT.verifyMessage(rows,resume,units,inventory),6000,'resume_match_verify');
   if(!verified.ok){sendModelFailure(res,verified);return;}
-  const checked=FIT.verifyRows(parse(verified.content),rows);
-  if(!checked){fail();return;}
+  const verdict=parse(verified.content);
+  const reason=FIT.verificationFailure(verdict,rows,units);
+  if(reason){fail('final_verification',reason);return;}
+  const checked=FIT.verifyRows(verdict,rows);
+  if(!checked){fail('final_verification');return;}
   rows=rows.map(r=>checked.get(r.id));
   const result={ok:true,result:FIT.finalizeMatch(inventory,rows,user.id,owned?gapJobId:null,process.env.SUPABASE_SERVICE_ROLE_KEY)};
 

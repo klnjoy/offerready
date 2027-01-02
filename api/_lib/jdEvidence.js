@@ -7,20 +7,22 @@ const exactText = (s) => String(s || '').normalize('NFC').replace(/[‘’]/g, "
 // Recognize explicit employer headings, including pasted inline lists. Plain
 // responsibilities without explicit priority remain for the model to interpret.
 // Don't infer that all text after the first preferred section is optional.
-const HEAD = /(?:^|[\n;.!?]\s*|\s{2,})(?:[-•*]\s*)?(?:#{1,6}\s*|\*{1,2})?((?:minimum|required|basic|essential|mandatory|preferred|desired|optional)\s+(?:qualifications|requirements|skills|experience)|(?:what you(?:'|’)ll need|what you(?:'|’)ll do|what you bring|what we(?:'|’)re looking for|what you will do|you will|who you are|you might thrive in this role if you have|must[- ]haves?|nice[- ]to[- ]haves?|bonus points|bonus qualifications|qualifications|requirements|responsibilities|preferred|required|benefits(?: and perks)?|about us|about the role|about [A-Za-z0-9 .&-]{1,50}|what we offer|compensation|salary|equal opportunity(?: employer)?|how to apply))\s*(?:\*{1,2})?\s*(?::|(?=\r?\n|$))/gim;
+const HEAD = /(?:^|[\n;.!?]\s*|\s{2,})(?:[-•*]\s*)?(?:#{1,6}\s*|\*{1,2})?((?:minimum|required|basic|essential|mandatory|preferred|desired|optional)\s+(?:qualifications|requirements|skills|experience)|(?:what you(?:'|’)ll need|what you(?:'|’)ll do|what you bring|what we(?:'|’)re looking for|what you will do|you will|who you are|you might thrive in this role if you have|must[- ]haves?|nice[- ]to[- ]haves?|bonus points|bonus qualifications|qualifications|requirements|(?:key |main |primary |core |job )?responsibilities|(?:interview(?: process| format| exercise)?|hiring process|application process|selection process|candidate notice|legal notice)|preferred|required|benefits(?: and perks)?|about us|about the role|about [A-Za-z0-9 .&-]{1,50}|what we offer|compensation|salary|equal opportunity(?: employer)?|how to apply))\s*(?:\*{1,2})?\s*(?::|(?=\r?\n|$))/gim;
 
 function jdSections(jd) {
   const text = String(jd || '');
   const chunks = [];
-  let start = 0, importance = null;
+  let start = 0, importance = null, heading = null;
   for (const m of text.matchAll(HEAD)) {
-    chunks.push({ text: text.slice(start, m.index), importance });
+    chunks.push({ text: text.slice(start, m.index), importance, heading });
     start = m.index + m[0].length;
     const label = m[1].toLowerCase();
-    importance = /^(?:preferred|desired|optional|nice|bonus)/.test(label) ? 'preferred'
-      : /^(?:minimum|required|basic|essential|mandatory|qualifications|requirements|must|what you|what we|you will|who you|you might thrive|responsibilities)/.test(label) ? 'essential' : null;
+    heading = label;
+    importance = /^(?:what we offer|benefits|compensation|salary|about|interview|hiring process|application process|selection process|candidate notice|legal notice|equal opportunity|how to apply)/.test(label) ? null
+      : /^(?:preferred|desired|optional|nice|bonus)/.test(label) ? 'preferred'
+      : /^(?:minimum|required|basic|essential|mandatory|qualifications|requirements|must|what you|what we|you will|who you|you might thrive|(?:key |main |primary |core |job )?responsibilities)/.test(label) ? 'essential' : null;
   }
-  chunks.push({ text: text.slice(start), importance });
+  chunks.push({ text: text.slice(start), importance, heading });
   return chunks;
 }
 
