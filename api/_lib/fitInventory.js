@@ -89,7 +89,7 @@ const EXTRACT = [
   'Do not classify a qualification or core duty as context. Employer marketing, non-assessed benefits and general company descriptions, application/interview logistics or exercises and legal/EEO/background-check/privacy disclosures that are not explicit role qualifications are context, even if they mention work or requirements in a legal explanation. A true qualification or core role responsibility still counts wherever it appears.',
   'Section headings are source context and explicit priorities are authoritative. A numbered unit containing an alternatives array is ONE genuine one-of criterion: do not split, invent, or require all of its options.',
   'The server uses the ENTIRE unit as the requirement. Never rewrite, summarize, split, invent, or remove text. Genuine OR choices remain alternatives; AND requirements remain conjunctive.',
-  'Return STRICT JSON: {"units":[{"id":"u1","disposition":"requirement","importance":"essential","dimension":"technical"},{"id":"u2","disposition":"context"}]}. Include EVERY unit. No scores or candidate facts.',
+  'Return a STRICT JSON object keyed by EVERY supplied unit ID, e.g. {"u1":"essential_technical","u2":"context"}. Values are context or essential/preferred joined by underscore to technical, behavioral, architecture or domain. Include EVERY key exactly once, including context units; never duplicate IDs. No scores or candidate facts.',
   NOTE
 ].join('\n');
 
@@ -98,7 +98,7 @@ const AUDIT_INVENTORY = [
   'Independently audit every numbered employer-source unit before seeing a candidate. Do not infer qualifications from marketing language or treat an interview exercise, application logistics, EEO statement, or general legal/background-check/privacy notice as a candidate skill.',
   'Every actual qualification and core role duty must remain scored, including nontechnical and explicitly optional ones. Explicit section or item priority is authoritative. When not explicit, core duties are essential; genuinely optional experience is preferred.',
   'Treat an alternatives array as ONE criterion with genuine OR choices. Never add, split, omit, or rewrite an ID. Preserve every unit. Return exactly the strict JSON below, no commentary.',
-  'Return STRICT JSON: {"units":[{"id":"u1","disposition":"requirement","importance":"essential","dimension":"technical"},{"id":"u2","disposition":"context"}]}. Include EVERY unit. No candidate data or score.',
+  'Return a STRICT JSON object keyed by EVERY supplied unit ID, e.g. {"u1":"essential_technical","u2":"context"}. Values are context or essential/preferred joined by underscore to technical, behavioral, architecture or domain. Include EVERY key exactly once, including context units; never duplicate IDs. No candidate data or score.',
   NOTE
 ].join('\n');
 const needsInventoryAudit = units => units.some(u=>!u.priority);
@@ -161,8 +161,8 @@ const MATCH = [
   'SUPPORTED: affirmative evidence demonstrates all mandatory parts, or at least one of genuine OR/one-of alternatives.',
   'PARTIAL: related evidenced work but missing required scope, years, production, scale, level or a conjunctive part. Recognize genuine equivalents (e.g. incremental ETL for ETL/ELT, but not scale without evidence).',
   'MISSING: no relevant affirmative evidence. Explicit denial, aspirations, a listed keyword alone, and unrelated quotes do not establish work experience.',
-  'For supported/partial, give 1–3 separate exact résumé excerpts covering meaningful actions and qualifier context. Use multiple excerpts when a compound requirement is proven by separate projects. Never paraphrase, splice or invent. For missing, evidenceQuotes must be an empty array.',
-  'Return STRICT JSON only: {"rows":[{"id":"u1","status":"partial","evidenceQuotes":["exact quote"],"why":"specific covered and absent aspects","next":"honest next step"}]}. Include EVERY ID. No score, no recommendation.',
+  'For supported/partial, give 1–3 separate exact résumé excerpts covering meaningful actions and qualifier context. Use multiple excerpts when a compound requirement is proven by separate projects. Never paraphrase, splice or invent. For missing, evidenceQuotes must be an empty array. Keep why and next each concise, about 30 words or fewer; retain the exact evidence.',
+  'Return STRICT JSON only, an object keyed by every criterion ID, e.g. {"u1":{"status":"partial","evidenceQuotes":["exact quote"],"why":"specific covered and absent aspects","next":"honest next step"}}. Include EVERY key exactly once. No score, no recommendation.',
   NOTE
 ].join('\n');
 function matchMessage(inventory, resume) {
@@ -204,7 +204,7 @@ const VERIFY = [
   'Honor explicit source priorities. An alternatives array denotes one employer-stated one-of requirement: the other listed alternatives are not omissions or separate missing qualifications. If a relevant source was classified as context, an irrelevant source was scored, or priority contradicts employer wording, report coverage=incomplete and list only existing source unit IDs.',
   'An exact quote is not necessarily relevant. Reject unrelated, denied, aspirational or keyword-only claims. Judge scope, role level, production, years and AND versus OR qualifiers.',
   'A quoted action using related tools may be partial; accept legitimate equivalent evidence. If a missing judgment overlooks affirmative evidence, report the disagreement with the applicable status; the server will mark it unverified rather than grant unconfirmed credit.',
-  'Return STRICT JSON: {"coverage":"complete|incomplete","disputedUnitIds":[],"rows":[{"id":"u1","status":"supported|partial|missing","why":"what exact evidence demonstrates or why it does not"}]}. Include every criterion ID; disputedUnitIds is empty only if all employer dispositions are correct. No extra rows, no new evidence or claims.',
+  'Return STRICT JSON: {"coverage":"complete","disputedUnitIds":[],"rows":{"u1":{"status":"supported","why":"what exact evidence demonstrates or why it does not"}}}. If coverage is incomplete, report it truthfully. Include every criterion ID as a key exactly once; disputedUnitIds is empty only if all employer dispositions are correct. Keep why concise, about 30 words or fewer. No extra rows, no new evidence or claims.',
   NOTE
 ].join('\n');
 function verifyMessage(rows, resume, units, inventory) {

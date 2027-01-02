@@ -45,6 +45,7 @@ const {
   MODEL_ANSWERS_SYSTEM_PROMPT, buildModelAnswersUserMessage, validateModelAnswers,
 } = require('./_lib/readinessAi');
 const FIT = require('./_lib/fitInventory');
+const FIT_RESPONSE = require('./_lib/fitResponseSchema');
 const { touchJobStats, getJob } = require('./_lib/jobs');
 const {
   ownsJob, saveGapAnalysis, saveQuestions, getGapAnalysis, getQuestions, getOtherJobPrompts,
@@ -63,7 +64,7 @@ const REQUEST_TIMEOUT_MS = 45000;
 
 /** One OpenAI JSON call. Returns { ok, content } or { ok:false, status, error }.
  * `feature` and `userId` label the cost row (api/_lib/aiCost.js). */
-async function callOpenAI(system, user, maxTokens, temperature, feature, userId, timeoutMs = REQUEST_TIMEOUT_MS) {
+async function callOpenAI(system, user, maxTokens, temperature, feature, userId, timeoutMs = REQUEST_TIMEOUT_MS, responseFormat = null) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(1,Math.min(REQUEST_TIMEOUT_MS,timeoutMs)));
   const t0 = Date.now();
@@ -79,7 +80,7 @@ async function callOpenAI(system, user, maxTokens, temperature, feature, userId,
         model: process.env.OPENAI_MODEL || DEFAULT_MODEL,
         temperature: typeof temperature === 'number' ? temperature : 0.3,
         max_tokens: maxTokens,
-        response_format: { type: 'json_object' },
+        response_format: responseFormat || { type: 'json_object' },
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
@@ -93,8 +94,14 @@ async function callOpenAI(system, user, maxTokens, temperature, feature, userId,
     }
     const data = await resp.json();
     await aiCost.track(feature || 'other', data, t0, userId);
-    const content = data && data.choices && data.choices[0] && data.choices[0].message
-      ? data.choices[0].message.content : '';
+    const choice = data && data.choices && data.choices[0];
+    const content = choice && choice.message ? choice.message.content : '';
+    // The provider's strict schema applies to complete, non-refused output.
+    // Only the fit pipeline opts in; other routes keep their existing JSON mode.
+    if(responseFormat && (!choice || choice.finish_reason !== 'stop' || choice.message?.refusal || typeof content !== 'string' || !content.trim())){
+      const structuralReason=choice?.message?.refusal?'provider_refusal':choice?.finish_reason==='length'?'provider_truncated':choice?.finish_reason==='content_filter'?'provider_content_filter':!choice||choice.finish_reason!=='stop'?'provider_incomplete':'provider_empty_response';
+      return {ok:false,status:502,structuralReason};
+    }
     return { ok: true, content, model: (data && data.model) || (process.env.OPENAI_MODEL || DEFAULT_MODEL) };
   } catch (err) {
     if (err && err.name === 'AbortError') return { ok: false, status: 504, error: 'The AI request timed out. Please try again.' };
@@ -223,7 +230,6 @@ async function handleGapAnalysis(body, res, user) {
   const auditInventory = !inventory && FIT.needsInventoryAudit(units);
   if (!await signedAiBudget.enforce(res,user.id,2)) return;
   if (!inventory && !await signedAiBudget.enforce(res,user.id,auditInventory?2:1)) return;
-  const parse = (value)=>{try{return JSON.parse(value);}catch(_){return null;}};
   const fail = (stage, diagnostic={reason:'invalid_shape'})=>{
     // Emit only bounded, structural diagnostics. No candidate, posting or model text.
     console.warn('[resume_match_verification_failed]',JSON.stringify({stage,...diagnostic,unitCount:units.length,criterionCount:inventory?.criteria?.length||0}));
@@ -231,34 +237,48 @@ async function handleGapAnalysis(body, res, user) {
   };
   // Bound the whole chain within Vercel's 60s route budget, leaving time to
   // persist. A timeout or provider stop never yields a partial high score.
-  const invoke = async(system,message,tokens,feature)=>{
+  const invoke = async(system,message,tokens,feature,responseFormat)=>{
     const remaining=50000-(Date.now()-start);
     if(remaining<=0)return {ok:false,status:504,error:'The fit check timed out. Your previous result is unchanged.'};
-    return callOpenAI(system,message,tokens,0,feature,user.id,remaining);
+    return callOpenAI(system,message,tokens,0,feature,user.id,remaining,responseFormat);
+  };
+  const modelFailure=(out,stage)=>{
+    if(out.structuralReason)fail(stage,{reason:out.structuralReason});
+    else sendModelFailure(res,out);
   };
   if (!inventory) {
     const message=FIT.extractMessage(jobTitle,units);
-    const extracted=await invoke(FIT.EXTRACT,message,4000,'resume_match_inventory');
-    if(!extracted.ok){sendModelFailure(res,extracted);return;}
-    const first=FIT.validateInventory(parse(extracted.content),units,jobDescription);
-    if(!first){fail('inventory_extract');return;}
+    const schema=FIT_RESPONSE.inventoryFormat(units);
+    const extracted=await invoke(FIT.EXTRACT,message,4000,'resume_match_inventory',schema);
+    if(!extracted.ok){modelFailure(extracted,'inventory_extract');return;}
+    const extractedRows=FIT_RESPONSE.decodeInventory(extracted.content,units);
+    if(extractedRows.error){fail('inventory_extract',extractedRows.error);return;}
+    const first=FIT.validateInventory(extractedRows.data,units,jobDescription);
+    if(!first){fail('inventory_extract',{reason:'invalid_inventory_count'});return;}
     if(auditInventory){
-      const audited=await invoke(FIT.AUDIT_INVENTORY,message,4000,'resume_match_inventory_audit');
-      if(!audited.ok){sendModelFailure(res,audited);return;}
-      const independent=FIT.validateInventory(parse(audited.content),units,jobDescription);
+      const audited=await invoke(FIT.AUDIT_INVENTORY,message,4000,'resume_match_inventory_audit',schema);
+      if(!audited.ok){modelFailure(audited,'inventory_audit');return;}
+      const auditedRows=FIT_RESPONSE.decodeInventory(audited.content,units);
+      if(auditedRows.error){fail('inventory_audit',auditedRows.error);return;}
+      const independent=FIT.validateInventory(auditedRows.data,units,jobDescription);
+      if(!independent){fail('inventory_audit',{reason:'invalid_inventory_count'});return;}
       inventory=FIT.chooseAuditedInventory(first,independent);
-      if(!inventory){fail('inventory_audit');return;}
+      if(!inventory){fail('inventory_audit',{reason:'inventory_disagreement_shape'});return;}
     }else inventory=first;
   }
-  const out=await invoke(FIT.MATCH,FIT.matchMessage(inventory,resume),7600,'resume_match');
-  if(!out.ok){sendModelFailure(res,out);return;}
-  let rows=FIT.validateRows(parse(out.content),inventory.criteria,resume);
+  const out=await invoke(FIT.MATCH,FIT.matchMessage(inventory,resume),7600,'resume_match',FIT_RESPONSE.matchFormat(inventory.criteria));
+  if(!out.ok){modelFailure(out,'evidence_match');return;}
+  const decodedMatch=FIT_RESPONSE.decodeMatch(out.content,inventory.criteria);
+  if(decodedMatch.error){fail('evidence_match',decodedMatch.error);return;}
+  let rows=FIT.validateRows(decodedMatch.data,inventory.criteria,resume);
   if(!rows){fail('evidence_match');return;}
   // Review all verdicts, including missing ones; disagreement never silently
   // grants extra credit or pretends a possibly valid skill is definitely absent.
-  const verified=await invoke(FIT.VERIFY,FIT.verifyMessage(rows,resume,units,inventory),6000,'resume_match_verify');
-  if(!verified.ok){sendModelFailure(res,verified);return;}
-  const verdict=parse(verified.content);
+  const verified=await invoke(FIT.VERIFY,FIT.verifyMessage(rows,resume,units,inventory),6000,'resume_match_verify',FIT_RESPONSE.verifyFormat(rows,units));
+  if(!verified.ok){modelFailure(verified,'final_verification');return;}
+  const decodedVerify=FIT_RESPONSE.decodeVerify(verified.content,rows,units);
+  if(decodedVerify.error){fail('final_verification',decodedVerify.error);return;}
+  const verdict=decodedVerify.data;
   const reason=FIT.verificationFailure(verdict,rows,units);
   if(reason){fail('final_verification',reason);return;}
   const checked=FIT.verifyRows(verdict,rows);

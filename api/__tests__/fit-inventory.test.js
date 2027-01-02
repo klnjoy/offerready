@@ -2,6 +2,20 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const F=require('../_lib/fitInventory');
+const W=require('../_lib/fitResponseSchema');
+const inventoryWire=x=>Object.fromEntries(x.units.map(r=>[r.id,r.disposition==='context'?'context':r.importance+'_'+r.dimension]));
+const matchWire=x=>Object.fromEntries(x.rows.map(r=>[r.id,{status:r.status,evidenceQuotes:r.evidenceQuotes||(r.status==='missing'?[]:[r.evidence]),why:r.why||'fixture evidence',next:r.next||'fixture next step'}]));
+const verifyWire=x=>({coverage:x.coverage,disputedUnitIds:x.disputedUnitIds,rows:Object.fromEntries(x.rows.map(r=>[r.id,{status:r.status,why:r.why||'fixture review'}]))});
+function wire(sys,result){
+  if(sys===F.EXTRACT||sys===F.AUDIT_INVENTORY)return inventoryWire(result);
+  if(sys===F.MATCH)return matchWire(result);
+  if(sys===F.VERIFY)return verifyWire(result);
+  throw new Error('unexpected match response phase');
+}
+function verifyFormat(request,sys,units,criteria){
+  const expected=sys===F.EXTRACT||sys===F.AUDIT_INVENTORY?W.inventoryFormat(units):sys===F.MATCH?W.matchFormat(criteria):W.verifyFormat(criteria,units);
+  assert.deepEqual(request.response_format,expected);
+}
 const {sourcePriority}=require('../_lib/jdEvidence');
 const {affirmativeResumeText}=require('../_lib/resumePolarity');
 
@@ -126,6 +140,7 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
     }
     if(String(url).includes('api.openai.com')){
       const p=JSON.parse(opts.body);const sys=p.messages[0].content, msg=p.messages[1].content;
+      verifyFormat(p,sys,units,inventory(jd).criteria);
       let result;
       if(sys===F.EXTRACT){
         history.push('extract');assert.doesNotMatch(msg,/Built Python and SQL data pipelines|Substituted client posting/);assert.match(msg,/Design scalable ETL/);
@@ -143,7 +158,7 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
         if(blocked)return new Response(JSON.stringify({error:{code:'project_spend_limit_exceeded'}}),{status:429});
         result={coverage:'complete',disputedUnitIds:[],rows:ids.map((id,i)=>({id,status:i===2?'missing':i===1?'partial':'supported',why:'Verified fixture outcome'}))};
       }else throw Error('unexpected provider prompt');
-      return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{message:{content:JSON.stringify(result)}}]})};
+      return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify(wire(sys,result))}}]})};
     }
     throw Error('unexpected external request');
   };
@@ -273,13 +288,18 @@ test('authenticated ambiguous posting reserves four calls, audits blind, persist
  const env={SUPABASE_URL:'https://fictional.supabase.test',SUPABASE_SERVICE_ROLE_KEY:'fixture-secret',AI_SIGNED_RATE_SALT:'fixture-salt',OPENAI_API_KEY:'fixture-key'};
  const old=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));const originalFetch=global.fetch;
  Object.assign(process.env,env);
- const d='About Acme: A fictional company. Key Responsibilities: Build pipelines. Required: Python. Preferred: dbt. Interview: explain a pipeline.';
- // Explicit headings are recognized after sentence punctuation and heading boundaries.
+ // Reproduce the long 39-unit contract with a wholly fictional posting.
+ // No actual job or candidate record is stored in this test.
+ const d=['About the role',...Array.from({length:21},(_,i)=>'Fictional company background note '+(i+1)+'.'),
+   'Key Responsibilities',...Array.from({length:9},(_,i)=>'Operate fixture pipeline '+(i+1)+'.'),
+   'Qualifications',...Array.from({length:8},(_,i)=>'Demonstrate fixture qualification '+(i+1)+'.'),
+   'Preferred Skills','Experience with one or more of the following:','- Databricks','- dbt','- BigQuery'].join('\n');
  const u=F.unitsFor(d), a=disposition(u), b=disposition(u);
+ assert.equal(u.length,39);
  for(const unit of u.filter(x=>!x.priority))b.units[u.indexOf(unit)]={id:unit.id,disposition:'context'};
  const audited=F.validateInventory(b,u,d);
- assert(audited && audited.criteria.length>=2);
- let saved=null,writes=0,history=[],reserved=[],denySecond=false,invalidAudit=false,auditThrottle=false,disputed=false;
+ assert(audited && audited.criteria.length===18);
+ let saved=null,writes=0,history=[],reserved=[],denySecond=false,invalidAudit=false,auditThrottle=false,auditRefusal=false,auditTruncated=false,disputed=false;
  auth.getUser=async()=>({id:'fixture-owner'});plans.checkQuota=async()=>({ok:true,plan:'pro',used:0,limit:40});
  readiness.ownsJob=async()=>true;readiness.getGapAnalysis=async()=>saved?{result:saved}:null;
  readiness.saveGapAnalysis=async(user,job,result)=>{writes++;saved=result;return{id:'fixture-gap',result,match_score:result.matchScore}};
@@ -291,13 +311,14 @@ test('authenticated ambiguous posting reserves four calls, audits blind, persist
    }
    if(String(url).includes('api.openai.com')){
      const request=JSON.parse(opts.body),sys=request.messages[0].content,msg=request.messages[1].content;
+     verifyFormat(request,sys,u,audited.criteria);
      let result;
      if(sys===F.EXTRACT){history.push('extract');assert.doesNotMatch(msg,/Built Python transformations/);result=a;}
-     else if(sys===F.AUDIT_INVENTORY){history.push('audit');assert.doesNotMatch(msg,/Built Python transformations/);if(auditThrottle)return new Response(JSON.stringify({error:{code:'project_spend_limit_exceeded'}}),{status:429});result=invalidAudit?{units:[]}:b;}
+     else if(sys===F.AUDIT_INVENTORY){history.push('audit');assert.doesNotMatch(msg,/Built Python transformations/);if(auditThrottle)return new Response(JSON.stringify({error:{code:'project_spend_limit_exceeded'}}),{status:429});if(auditRefusal||auditTruncated)return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:auditTruncated?'length':'stop',message:{content:auditTruncated?'{}':null,refusal:auditRefusal?'private refusal message':null}}]})};result=invalidAudit?{units:b.units.filter(x=>x.disposition==='requirement')}:b;}
      else if(sys===F.MATCH){history.push('match');assert.match(msg,/Built Python transformations/);result={rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
      else if(sys===F.VERIFY){history.push('verify');result={coverage:disputed?'incomplete':'complete',disputedUnitIds:disputed?[u[0].id]:[],rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
      else throw Error('unexpected provider prompt');
-     return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{message:{content:JSON.stringify(result)}}]})};
+     return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify(wire(sys,result))}}]})};
    }
    throw Error('unexpected network');
  };
@@ -310,7 +331,10 @@ test('authenticated ambiguous posting reserves four calls, audits blind, persist
    denySecond=false;reserved=[];invalidAudit=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
    invalidAudit=false;reserved=[];history=[];auditThrottle=true;
    const paused=await run();assert.equal(paused.code,429,paused.body);assert.equal(paused.json().code,'ai_provider_paused');assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
-   auditThrottle=false;reserved=[];history=[];disputed=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,0);
+   auditThrottle=false;reserved=[];history=[];auditRefusal=true;
+   const refusal=await run();assert.equal(refusal.code,502);assert.doesNotMatch(refusal.body,/private refusal message/);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
+   auditRefusal=false;reserved=[];history=[];auditTruncated=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
+   auditTruncated=false;reserved=[];history=[];disputed=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,0);
    disputed=false;reserved=[];history=[];const ok=await run();assert.equal(ok.code,200,ok.body);assert.deepEqual(reserved,[2,2]);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,1);assert.equal(saved.matchScore,0);const seal=saved.fitInventory.seal;
    reserved=[];history=[];assert.equal((await run()).code,200);assert.deepEqual(reserved,[2]);assert.deepEqual(history,['match','verify']);assert.equal(saved.fitInventory.seal,seal);
  }finally{
