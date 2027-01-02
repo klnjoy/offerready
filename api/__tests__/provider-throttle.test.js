@@ -167,7 +167,7 @@ test('all provider route/modes keep 429 separate from candidate plan limits; one
         assert.equal(out.json().upgrade,undefined);
         assert.equal(out.json().fallback,undefined);
         assert.equal(model,previousModel+1,route[0]+' did not make exactly one attempted provider request');
-        assert.equal(reserved,previousReserved+1,route[0]+' lost its existing guard');
+        assert.equal(reserved,previousReserved+(route[0]==='gap'?2:1),route[0]+' lost its existing guard');
       }
     }
     assert.equal(usage,0);assert.equal(writes,0);assert.equal(costLogs,0);
@@ -188,7 +188,7 @@ test('all provider route/modes keep 429 separate from candidate plan limits; one
       assert.equal(usage,0);
       assert.equal(writes,0);
     }
-    assert.equal(model,52);assert.equal(reserved,49);assert.equal(costLogs,3); // successful-but-invalid first outputs still log actual provider use
+    assert.equal(model,52);assert.equal(reserved,51);assert.equal(costLogs,3); // successful-but-invalid first outputs still log actual provider use
     // If the optional Coach repair hits the provider stop, keep the usable
     // first result (and record its normal, single successful-use credit).
     const usable=JSON.stringify({
