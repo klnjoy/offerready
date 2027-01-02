@@ -223,3 +223,107 @@ test('independent coverage audit can detect a requirement wrongly excluded as co
  assert.equal(F.verifyRows({coverage:'incomplete',disputedUnitIds:[u[0].id],rows:rows.map(r=>({id:r.id,status:'supported'}))},rows),null);
  assert.equal(F.verifyRows({coverage:'complete',disputedUnitIds:[u[0].id],rows:rows.map(r=>({id:r.id,status:'supported'}))},rows),null);
 });
+
+test('recognize key duties and reset preferred priority at interview/process headings',()=>{
+ const d='About the role\nJoin our data team.\nKey Responsibilities\n- Operate pipelines.\n- Reconcile usage.\nQualifications\n- Python and SQL.\nPreferred Skills\nExperience with one or more of the following:\n - Snowflake, BigQuery, or Databricks\n - dbt, Airflow, or orchestration\n - retrieval-augmented generation\nInterview: explain a design. This is a developer QA record only.';
+ const u=F.unitsFor(d);
+ assert.equal(u.find(x=>x.source.includes('Operate pipelines')).priority,'essential');
+ assert.equal(u.find(x=>x.source.includes('Reconcile usage')).priority,'essential');
+ assert.ok(!u.some(x=>x.source==='Key Responsibilities'));
+ const choice=u.find(x=>x.alternatives);
+ assert.equal(choice.priority,'preferred');
+ assert.deepEqual(choice.alternatives,['Snowflake, BigQuery, or Databricks','dbt, Airflow, or orchestration','retrieval-augmented generation']);
+ assert.match(choice.source,/- Snowflake, BigQuery, or Databricks - dbt/);
+ assert.equal(u.find(x=>x.source.includes('explain a design')).priority,null);
+ assert.equal(u.find(x=>x.source.includes('developer QA')).priority,null);
+ assert.equal(F.needsInventoryAudit(u),true);
+});
+
+test('candidate-blind independent audit is bounded to source IDs, not candidate evidence',()=>{
+ const d='About the role: Deliver data pipelines for customers. Required: Python. Preferred: dbt. Interview: explain a pipeline.';
+ const u=F.unitsFor(d), first=disposition(u), independent=disposition(u);
+ independent.units[0]={id:u[0].id,disposition:'context'};
+ independent.units[3]={id:u[3].id,disposition:'context'};
+ const a=F.validateInventory(first,u,d), b=F.validateInventory(independent,u,d);
+ const chosen=F.chooseAuditedInventory(a,b);
+ assert.equal(chosen.criteria.length,2);
+ assert.equal(F.chooseAuditedInventory(a,null),null);
+ assert.equal(F.chooseAuditedInventory(a,{...b,jdHash:'wrong'}),null);
+ assert.equal(F.chooseAuditedInventory(a,{...b,units:b.units.slice(1)}),null);
+ const rows=F.validateRows({rows:chosen.criteria.map(c=>({id:c.id,status:'missing'}))},chosen.criteria,'Built Python data pipelines.');
+ assert.equal(F.verifyRows({coverage:'incomplete',disputedUnitIds:[u[0].id],rows:rows.map(r=>({id:r.id,status:'missing'}))},rows),null);
+});
+
+test('final verification diagnosis is fail-closed, bounded and never emits model text',()=>{
+ const i=inventory(jd);const u=F.unitsFor(jd);
+ const rows=F.validateRows({rows:i.criteria.map(c=>({id:c.id,status:'missing'}))},i.criteria,cv);
+ const legit=rows.map(r=>({id:r.id,status:'missing',why:'Private quote never logged'}));
+ assert.equal(F.verificationFailure({coverage:'complete',disputedUnitIds:[],rows:legit},rows,u),null);
+ assert.deepEqual(F.verificationFailure(null,rows,u),{reason:'invalid_json'});
+ assert.deepEqual(F.verificationFailure({coverage:'complete',disputedUnitIds:['u1','private résumé words','u999'],rows:legit},rows,u),{reason:'coverage_disputed',disputedIds:['u1'],reportedCount:3});
+ assert.deepEqual(F.verificationFailure({coverage:'complete',disputedUnitIds:[],rows:legit.slice(1)},rows,u),{reason:'row_count',expected:4,received:3});
+ assert.equal(F.verificationFailure({coverage:'complete',disputedUnitIds:[],rows:[...legit.slice(0,3),legit[0]]},rows,u).reason,'duplicate_row_id');
+ assert.equal(F.verificationFailure({coverage:'complete',disputedUnitIds:[],rows:[...legit.slice(0,3),{id:'private invalid id',status:'missing'}]},rows,u).reason,'unknown_row_id');
+ assert.equal(F.verificationFailure({coverage:'complete',disputedUnitIds:[],rows:[...legit.slice(0,3),{...legit[3],status:'private bogus status'}]},rows,u).reason,'invalid_row_status');
+});
+
+test('authenticated ambiguous posting reserves four calls, audits blind, persists only independently verified results',async()=>{
+ const auth=require('../_lib/supabaseAuth'),plans=require('../_lib/plans'),readiness=require('../_lib/readiness'),cost=require('../_lib/aiCost'),jobs=require('../_lib/jobs'),rate=require('../_lib/rateLimit');
+ const methods=[[auth,'getUser'],[plans,'checkQuota'],[readiness,'ownsJob'],[readiness,'getGapAnalysis'],[readiness,'saveGapAnalysis'],[readiness,'getPracticeSessions'],[readiness,'saveProgressSnapshot'],[jobs,'touchJobStats'],[jobs,'getJob'],[cost,'track']].map(([o,k])=>[o,k,o[k]]);
+ const env={SUPABASE_URL:'https://fictional.supabase.test',SUPABASE_SERVICE_ROLE_KEY:'fixture-secret',AI_SIGNED_RATE_SALT:'fixture-salt',OPENAI_API_KEY:'fixture-key'};
+ const old=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));const originalFetch=global.fetch;
+ Object.assign(process.env,env);
+ const d='About Acme: A fictional company. Key Responsibilities: Build pipelines. Required: Python. Preferred: dbt. Interview: explain a pipeline.';
+ // Explicit headings are recognized after sentence punctuation and heading boundaries.
+ const u=F.unitsFor(d), a=disposition(u), b=disposition(u);
+ for(const unit of u.filter(x=>!x.priority))b.units[u.indexOf(unit)]={id:unit.id,disposition:'context'};
+ const audited=F.validateInventory(b,u,d);
+ assert(audited && audited.criteria.length>=2);
+ let saved=null,writes=0,history=[],reserved=[],denySecond=false,invalidAudit=false,auditThrottle=false,disputed=false;
+ auth.getUser=async()=>({id:'fixture-owner'});plans.checkQuota=async()=>({ok:true,plan:'pro',used:0,limit:40});
+ readiness.ownsJob=async()=>true;readiness.getGapAnalysis=async()=>saved?{result:saved}:null;
+ readiness.saveGapAnalysis=async(user,job,result)=>{writes++;saved=result;return{id:'fixture-gap',result,match_score:result.matchScore}};
+ readiness.getPracticeSessions=async()=>[];readiness.saveProgressSnapshot=async()=>{};jobs.touchJobStats=async()=>{};
+ jobs.getJob=async()=>({title:'Fictional Data Engineer',job_description:d});cost.track=async()=>{};
+ global.fetch=async(url,opts)=>{
+   if(String(url).endsWith('/rpc/take_signed_ai')){
+     const {p_units}=JSON.parse(opts.body);reserved.push(p_units);return{ok:true,status:200,json:async()=>!(denySecond&&reserved.length===2)};
+   }
+   if(String(url).includes('api.openai.com')){
+     const request=JSON.parse(opts.body),sys=request.messages[0].content,msg=request.messages[1].content;
+     let result;
+     if(sys===F.EXTRACT){history.push('extract');assert.doesNotMatch(msg,/Built Python transformations/);result=a;}
+     else if(sys===F.AUDIT_INVENTORY){history.push('audit');assert.doesNotMatch(msg,/Built Python transformations/);if(auditThrottle)return new Response(JSON.stringify({error:{code:'project_spend_limit_exceeded'}}),{status:429});result=invalidAudit?{units:[]}:b;}
+     else if(sys===F.MATCH){history.push('match');assert.match(msg,/Built Python transformations/);result={rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
+     else if(sys===F.VERIFY){history.push('verify');result={coverage:disputed?'incomplete':'complete',disputedUnitIds:disputed?[u[0].id]:[],rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
+     else throw Error('unexpected provider prompt');
+     return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{message:{content:JSON.stringify(result)}}]})};
+   }
+   throw Error('unexpected network');
+ };
+ function response(){return{code:0,headers:{},body:'',status(n){this.code=n;return this},setHeader(k,v){this.headers[k]=v},end(s){this.body+=s||''},json(){return JSON.parse(this.body)}}}
+ try {
+   delete require.cache[require.resolve('../ai')];const handler=require('../ai');
+   const req={method:'POST',headers:{authorization:'Bearer fixture'},body:{action:'gap_analysis',job_id:'fixture-job',resumeText:'Built Python transformations.'}};
+   async function run(){rate._internal._reset();const res=response();await handler(req,res);return res;}
+   denySecond=true;assert.equal((await run()).code,429);assert.deepEqual(reserved,[2,2]);assert.deepEqual(history,[]);assert.equal(writes,0);
+   denySecond=false;reserved=[];invalidAudit=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
+   invalidAudit=false;reserved=[];history=[];auditThrottle=true;
+   const paused=await run();assert.equal(paused.code,429,paused.body);assert.equal(paused.json().code,'ai_provider_paused');assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
+   auditThrottle=false;reserved=[];history=[];disputed=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,0);
+   disputed=false;reserved=[];history=[];const ok=await run();assert.equal(ok.code,200,ok.body);assert.deepEqual(reserved,[2,2]);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,1);assert.equal(saved.matchScore,0);const seal=saved.fitInventory.seal;
+   reserved=[];history=[];assert.equal((await run()).code,200);assert.deepEqual(reserved,[2]);assert.deepEqual(history,['match','verify']);assert.equal(saved.fitInventory.seal,seal);
+ }finally{
+   for(const [o,k,v] of methods)o[k]=v;global.fetch=originalFetch;
+   for(const [k,v] of Object.entries(old)){if(v===undefined)delete process.env[k];else process.env[k]=v}
+   rate._internal._reset();
+ }
+});
+
+test('process and benefits wording is visible to coverage audit but does not force an applicant qualification',()=>{
+ const u=F.unitsFor('Required: Python. Preferred: dbt. What we offer: Required pension contributions. Interview process: A written response is required. Legal notice: Background checks are mandatory.');
+ assert.equal(u.find(x=>x.source==='Python').priority,'essential');
+ assert.equal(u.find(x=>x.source==='dbt').priority,'preferred');
+ for(const r of u.filter(x=>/pension|written response|Background checks/.test(x.source)))assert.equal(r.priority,null);
+ assert.equal(F.needsInventoryAudit(u),true);
+});
