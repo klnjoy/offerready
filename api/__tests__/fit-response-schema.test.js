@@ -48,6 +48,18 @@ test('strict inventory decoder rejects context omissions, invented IDs, explicit
  assert.equal(S.decodeInventory('not json',rows39).error.reason,'invalid_json');
 });
 
+test('source-only audit detects actual explicit priority or role parsing error before candidate evidence',()=>{
+ const schema=S.auditFormat(rows39);checkSchema(schema);
+ assert(schema.json_schema.schema.$defs.essential.enum.includes('source_disputed'));
+ assert(schema.json_schema.schema.$defs.preferred.enum.includes('source_disputed'));
+ assert(!schema.json_schema.schema.$defs.unheaded.enum.includes('source_disputed'));
+ assert.equal(S.decodeInventory(JSON.stringify(valid39),rows39,{sourceAudit:true}).error,null);
+ const disputed={...valid39,u1:'source_disputed',u18:'source_disputed'};
+ assert.deepEqual(S.decodeInventory(JSON.stringify(disputed),rows39,{sourceAudit:true}).error,{reason:'source_priority_disputed',disputedIds:['u1','u18'],reportedCount:2});
+ assert.equal(S.decodeInventory(JSON.stringify(disputed),rows39).error.reason,'invalid_classification');
+ assert.equal(S.decodeInventory(JSON.stringify({...valid39,u39:'source_disputed'}),rows39,{sourceAudit:true}).error.reason,'invalid_classification');
+});
+
 test('duplicate and escaped duplicate JSON keys fail, with no raw-key disclosure',()=>{
  const one=[{id:'u1',priority:'essential'}];
  for(const raw of ['{"u1":"essential_technical","u1":"essential_behavioral"}','{"u1":"essential_technical","\\u00751":"essential_behavioral"}']){
@@ -65,9 +77,10 @@ test('schema limits: 100 exact inventory keys and 48 criterion keys using shared
  assert.equal(a.json_schema.schema.required.length,100);
  assert.equal(b.json_schema.schema.required.length,48);
  assert.equal(c.json_schema.schema.properties.rows.required.length,48);
- assert.equal(c.json_schema.schema.properties.disputedUnitIds.items.enum.length,100);
+ assert.equal(c.json_schema.schema.properties.coverageAudit.required.length,52);
+ assert.deepEqual(c.json_schema.schema.properties.coverageAudit.required,units.slice(48).map(u=>u.id));
  assert.equal(Object.keys(b.json_schema.schema.$defs).length,1);
- assert.equal(Object.keys(c.json_schema.schema.$defs).length,1);
+ assert.equal(Object.keys(c.json_schema.schema.$defs).length,2);
 });
 
 test('match response requires every criterion and only documented status, quotes, why and next fields',()=>{
@@ -81,19 +94,43 @@ test('match response requires every criterion and only documented status, quotes
  ])assert.equal(S.decodeMatch(JSON.stringify({...good,u1:bad}),criteria).error.reason,'invalid_match_row');
 });
 
-test('verifier response is structurally complete and preserves all disputed coverage for final safeguard',()=>{
- const units=[{id:'u1'},{id:'u2'},{id:'u3'}], rows=[{id:'u1'},{id:'u3'}];
- const good={coverage:'complete',disputedUnitIds:[],rows:{u1:{status:'supported',why:'Evidence'},u3:{status:'missing',why:'No evidence'}}};
- assert.equal(S.decodeVerify(JSON.stringify(good),rows,units).error,null);
- const dispute={...good,coverage:'incomplete',disputedUnitIds:['u2']};
+test('verifier coverage is exact per ambiguous source ID and never treats explicit evidence gaps as omitted requirements',()=>{
+ const units=[{id:'u1',priority:'essential'},{id:'u2'},{id:'u3',priority:'preferred'}], rows=[{id:'u1'},{id:'u3'}];
+ const schema=S.verifyFormat(rows,units);checkSchema(schema);
+ assert.deepEqual(schema.json_schema.schema.properties.coverageAudit.required,['u2']);
+ const good={coverageAudit:{u2:'confirmed'},rows:{u1:{status:'missing',why:'No evidence'},u3:{status:'missing',why:'No evidence'}}};
+ const accepted=S.decodeVerify(JSON.stringify(good),rows,units);
+ assert.equal(accepted.error,null);assert.equal(accepted.data.coverage,'complete');
+ const dispute={...good,coverageAudit:{u2:'disputed'}};
  const decoded=S.decodeVerify(JSON.stringify(dispute),rows,units);assert.equal(decoded.error,null);
  assert.equal(F.verificationFailure(decoded.data,rows,units).reason,'coverage_disputed');
- assert.equal(S.decodeVerify(JSON.stringify({...good,disputedUnitIds:['invented']}),rows,units).error.reason,'invalid_coverage_shape');
- assert.equal(S.decodeVerify(JSON.stringify({...good,disputedUnitIds:['u2','u2']}),rows,units).error.reason,'invalid_coverage_shape');
+ for(const invalid of [{},{u1:'disputed',u2:'confirmed'},{u2:'confirmed',u3:'disputed'},{u2:'confirmed',invented:'disputed'}]){
+   assert.equal(S.decodeVerify(JSON.stringify({...good,coverageAudit:invalid}),rows,units).error.reason,'key_set_mismatch');
+ }
+ assert.equal(S.decodeVerify(JSON.stringify({...good,coverageAudit:{u2:'missing'}}),rows,units).error.reason,'invalid_coverage_verdict');
  assert.equal(S.decodeVerify(JSON.stringify({...good,rows:{u1:good.rows.u1}}),rows,units).error.reason,'key_set_mismatch');
  assert.equal(S.decodeVerify(JSON.stringify({...good,rows:{...good.rows,u1:{...good.rows.u1,status:'excellent'}}}),rows,units).error.reason,'invalid_verdict_row');
+ const explicit=units.filter(u=>u.priority);
+ assert.deepEqual(S.verifyFormat(rows,explicit).json_schema.schema.required,['rows']);
+ assert.equal(S.decodeVerify(JSON.stringify({rows:good.rows}),rows,explicit).data.coverage,'complete');
+ assert.equal(S.decodeVerify(JSON.stringify(good),rows,explicit).error.reason,'key_set_mismatch');
 });
-
+test('39-unit regression: 15 explicit missing or partial criteria are valid evidence outcomes, not coverage disagreements',()=>{
+ const units=Array.from({length:39},(_,i)=>({id:'u'+(i+1),priority:i>=5&&i<=21?'essential':i===22?'preferred':null}));
+ const criteria=units.filter(u=>u.priority);
+ const disputed=[6,7,8,9,10,11,12,13,14,15,16,17,19,20,21].map(n=>'u'+n);
+ const audit=Object.fromEntries(units.filter(u=>!u.priority).map(u=>[u.id,'confirmed']));
+ const rows=Object.fromEntries(criteria.map(u=>[u.id,{status:disputed.includes(u.id)?'missing':'partial',why:'Fixture evidence verdict'}]));
+ const decoded=S.decodeVerify(JSON.stringify({coverageAudit:audit,rows}),criteria,units);
+ assert.equal(decoded.error,null);assert.equal(decoded.data.coverage,'complete');
+ assert.equal(decoded.data.rows.filter(row=>row.status==='missing').length,15);
+ assert.equal(F.verificationFailure(decoded.data,criteria,units),null);
+ for(const id of disputed)assert(!Object.hasOwn(audit,id));
+ assert.equal(S.decodeVerify(JSON.stringify({coverageAudit:{...audit,...Object.fromEntries(disputed.map(id=>[id,'disputed']))},rows}),criteria,units).error.reason,'key_set_mismatch');
+ const excluded={...audit,u24:'disputed'};
+ const omission=S.decodeVerify(JSON.stringify({coverageAudit:excluded,rows}),criteria,units);
+ assert.equal(F.verificationFailure(omission.data,criteria,units).reason,'coverage_disputed');
+});
 test('schema-valid model output cannot award denied, unquoted, unrelated or downgraded experience',()=>{
  const jd='Required: Python; SQL; RAG. Preferred: Terraform';
  const units=F.unitsFor(jd), coding=Object.fromEntries(units.map(u=>[u.id,u.priority+'_technical']));
@@ -101,7 +138,7 @@ test('schema-valid model output cannot award denied, unquoted, unrelated or down
  const resume='Built Python transformations. Wrote NoSQL integrations. No experience with RAG or Terraform.';
  const fake=Object.fromEntries(inventory.criteria.map(c=>[c.id,{status:'supported',evidenceQuotes:[c.source==='Python'?'Built Python transformations':c.source==='SQL'?'Wrote NoSQL integrations':c.source==='RAG'?'RAG':'Terraform'],why:'model asserted',next:'prepare'}]));
  const rows=F.validateRows(S.decodeMatch(JSON.stringify(fake),inventory.criteria).data,inventory.criteria,resume);
- const complete={coverage:'complete',disputedUnitIds:[],rows:Object.fromEntries(rows.map(r=>[r.id,{status:'supported',why:'model asserted'}]))};
+ const complete={rows:Object.fromEntries(rows.map(r=>[r.id,{status:'supported',why:'model asserted'}]))};
  const verified=F.verifyRows(S.decodeVerify(JSON.stringify(complete),rows,units).data,rows);
  const result=F.finalizeMatch(inventory,rows.map(r=>verified.get(r.id)));
  assert.equal(result.requirements.find(r=>r.source==='Python').status,'supported');

@@ -223,7 +223,7 @@ async function handleGapAnalysis(body, res, user) {
   if(!units||resume.length>FIT.MAX_RESUME){send(res,400,{error:'The complete posting or résumé is too long or has unsupported formatting. Please supply a complete, readable posting and résumé.'});return;}
   let inventory = FIT.reuseInventory(prior,units,jobDescription,user.id,gapJobId,process.env.SUPABASE_SERVICE_ROLE_KEY);
   // Reserve every possible provider call before contacting the model.
-  // New ambiguous postings get a second, candidate-blind inventory audit.
+  // Every new posting gets a second, candidate-blind source audit.
   // All calls stay sequential so a provider spend/rate stop prevents later
   // calls. The unchanged whole-chain deadline bounds latency. Rechecks
   // of a signed inventory use only the two evidence calls as before.
@@ -256,9 +256,9 @@ async function handleGapAnalysis(body, res, user) {
     const first=FIT.validateInventory(extractedRows.data,units,jobDescription);
     if(!first){fail('inventory_extract',{reason:'invalid_inventory_count'});return;}
     if(auditInventory){
-      const audited=await invoke(FIT.AUDIT_INVENTORY,message,4000,'resume_match_inventory_audit',schema);
+      const audited=await invoke(FIT.AUDIT_INVENTORY,message,4000,'resume_match_inventory_audit',FIT_RESPONSE.auditFormat(units));
       if(!audited.ok){modelFailure(audited,'inventory_audit');return;}
-      const auditedRows=FIT_RESPONSE.decodeInventory(audited.content,units);
+      const auditedRows=FIT_RESPONSE.decodeInventory(audited.content,units,{sourceAudit:true});
       if(auditedRows.error){fail('inventory_audit',auditedRows.error);return;}
       const independent=FIT.validateInventory(auditedRows.data,units,jobDescription);
       if(!independent){fail('inventory_audit',{reason:'invalid_inventory_count'});return;}

@@ -5,15 +5,15 @@ const F=require('../_lib/fitInventory');
 const W=require('../_lib/fitResponseSchema');
 const inventoryWire=x=>Object.fromEntries(x.units.map(r=>[r.id,r.disposition==='context'?'context':r.importance+'_'+r.dimension]));
 const matchWire=x=>Object.fromEntries(x.rows.map(r=>[r.id,{status:r.status,evidenceQuotes:r.evidenceQuotes||(r.status==='missing'?[]:[r.evidence]),why:r.why||'fixture evidence',next:r.next||'fixture next step'}]));
-const verifyWire=x=>({coverage:x.coverage,disputedUnitIds:x.disputedUnitIds,rows:Object.fromEntries(x.rows.map(r=>[r.id,{status:r.status,why:r.why||'fixture review'}]))});
-function wire(sys,result){
+const verifyWire=(x,units)=>{const ambiguous=units.filter(u=>!u.priority);return { ...(ambiguous.length?{coverageAudit:Object.fromEntries(ambiguous.map(u=>[u.id,x.disputedUnitIds.includes(u.id)?'disputed':'confirmed']))}:{}),rows:Object.fromEntries(x.rows.map(r=>[r.id,{status:r.status,why:r.why||'fixture review'}]))};};
+function wire(sys,result,units){
   if(sys===F.EXTRACT||sys===F.AUDIT_INVENTORY)return inventoryWire(result);
   if(sys===F.MATCH)return matchWire(result);
-  if(sys===F.VERIFY)return verifyWire(result);
+  if(sys===F.VERIFY)return verifyWire(result,units);
   throw new Error('unexpected match response phase');
 }
 function verifyFormat(request,sys,units,criteria){
-  const expected=sys===F.EXTRACT||sys===F.AUDIT_INVENTORY?W.inventoryFormat(units):sys===F.MATCH?W.matchFormat(criteria):W.verifyFormat(criteria,units);
+  const expected=sys===F.EXTRACT?W.inventoryFormat(units):sys===F.AUDIT_INVENTORY?W.auditFormat(units):sys===F.MATCH?W.matchFormat(criteria):W.verifyFormat(criteria,units);
   assert.deepEqual(request.response_format,expected);
 }
 const {sourcePriority}=require('../_lib/jdEvidence');
@@ -122,7 +122,7 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
   const originalFetch=global.fetch;
   Object.assign(process.env,env);
   const units=F.unitsFor(jd); const ids=units.map(u=>u.id);
-  let saved=null,writes=0,history=[],reserved=[],bad=false,blocked=false,denySecond=false;
+  let saved=null,writes=0,history=[],reserved=[],bad=false,blocked=false,denySecond=false,sourceDispute=false;
   auth.getUser=async()=>({id:'fixture-owner'});
   plans.checkQuota=async()=>({ok:true,plan:'pro',used:0,limit:40});
   readiness.ownsJob=async()=>true;
@@ -136,7 +136,7 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
   global.fetch=async(url,opts)=>{
     if(String(url).endsWith('/rpc/take_signed_ai')){
       const {p_units}=JSON.parse(opts.body);reserved.push(p_units);
-      return {ok:true,status:200,json:async()=>!(denySecond&&p_units===1)};
+      return {ok:true,status:200,json:async()=>!(denySecond&&reserved.length===2)};
     }
     if(String(url).includes('api.openai.com')){
       const p=JSON.parse(opts.body);const sys=p.messages[0].content, msg=p.messages[1].content;
@@ -144,6 +144,10 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
       let result;
       if(sys===F.EXTRACT){
         history.push('extract');assert.doesNotMatch(msg,/Built Python and SQL data pipelines|Substituted client posting/);assert.match(msg,/Design scalable ETL/);
+        result=disposition(units);
+      }else if(sys===F.AUDIT_INVENTORY){
+        history.push('audit');assert.doesNotMatch(msg,/Built Python and SQL data pipelines/);
+        if(sourceDispute)return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify({...inventoryWire(disposition(units)),[ids[0]]:'source_disputed'})}}]})};
         result=disposition(units);
       }else if(sys===F.MATCH){
         history.push('match');assert.match(msg,/FIXED|u1|u2/);
@@ -158,7 +162,7 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
         if(blocked)return new Response(JSON.stringify({error:{code:'project_spend_limit_exceeded'}}),{status:429});
         result={coverage:'complete',disputedUnitIds:[],rows:ids.map((id,i)=>({id,status:i===2?'missing':i===1?'partial':'supported',why:'Verified fixture outcome'}))};
       }else throw Error('unexpected provider prompt');
-      return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify(wire(sys,result))}}]})};
+      return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify(wire(sys,result,units))}}]})};
     }
     throw Error('unexpected external request');
   };
@@ -169,8 +173,9 @@ test('authenticated route: extract without résumé, verify evidence, persist fu
     const request={method:'POST',headers:{authorization:'Bearer fixture'},body:{action:'gap_analysis',jobDescription:'Substituted client posting: only Python is required.',resumeText:cv,job_id:'fixture-job',previousRequirements:[{requirement:'fabricated',status:'supported'}]}};
     const invoke=async()=>{rate._internal._reset();const res=response();await handler(request,res);return res};
     denySecond=true;const budget=await invoke();assert.equal(budget.code,429);assert.deepEqual(history,[]);assert.equal(writes,0);denySecond=false;reserved=[];
+    sourceDispute=true;assert.equal((await invoke()).code,502);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);sourceDispute=false;history=[];reserved=[];
     const first=await invoke();
-    assert.equal(first.code,200,first.body); assert.deepEqual(history,['extract','match','verify']);assert.deepEqual(reserved,[2,1]);
+    assert.equal(first.code,200,first.body); assert.deepEqual(history,['extract','audit','match','verify']);assert.deepEqual(reserved,[2,2]);
     assert.equal(writes,1);assert.equal(saved.matchScore,57); // 2+1+0+1 = 4/7
     assert.equal(saved.requirements[2].status,'missing');assert.equal(saved.requirements[2].evidence,'');
     assert.equal(saved.requirements.length,4);
@@ -290,16 +295,17 @@ test('authenticated ambiguous posting reserves four calls, audits blind, persist
  Object.assign(process.env,env);
  // Reproduce the long 39-unit contract with a wholly fictional posting.
  // No actual job or candidate record is stored in this test.
- const d=['About the role',...Array.from({length:21},(_,i)=>'Fictional company background note '+(i+1)+'.'),
+ const d=['About the role',...Array.from({length:5},(_,i)=>'Fictional company background note '+(i+1)+'.'),
    'Key Responsibilities',...Array.from({length:9},(_,i)=>'Operate fixture pipeline '+(i+1)+'.'),
    'Qualifications',...Array.from({length:8},(_,i)=>'Demonstrate fixture qualification '+(i+1)+'.'),
-   'Preferred Skills','Experience with one or more of the following:','- Databricks','- dbt','- BigQuery'].join('\n');
+   'Preferred Skills','Experience with one or more of the following:','- Databricks','- dbt','- BigQuery','About FictionalCo',...Array.from({length:16},(_,i)=>'Fictional company legal note '+(i+1)+'.')].join('\n');
  const u=F.unitsFor(d), a=disposition(u), b=disposition(u);
  assert.equal(u.length,39);
  for(const unit of u.filter(x=>!x.priority))b.units[u.indexOf(unit)]={id:unit.id,disposition:'context'};
  const audited=F.validateInventory(b,u,d);
  assert(audited && audited.criteria.length===18);
- let saved=null,writes=0,history=[],reserved=[],denySecond=false,invalidAudit=false,auditThrottle=false,auditRefusal=false,auditTruncated=false,disputed=false;
+ assert.deepEqual(audited.criteria.map(c=>c.id),Array.from({length:18},(_,i)=>'u'+(i+6)));
+ let saved=null,writes=0,history=[],reserved=[],denySecond=false,invalidAudit=false,auditThrottle=false,auditRefusal=false,auditTruncated=false,disputed=false,explicitDispute=false;
  auth.getUser=async()=>({id:'fixture-owner'});plans.checkQuota=async()=>({ok:true,plan:'pro',used:0,limit:40});
  readiness.ownsJob=async()=>true;readiness.getGapAnalysis=async()=>saved?{result:saved}:null;
  readiness.saveGapAnalysis=async(user,job,result)=>{writes++;saved=result;return{id:'fixture-gap',result,match_score:result.matchScore}};
@@ -316,9 +322,11 @@ test('authenticated ambiguous posting reserves four calls, audits blind, persist
      if(sys===F.EXTRACT){history.push('extract');assert.doesNotMatch(msg,/Built Python transformations/);result=a;}
      else if(sys===F.AUDIT_INVENTORY){history.push('audit');assert.doesNotMatch(msg,/Built Python transformations/);if(auditThrottle)return new Response(JSON.stringify({error:{code:'project_spend_limit_exceeded'}}),{status:429});if(auditRefusal||auditTruncated)return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:auditTruncated?'length':'stop',message:{content:auditTruncated?'{}':null,refusal:auditRefusal?'private refusal message':null}}]})};result=invalidAudit?{units:b.units.filter(x=>x.disposition==='requirement')}:b;}
      else if(sys===F.MATCH){history.push('match');assert.match(msg,/Built Python transformations/);result={rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
-     else if(sys===F.VERIFY){history.push('verify');result={coverage:disputed?'incomplete':'complete',disputedUnitIds:disputed?[u[0].id]:[],rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
+     else if(sys===F.VERIFY){history.push('verify');assert.match(msg,/TASK 1: ambiguous employer-source dispositions/);assert.match(msg,/TASK 2: fixed criteria/);assert.doesNotMatch(msg.split('TASK 2: fixed criteria')[0],/Operate fixture pipeline|Demonstrate fixture qualification/);assert.match(msg,/\"id\":\"u6\",\"source\":\"Operate fixture pipeline/);result={coverage:disputed?'incomplete':'complete',disputedUnitIds:disputed?[u[0].id]:[],rows:audited.criteria.map(c=>({id:c.id,status:'missing'}))};}
      else throw Error('unexpected provider prompt');
-     return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify(wire(sys,result))}}]})};
+     const encoded=wire(sys,result,u);
+     if(sys===F.VERIFY&&explicitDispute)encoded.coverageAudit.u6='disputed';
+     return {ok:true,status:200,json:async()=>({model:'fixture',choices:[{finish_reason:'stop',message:{content:JSON.stringify(encoded)}}]})};
    }
    throw Error('unexpected network');
  };
@@ -335,7 +343,8 @@ test('authenticated ambiguous posting reserves four calls, audits blind, persist
    const refusal=await run();assert.equal(refusal.code,502);assert.doesNotMatch(refusal.body,/private refusal message/);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
    auditRefusal=false;reserved=[];history=[];auditTruncated=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit']);assert.equal(writes,0);
    auditTruncated=false;reserved=[];history=[];disputed=true;assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,0);
-   disputed=false;reserved=[];history=[];const ok=await run();assert.equal(ok.code,200,ok.body);assert.deepEqual(reserved,[2,2]);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,1);assert.equal(saved.matchScore,0);const seal=saved.fitInventory.seal;
+   disputed=false;explicitDispute=true;reserved=[];history=[];assert.equal((await run()).code,502);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,0);
+   explicitDispute=false;reserved=[];history=[];const ok=await run();assert.equal(ok.code,200,ok.body);assert.deepEqual(reserved,[2,2]);assert.deepEqual(history,['extract','audit','match','verify']);assert.equal(writes,1);assert.equal(saved.matchScore,0);const seal=saved.fitInventory.seal;
    reserved=[];history=[];assert.equal((await run()).code,200);assert.deepEqual(reserved,[2]);assert.deepEqual(history,['match','verify']);assert.equal(saved.fitInventory.seal,seal);
  }finally{
    for(const [o,k,v] of methods)o[k]=v;global.fetch=originalFetch;
