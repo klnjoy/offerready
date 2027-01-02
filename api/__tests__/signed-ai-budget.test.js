@@ -75,7 +75,7 @@ test('every signed-in provider route, including both mock turns and stream, deni
     const m={session_id:'fixture_session',turn_index:0,question:'Tell me about a project.',transcript:'I built a data pipeline.'};
     const routes=[
       [ai,{action:'analyze_jd',jobDescription},1],
-      [ai,{action:'gap_analysis',jobDescription},1],
+      [ai,{action:'gap_analysis',jobDescription},2],
       [ai,{action:'generate_questions',jobDescription},2],
       [ai,{action:'generate_model_answers',jobDescription,job_id:'fixture'},1],
       [ai,{action:'topic_questions',topic:'RAG'},1],

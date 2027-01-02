@@ -15,7 +15,7 @@
  *                         20/min per IP; see api/_lib/jobImport.js for the SSRF guards)
  *
  * Security / cost posture (mirrors analyze-job.js):
- *   - OPENAI_API_KEY is server-side only. One LLM call per request. No storage.
+ *   - OPENAI_API_KEY is server-side only. Bounded, reserved LLM calls; no raw résumé storage.
  *   - Inputs length-capped; raw JD/resume never logged.
  *   - Model output structurally validated; malformed -> fail closed.
  *   - gap_analysis / generate_questions / generate_model_answers require a
@@ -41,11 +41,11 @@ const { SYSTEM_PROMPT: JD_SYSTEM_PROMPT, buildUserMessage: buildJdUserMessage } 
 const { validateInput, safeParseModelJson, normalizeAnalysis } = require('./_lib/validate');
 const { mapSkillsToResources, lookupResource } = require('./_lib/skillMap');
 const {
-  GAP_SYSTEM_PROMPT, buildGapUserMessage, validateGap,
   QUESTIONS_SYSTEM_PROMPT, buildQuestionsUserMessage, validateQuestions,
   MODEL_ANSWERS_SYSTEM_PROMPT, buildModelAnswersUserMessage, validateModelAnswers,
 } = require('./_lib/readinessAi');
-const { touchJobStats } = require('./_lib/jobs');
+const FIT = require('./_lib/fitInventory');
+const { touchJobStats, getJob } = require('./_lib/jobs');
 const {
   ownsJob, saveGapAnalysis, saveQuestions, getGapAnalysis, getQuestions, getOtherJobPrompts,
   getPracticeSessions, computeReadiness, saveProgressSnapshot,
@@ -63,9 +63,9 @@ const REQUEST_TIMEOUT_MS = 45000;
 
 /** One OpenAI JSON call. Returns { ok, content } or { ok:false, status, error }.
  * `feature` and `userId` label the cost row (api/_lib/aiCost.js). */
-async function callOpenAI(system, user, maxTokens, temperature, feature, userId) {
+async function callOpenAI(system, user, maxTokens, temperature, feature, userId, timeoutMs = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), Math.max(1,Math.min(REQUEST_TIMEOUT_MS,timeoutMs)));
   const t0 = Date.now();
   try {
     const resp = await fetch(OPENAI_URL, {
@@ -195,48 +195,65 @@ async function handleAnalyzeJd(body, res, user, extra) {
 }
 
 async function handleGapAnalysis(body, res, user) {
-  const jobDescription = String(body.jobDescription || '');
-  if (jobDescription.trim().length < 30) { send(res, 400, { error: 'A job description is required for gap analysis.' }); return; }
-  // A re-check of a saved job judges the same requirements as last time, so
-  // the score moves only when the resume does (not because the list changed).
+  const start = Date.now();
   const gapJobId = body.job_id || body.jobId;
-  let previousRequirements = [];
-  if (gapJobId && user && user.id) {
-    try {
-      const prevRow = await getGapAnalysis(user.id, gapJobId);
-      const prev = prevRow && prevRow.result && prevRow.result.requirements;
-      if (Array.isArray(prev)) previousRequirements = prev;
-    } catch (_e) { previousRequirements = []; }
+  let jobDescription = String(body.jobDescription || '');
+  let jobTitle=body.jobTitle||body.targetRole;
+  let owned=false, prior=null;
+  if (gapJobId) {
+    // A saved role is scored against its persisted posting, never a
+    // shortened/substituted request or AI-generated role summary.
+    let savedJob;
+    try { savedJob=await getJob(user.id,gapJobId); } catch (_) { send(res,503,{error:'Could not load the saved job. Please try again.'});return; }
+    if(!savedJob){send(res,404,{error:'Job not found.'});return;}
+    owned=true;jobDescription=String(savedJob.job_description||'');jobTitle=savedJob.title||jobTitle;
+    if(jobDescription.trim().length<30){send(res,400,{error:'The saved job lacks the original posting. Add the full company job description to a new plan to check fit.'});return;}
+    try{const row=await getGapAnalysis(user.id,gapJobId);prior=row&&row.result;}catch(_){prior=null;}
   }
-  // No saved check on the server (e.g. the job isn't saved there): use the
-  // rows the app last showed. Every quote is checked against this resume
-  // again, so they can't credit anything the resume doesn't show.
-  if (!previousRequirements.length && Array.isArray(body.previousRequirements)) {
-    previousRequirements = body.previousRequirements.slice(0, 14);
+  if(jobDescription.trim().length<30){send(res,400,{error:'A job description is required for gap analysis.'});return;}
+  const units=FIT.unitsFor(jobDescription);
+  const resume=String(body.resumeText||body.resume||'');
+  if(!units||resume.length>FIT.MAX_RESUME){send(res,400,{error:'The complete posting or résumé is too long or has unsupported formatting. Please supply a complete, readable posting and résumé.'});return;}
+  let inventory = FIT.reuseInventory(prior,units,jobDescription,user.id,gapJobId,process.env.SUPABASE_SERVICE_ROLE_KEY);
+  // Reserve all possible calls before touching the provider. New posting:
+  // one independent extract + evidence match + verifier. Existing posting:
+  // fixed criteria are reused, so at most two calls. No migration or larger
+  // DB reservation-unit contract required; no refunds for unused calls.
+  if (!await signedAiBudget.enforce(res,user.id,2)) return;
+  if (!inventory && !await signedAiBudget.enforce(res,user.id,1)) return;
+  const parse = (value)=>{try{return JSON.parse(value);}catch(_){return null;}};
+  const fail = ()=>send(res,502,{error:'Could not verify every company requirement and résumé claim. Your previous result is unchanged. Please try again.'});
+  // Bound the whole chain within Vercel's 60s route budget, leaving time to
+  // persist. A timeout or provider stop never yields a partial high score.
+  const invoke = async(system,message,tokens,feature)=>{
+    const remaining=50000-(Date.now()-start);
+    if(remaining<=0)return {ok:false,status:504,error:'The fit check timed out. Your previous result is unchanged.'};
+    return callOpenAI(system,message,tokens,0,feature,user.id,remaining);
+  };
+  if (!inventory) {
+    const extracted=await invoke(FIT.EXTRACT,FIT.extractMessage(jobTitle,units),4000,'resume_match_inventory');
+    if(!extracted.ok){sendModelFailure(res,extracted);return;}
+    inventory=FIT.validateInventory(parse(extracted.content),units,jobDescription);
+    if(!inventory){fail();return;}
   }
-  if (!await signedAiBudget.enforce(res, user.id)) return;
-  const out = await callOpenAI(
-    GAP_SYSTEM_PROMPT,
-    buildGapUserMessage({
-      jobTitle: body.jobTitle || body.targetRole,
-      jobDescription,
-      resumeText: body.resumeText || body.resume,
-      resumeSignals: body.resumeSignals,
-      previousRequirements,
-    }),
-    // The per-requirement evidence list roughly doubles the output.
-    2600, 0.2, 'resume_match', user && user.id
-  );
-  if (!out.ok) { sendModelFailure(res, out); return; }
-  // Quotes are checked against the resume that was sent (never stored).
-  const result = validateGap(safeParseModelJson(out.content), String(body.resumeText || body.resume || '').slice(0, 12000), previousRequirements);
-  if (!result.ok) { send(res, 502, { error: 'Could not produce a gap analysis. Please try again.' }); return; }
+  const out=await invoke(FIT.MATCH,FIT.matchMessage(inventory,resume),7600,'resume_match');
+  if(!out.ok){sendModelFailure(res,out);return;}
+  let rows=FIT.validateRows(parse(out.content),inventory.criteria,resume);
+  if(!rows){fail();return;}
+  // Review all verdicts, including missing ones; disagreement never silently
+  // grants extra credit or pretends a possibly valid skill is definitely absent.
+  const verified=await invoke(FIT.VERIFY,FIT.verifyMessage(rows,resume,units,inventory),6000,'resume_match_verify');
+  if(!verified.ok){sendModelFailure(res,verified);return;}
+  const checked=FIT.verifyRows(parse(verified.content),rows);
+  if(!checked){fail();return;}
+  rows=rows.map(r=>checked.get(r.id));
+  const result={ok:true,result:FIT.finalizeMatch(inventory,rows,user.id,owned?gapJobId:null,process.env.SUPABASE_SERVICE_ROLE_KEY)};
 
   // Persist to the job when a job_id is supplied and owned by this user.
   // Persistence is the source of truth; the client no longer keeps its own copy.
   let saved = false;
   const jobId = body.job_id || body.jobId;
-  if (jobId && (await ownsJob(user.id, jobId))) {
+  if (jobId && owned) {
     const row = await saveGapAnalysis(user.id, jobId, result.result, out.model || null);
     saved = !!row;
     // Snapshot the readiness ONLY after the gap row is persisted. Compute from
